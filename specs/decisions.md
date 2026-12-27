@@ -24,3 +24,5 @@
 | 2026-12-27 | OSM numbers for junctions | Packages of different days fit together without a common build |
 | 2026-12-27 | Passed places disappear | "100 m" for a station behind the rider was misleading; turning round is not an exit |
 | 2026-12-27 | A moved map follows again after 20 s of riding without a touch | No tapping with gloves; time standing still is not counted |
+| 2026-12-27 | Way to a place and back as a line, no spoken navigation | Fuel in remote areas needs a detour; the app stays simple |
+| 2026-12-27 | Come back at most 5 km further on | Nobody wants to miss a pass because of a fuel stop |

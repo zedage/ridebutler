@@ -22,7 +22,7 @@ while [ $# -gt 0 ]; do
       args+=("$1" "${inside#,}")
       shift 2
       ;;
-    --csv)
+    --csv | --ways)
       path="$(realpath -- "${2:?missing value for $1}")"
       mounts+=(-v "$(dirname "$path"):/out")
       args+=("$1" "/out/$(basename "$path")")

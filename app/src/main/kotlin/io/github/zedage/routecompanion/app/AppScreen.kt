@@ -13,6 +13,7 @@ import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -21,6 +22,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -235,8 +237,9 @@ private fun MapArea(
                 if (model.follow && model.location == null) Banner(stringResource(R.string.no_position))
                 if (model.computing) Banner(stringResource(R.string.computing))
                 model.importing?.let { Banner(stringResource(R.string.importing, NumberFormat.getPercentInstance().format(it))) }
-                if (model.wasOnRoute && !model.onRoute) Banner(stringResource(R.string.off_route))
-                if (!model.wasOnRoute && gaps > 0) Banner(stringResource(R.string.gaps, distance(gaps)))
+                model.ride?.let { DetourBanner(model, it.detour.place) }
+                if (model.ride == null && model.wasOnRoute && !model.onRoute) Banner(stringResource(R.string.off_route))
+                if (model.ride == null && !model.wasOnRoute && gaps > 0) Banner(stringResource(R.string.gaps, distance(gaps)))
             }
         }
     }
@@ -314,6 +317,21 @@ private fun Banner(text: String) = Text(
     text, Modifier.background(MaterialTheme.colorScheme.primary, RoundedCornerShape(12.dp)).padding(horizontal = 14.dp, vertical = 8.dp),
     color = MaterialTheme.colorScheme.onPrimary, fontSize = 16.sp, fontWeight = FontWeight.Medium, textAlign = TextAlign.Center,
 )
+
+/** How far it still is on the detour. */
+@Composable
+private fun DetourBanner(model: AppModel, place: Place) = Surface(shape = RoundedCornerShape(12.dp), color = DETOUR_COLOR, contentColor = Color.Black, shadowElevation = 4.dp) {
+    Row(Modifier.padding(start = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f, fill = false).padding(vertical = 8.dp)) {
+            Text(distance(model.detourLeftM), fontSize = 24.sp, fontWeight = FontWeight.Bold)
+            val name = place.name ?: stringResource(place.category.label)
+            Text(if (model.isOnWayBack) stringResource(R.string.way_back) else name, fontSize = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        if (model.locked) Spacer(Modifier.width(14.dp)) else {
+            IconButton(model::endDetour, Modifier.size(60.dp)) { Icon(painterResource(R.drawable.ic_close), stringResource(R.string.end_detour), Modifier.size(30.dp)) }
+        }
+    }
+}
 
 /** 60 dp: can be hit with gloves. */
 @Composable
@@ -404,11 +422,17 @@ private fun PlaceDetails(model: AppModel, chosen: UpcomingPlace, modifier: Modif
         }
         Column(Modifier.padding(end = 16.dp), Arrangement.spacedBy(4.dp)) {
             place.town?.let { Text(it, fontSize = 17.sp) }
-            Text(distance(p.aheadM), fontSize = 28.sp, fontWeight = FontWeight.Bold)
-            Detour(p)
+            val isTarget = place == model.target
+            Text(distance(if (isTarget) model.detourLeftM else p.aheadM), fontSize = 28.sp, fontWeight = FontWeight.Bold)
+            if (!isTarget) Detour(p)
             val back = p.backM
-            if (back != null && back >= 100) Text(stringResource(R.string.back, distance(back)), fontSize = 17.sp)
+            if (!isTarget && back != null && back >= 100) Text(stringResource(R.string.back, distance(back)), fontSize = 17.sp)
             place.openingHours?.let { Text(stringResource(R.string.opening_hours, it), fontSize = 17.sp) }
+            if (isTarget || p.detourM >= 100) {
+                Button({ model.routeTo(place) }, Modifier.padding(top = 8.dp).fillMaxWidth().height(60.dp), enabled = !model.searching, colors = ButtonDefaults.buttonColors(DETOUR_COLOR, Color.Black)) {
+                    Text(stringResource(if (model.searching) R.string.searching else if (isTarget) R.string.route_again else R.string.route_there), fontSize = 18.sp)
+                }
+            }
             Row(Modifier.padding(top = 8.dp), Arrangement.spacedBy(12.dp)) {
                 Button({ openInGoogleMaps(context, place) }, Modifier.weight(1f).height(60.dp), contentPadding = PaddingValues(8.dp)) { Text(stringResource(R.string.google_maps), fontSize = 18.sp) }
                 if (place.kind in BOOKABLE && place.name != null) {

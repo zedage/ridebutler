@@ -1,8 +1,12 @@
 package io.github.zedage.routecompanion.cli
 
 import io.github.zedage.routecompanion.core.Category
+import io.github.zedage.routecompanion.core.Detour
 import io.github.zedage.routecompanion.core.Gpx
+import io.github.zedage.routecompanion.core.ReachablePlace
 import io.github.zedage.routecompanion.core.RoutePlaces
+import io.github.zedage.routecompanion.core.Track
+import io.github.zedage.routecompanion.core.UpcomingPlace
 import io.github.zedage.routecompanion.core.upcoming
 import java.io.File
 import java.util.Locale
@@ -10,7 +14,7 @@ import kotlin.system.exitProcess
 
 private const val USAGE = """Usage:
   routecompanion build OUT_DIR < region.opl
-  routecompanion list --region DIR[,DIR...] --gpx FILE [--category fuel|food|sleep] [--corridor KM] [--from KM] [--track N] [--csv FILE]"""
+  routecompanion list --region DIR[,DIR...] --gpx FILE [--category fuel|food|sleep] [--corridor KM] [--from KM] [--track N] [--csv FILE] [--ways FILE]"""
 
 fun main(args: Array<String>) {
     when (args.firstOrNull()) {
@@ -52,12 +56,33 @@ private fun list(options: Map<String, String>) {
             "${(from * 1000 + p.aheadM).toInt()},${p.detourM.toInt()},${p.backM?.toInt() ?: ""},${p.place.lat},${p.place.lon},\"$name\""
         })
     }
+    options["ways"]?.let { writeWays(File(it), regions, track, result.places, list, from * 1000) }
     for (p in list) {
         val back = p.backM?.let(::km) ?: "?"
         val place = p.place
         val at = "%.5f,%.5f".format(Locale.ROOT, place.lat, place.lon).split(',')
         val map = "https://www.openstreetmap.org/?mlat=${at[0]}&mlon=${at[1]}#map=17/${at[0]}/${at[1]}"
         println("%8s %8s %8s %8s  %s  %s".format(km(from * 1000 + p.aheadM), km(p.aheadM), "+" + km(p.detourM), back, place.name ?: place.kind, map))
+    }
+}
+
+/** The detour to each place and back, as tracks in a GPX file with the lengths in their names. */
+private fun writeWays(file: File, regions: List<File>, track: Track, places: List<ReachablePlace>, list: List<UpcomingPlace>, fromM: Double) {
+    val byPlace = places.associateBy { it.place }
+    file.bufferedWriter().use { out ->
+        out.write("<gpx version=\"1.1\" creator=\"routecompanion\" xmlns=\"http://www.topografix.com/GPX/1/1\">\n")
+        for (p in list) {
+            val leaveM = fromM + p.aheadM
+            val d = Detour.plan(regions, track, byPlace.getValue(p.place).place, leaveM, p.detourM)
+            val text = "leave ${leaveM.toInt()} detour ${p.detourM.toInt()} there ${d?.let { (it.there.lengthM + it.snapM).toInt() }} " +
+                "back ${d?.back?.lengthM?.toInt()} rejoin ${d?.rejoinM?.toInt()}"
+            for (way in listOf(d?.there, d?.back)) {
+                out.write("<trk><name>$text</name><trkseg>")
+                for (q in way?.points.orEmpty()) out.write("<trkpt lat=\"${q.lat}\" lon=\"${q.lon}\"/>")
+                out.write("</trkseg></trk>\n")
+            }
+        }
+        out.write("</gpx>\n")
     }
 }
 

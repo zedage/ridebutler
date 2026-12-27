@@ -34,6 +34,16 @@ One Dijkstra from the whole route instead of one route per place. Limit 20 km.
   service areas are reached over their service roads.
 - The way back is one search on the reversed graph.
 
+## The way to a place (`Detour`)
+
+- Only on demand, in the roads around the place (detour + 8 km), again from the files: the network of the whole route is not kept.
+- There: from the exit with the rating of the list, or from the rider if beside the route or past the exit (at most 30 km away).
+- Back: Dijkstra to all junctions of the route up to 5 km after the exit (`MAX_MISSED_M`). Cheapest `way - 0.9 * missed route`,
+  so leaving out some of the route must save more than a little.
+- `DetourRide`: arrived within 40 m of the place or 30 m of the end of the road. Then back, until the end of the way back or
+  150 m after that point on the route, however the rider got there.
+- Checked against OSRM (see [testing.md](testing.md)): 838 of 853 ways within 10 % or 300 m.
+
 ## Known limits
 
 - Turn restrictions are ignored: about 2 % of the detours are too short, mostly by less than 1 km in towns.

@@ -16,6 +16,7 @@ A companion beside a navigation device on motorcycle tours. Android only, handed
 5. Full screen map with small category symbols; list and place details only on request.
 6. Following: flat with north on top, or "3D" (tilted, direction of travel on top). Zoom is remembered.
 7. Links from a place to Google Maps, Booking.com (places to sleep) and the phone.
+8. Way to a place and back to the route as a line, with the distance left. No instructions.
 
 ## Not included
 

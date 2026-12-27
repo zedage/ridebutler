@@ -16,8 +16,13 @@ import androidx.lifecycle.viewModelScope
 import io.github.zedage.routecompanion.core.Category
 import io.github.zedage.routecompanion.core.Gpx
 import io.github.zedage.routecompanion.core.GpxException
+import io.github.zedage.routecompanion.core.Detour
+import io.github.zedage.routecompanion.core.DetourRide
+import io.github.zedage.routecompanion.core.Exit
 import io.github.zedage.routecompanion.core.Heading
 import io.github.zedage.routecompanion.core.LatLon
+import io.github.zedage.routecompanion.core.Place
+import io.github.zedage.routecompanion.core.distanceM
 import io.github.zedage.routecompanion.core.RoutePlaces
 import io.github.zedage.routecompanion.core.RouteProgress
 import io.github.zedage.routecompanion.core.Track
@@ -31,6 +36,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 private const val FOLLOW_AGAIN_MS = 20_000L
+private const val MAX_FROM_RIDER_M = 30_000.0
 
 val CORRIDORS_M = listOf(500, 1_000, 2_000, 5_000, 10_000, 20_000)
 
@@ -105,6 +111,22 @@ class AppModel(private val app: Application) : AndroidViewModel(app) {
     private var untouchedMs = 0L
     var listOpen by mutableStateOf(false)
     var selected by mutableStateOf<UpcomingPlace?>(null)
+
+    /** The way to a place and back, while there is one. */
+    var ride by mutableStateOf<DetourRide?>(null)
+        private set
+    var isOnWayBack by mutableStateOf(false)
+        private set
+    var detourLeftM by mutableStateOf(0.0)
+        private set
+    var searching by mutableStateOf(false)
+        private set
+
+    /** A new detour has to be shown on the map once. */
+    var isDetourNew = false
+
+    /** The place the rider is on the way to. */
+    val target: Place? by derivedStateOf { ride?.detour?.place?.takeIf { !isOnWayBack } }
 
     val list: List<UpcomingPlace> by derivedStateOf {
         route?.let { upcoming(it.places, category, positionM, corridorM.toDouble()) }.orEmpty()
@@ -185,6 +207,71 @@ class AppModel(private val app: Application) : AndroidViewModel(app) {
         if (untouchedMs >= FOLLOW_AGAIN_MS) startFollowing()
     }
 
+    /** The way to a place and back to the route. Again for the same place: a new way from here. */
+    fun routeTo(place: Place) = launchWork {
+        val r = route ?: return@launchWork
+        val p = progress ?: return@launchWork
+        val reachable = r.places.find { it.place == place } ?: return@launchWork
+        val exit = reachable.nextExit(positionM, corridorM.toDouble()) ?: reachable.exits.last()
+        val here = location?.let { LatLon(it.latitude, it.longitude) }
+        val leaveM = ride?.detour?.takeIf { it.place == place }?.leaveM ?: exit.routeM
+        // Before the exit the way starts there. Far away, such as at home, too.
+        val isBeside = if (p.onRoute) p.positionM > leaveM + 50 else leaveM - p.positionM <= Detour.MAX_MISSED_M
+        val rider = here?.takeIf { isBeside && distanceM(it, LatLon(place.lat, place.lon)) <= MAX_FROM_RIDER_M }
+        val detour = plan(r, place, if (rider != null) maxOf(leaveM, p.positionM) else leaveM, exit.detourM, rider)
+        if (detour == null) {
+            error = R.string.error_no_way
+            return@launchWork
+        }
+        isDetourNew = true
+        selected = null
+        listOpen = false
+        start(DetourRide(detour, routeM = p.positionM))
+        location?.let(::locate)
+    }
+
+    private suspend fun plan(r: RoutePlaces, place: Place, leaveM: Double, detourM: Double, rider: LatLon?): Detour? {
+        searching = true
+        try {
+            return withContext(Dispatchers.Default) {
+                val dirs = regions.map { it.dir }
+                Detour.plan(dirs, r.track, place, leaveM, detourM, rider)
+                    ?: rider?.let { Detour.plan(dirs, r.track, place, leaveM, detourM) }
+            }
+        } finally {
+            searching = false
+        }
+    }
+
+    private fun start(value: DetourRide) {
+        ride = value
+        showDetour(value)
+    }
+
+    fun endDetour() {
+        ride = null
+        isOnWayBack = false
+        prefs.edit { remove("detour") }
+    }
+
+    /** Also saves it: Android may end the app during a night in a hotel. */
+    private fun showDetour(value: DetourRide) {
+        val isNew = isOnWayBack != value.visited || value.detour.key() != prefs.getString("detour", null)?.substringBeforeLast(' ')
+        isOnWayBack = value.visited
+        detourLeftM = Math.ceil(value.remainingM / 50) * 50
+        if (isNew) prefs.edit { putString("detour", "${value.detour.key()} ${value.visited}") }
+    }
+
+    private fun Detour.key() = "${place.lat} ${place.lon} $leaveM"
+
+    private suspend fun restoreDetour(r: RoutePlaces) {
+        val saved = prefs.getString("detour", null)?.split(' ')?.takeIf { it.size == 4 } ?: return
+        val reachable = r.places.find { it.place.lat.toString() == saved[0] && it.place.lon.toString() == saved[1] }
+        val detour = reachable?.let { plan(r, it.place, saved[2].toDouble(), it.exits.maxOf(Exit::detourM), null) }
+        val isBack = saved[3].toBoolean()
+        if (detour == null || isBack && detour.back == null) endDetour() else start(DetourRide(detour, isBack, routeM = 0.0))
+    }
+
     fun importRegion(uri: Uri) = launchWork {
         importing = 0f
         try {
@@ -241,6 +328,7 @@ class AppModel(private val app: Application) : AndroidViewModel(app) {
 
     private suspend fun start(tracks: List<Track>, index: Int) {
         prefs.edit { putInt("track", index) }
+        endDetour()
         view = null
         compute(tracks[index])
     }
@@ -268,6 +356,9 @@ class AppModel(private val app: Application) : AndroidViewModel(app) {
             follow = locked
             movedByHand = false
             route = result
+            ride = null
+            isOnWayBack = false
+            restoreDetour(result)
             location?.let(::locate)
         } finally {
             computing = false
@@ -286,6 +377,16 @@ class AppModel(private val app: Application) : AndroidViewModel(app) {
             if (!wasOnRoute) startFollowing()
             wasOnRoute = true
             positionM = Math.floor(p.positionM / 100) * 100
+        }
+        ride?.let {
+            it.update(LatLon(new.latitude, new.longitude), new.elapsedRealtimeNanos / 1_000_000, bearing, p.positionM, p.onRoute)
+            // Started again in the middle of a detour, such as in the morning at the hotel
+            if (!wasOnRoute && it.isOnWay) {
+                wasOnRoute = true
+                positionM = Math.floor(it.detour.leaveM / 100) * 100
+                startFollowing()
+            }
+            if (it.isDone) endDetour() else showDetour(it)
         }
     }
 

@@ -28,6 +28,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import io.github.zedage.routecompanion.core.Category
 import io.github.zedage.routecompanion.core.RoutePlaces
 import io.github.zedage.routecompanion.core.UpcomingPlace
+import io.github.zedage.routecompanion.core.Track
 import java.io.File
 import kotlin.math.abs
 import kotlin.math.hypot
@@ -110,7 +111,7 @@ fun RouteMap(model: AppModel, dark: Boolean, zoomer: Zoomer, modifier: Modifier 
             val finger = m.projection.toScreenLocation(point)
             fun distance(p: UpcomingPlace) = m.projection.toScreenLocation(LatLng(p.place.lat, p.place.lon)).let { hypot(it.x - finger.x, it.y - finger.y) }
             // Beside every symbol: closes the details
-            model.selected = model.list.minByOrNull(::distance)?.takeIf { distance(it) < reach }
+            model.selected = (model.list + listOfNotNull(model.targetEntry())).minByOrNull(::distance)?.takeIf { distance(it) < reach }
             true
         }
         // Zooming with two fingers keeps following, moving the map ends it. A chosen place only pauses it.
@@ -170,11 +171,12 @@ fun RouteMap(model: AppModel, dark: Boolean, zoomer: Zoomer, modifier: Modifier 
 
     val list = model.list
     val selected = model.selected
-    LaunchedEffect(style, list, selected) {
+    val target = model.targetEntry()
+    LaunchedEffect(style, list, selected, target?.place, target?.aheadM) {
         val s = style ?: return@LaunchedEffect
         // Places far ahead first, so that the next ones lie on top
-        s.source(PLACES).setGeoJson(FeatureCollection.fromFeatures(list.filter { it.place != selected?.place }.asReversed().map { it.feature(resources) }))
-        s.source(SELECTED).setGeoJson(FeatureCollection.fromFeatures(listOfNotNull(selected?.feature(resources))))
+        s.source(PLACES).setGeoJson(FeatureCollection.fromFeatures(list.filter { it.place != selected?.place && it.place != target?.place }.asReversed().map { it.feature(resources) }))
+        s.source(SELECTED).setGeoJson(FeatureCollection.fromFeatures(listOfNotNull(selected?.takeIf { it.place != target?.place }, target).map { it.feature(resources) }))
     }
     var placeShown by remember { mutableStateOf(false) }
     LaunchedEffect(style, selected?.place) {
@@ -190,6 +192,25 @@ fun RouteMap(model: AppModel, dark: Boolean, zoomer: Zoomer, modifier: Modifier 
             map?.animateCamera(CameraUpdateFactory.newCameraPosition(flat(selected.place.lat, selected.place.lon, 14.0)))
         }
         placeShown = selected != null
+    }
+
+    val detour = model.ride?.detour
+    val isOnWayBack = model.isOnWayBack
+    LaunchedEffect(style, detour, isOnWayBack) {
+        val s = style ?: return@LaunchedEffect
+        fun line(track: Track?) = LineString.fromLngLats(track?.points.orEmpty().map { Point.fromLngLat(it.lon, it.lat) })
+        s.source(DETOUR).setGeoJson(line(if (isOnWayBack) detour?.back else detour?.there))
+        s.source(DETOUR_BACK).setGeoJson(line(if (isOnWayBack) null else detour?.back))
+        if (detour == null || !model.isDetourNew) return@LaunchedEffect
+        model.isDetourNew = false
+        // Planning beforehand: show all of it. On the way the map keeps following.
+        if (model.follow && model.location != null) return@LaunchedEffect
+        val points = detour.there.points + detour.back?.points.orEmpty()
+        val bounds = LatLngBounds.Builder().includes(points.map { LatLng(it.lat, it.lon) }).build()
+        val d = resources.displayMetrics.density
+        fun px(dp: Int) = (dp * d).toInt()
+        zoomer.isMovingFor(FOLLOW_MS)
+        map?.animateCamera(CameraUpdateFactory.newLatLngBounds(bounds, 0.0, 0.0, px(48), px(190), px(88), px(130)), FOLLOW_MS.toInt())
     }
 
     val location = model.location
@@ -299,10 +320,16 @@ private fun showPosition(context: Context, map: MapLibreMap, style: Style) {
 }
 
 private const val ROUTE = "route"
+val DETOUR_COLOR = androidx.compose.ui.graphics.Color(0xFFFF7A00)
+private const val DETOUR = "detour"
+private const val DETOUR_BACK = "detour-back"
 private const val PLACES = "places-ahead"
 private const val SELECTED = "place-selected"
 
 private fun Style.source(id: String) = getSourceAs<GeoJsonSource>(id)!!
+
+/** The place on the detour, also when it is not ahead on the route any more. */
+private fun AppModel.targetEntry() = target?.let { UpcomingPlace(it, detourLeftM, 0.0, null) }
 
 private fun UpcomingPlace.feature(resources: android.content.res.Resources) =
     Feature.fromGeometry(Point.fromLngLat(place.lon, place.lat)).apply {
@@ -316,7 +343,7 @@ private fun addLayers(context: Context, style: Style, dark: Boolean) {
         style.addImage(c.name, badge(context, c, (34 * density).toInt()))
         style.addImage(c.name + "-big", badge(context, c, (52 * density).toInt()))
     }
-    for (id in listOf(ROUTE, PLACES, SELECTED)) style.addSource(GeoJsonSource(id))
+    for (id in listOf(ROUTE, DETOUR, DETOUR_BACK, PLACES, SELECTED)) style.addSource(GeoJsonSource(id))
     val halo = if (dark) "#000000" else "#ffffff"
     val ink = if (dark) "#ffffff" else "#000000"
     // With new colours MapLibre has already put the own position back: it has to stay on top. The layers still have their old names.
@@ -325,6 +352,9 @@ private fun addLayers(context: Context, style: Style, dark: Boolean) {
     val round = arrayOf(lineCap(Property.LINE_CAP_ROUND), lineJoin(Property.LINE_JOIN_ROUND))
     add(LineLayer("route-edge", ROUTE).withProperties(lineColor("#ffffff"), lineWidth(9f), *round))
     add(LineLayer("route-line", ROUTE).withProperties(lineColor("#0057ff"), lineWidth(5.5f), *round))
+    add(LineLayer("detour-back", DETOUR_BACK).withProperties(lineColor(DETOUR_COLOR.toArgb()), lineWidth(5.5f), lineDasharray(arrayOf(1.6f, 1.2f))))
+    add(LineLayer("detour-edge", DETOUR).withProperties(lineColor("#000000"), lineWidth(9f), *round))
+    add(LineLayer("detour-line", DETOUR).withProperties(lineColor(DETOUR_COLOR.toArgb()), lineWidth(6f), *round))
     for ((id, suffix) in listOf(PLACES to "", SELECTED to "-big")) {
         val icon = org.maplibre.android.style.expressions.Expression.concat(get("icon"), org.maplibre.android.style.expressions.Expression.literal(suffix))
         add(

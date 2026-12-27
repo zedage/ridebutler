@@ -39,6 +39,9 @@ is kept. The list moves in steps of 100 m.
 is moved by hand, and starts again after 20 s in motion without a touch (`followAgain`), or with the target button, which also
 works before the first position. A chosen place pauses it until the place is closed.
 
+**Detour** (`AppModel.ride`): one at a time, saved as place, exit and visited or not, planned again after a restart. A new track ends
+it. The list keeps counting from where the route was left.
+
 **Colours** (`ColorMode`): light, dark or like the phone, light by default. App, map style and system bars change together. A new style
 must not move the camera.
 

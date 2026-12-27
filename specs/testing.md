@@ -19,3 +19,7 @@ tracks and 4 generated tours (motorways, 911 km together), random sample of plac
 - 64 are shorter than OSRM. 44 of them agree once OSRM ignores turn restrictions, which we ignore too.
 - The other cases checked by hand: roads closed by bollards, private gates or permits that OSRM uses, a legal road that OSRM
   avoids, and starts inside a roundabout. No error of the search was found; not every remaining case was checked.
+
+Ways to places (`list --ways FILE` writes them as GPX): two generated tours in Austria and Slovakia, 1239 places, corridor 10 km. All
+agree with the list within 100 m, one has no way back. Of 853 ways compared, 15 differ: the largest because OSRM uses a pedestrian
+zone that needs a permit. The others were not all checked by hand.

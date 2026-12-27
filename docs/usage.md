@@ -12,6 +12,11 @@
 - In the list the big number is the distance on your route until you leave it. Below it: how much further it is on the road.
 - **Detour up to** sets how far you are willing to leave the route, in kilometres on the road.
 - Tap a place in the list or on the map for details, with opening hours and phone number if they are known.
+- **Route there** in the details draws the way to a place in orange, and the way back dashed. On top you see how far it still is.
+  - Once you were there, the way back begins. It leads to a point further on if you miss at most 5 km of your route, otherwise back
+    to where you left it. On the route the detour disappears by itself. The cross ends it at any time.
+  - Taken a wrong turn? Tap the place again, then **New route from here**.
+  - Signs come first: the app knows one-way streets, but no turn restrictions, no road works and no winter closures.
 - **Google Maps** and **Booking.com** in the details search for the place there, with photos, ratings and prices. This needs
   internet. Check the name: a small guest house may not be on Booking.com, and then others are shown.
 - The map follows you as soon as you are on the route. Move it by hand and it stops. It starts again after 20 seconds of riding
@@ -50,4 +55,5 @@ The same calculation, with Docker:
 ./routecompanion.sh list --region data/out/switzerland,data/out/france --gpx ~/tour.gpx --category fuel --corridor 5
 ```
 
-`--from KM` is your position, `--track N` chooses a track, `--csv FILE` writes the list to a file, in metres.
+`--from KM` is your position, `--track N` chooses a track, `--csv FILE` writes the list to a file, in metres. `--ways FILE` writes the ways to all listed
+places and back as GPX.

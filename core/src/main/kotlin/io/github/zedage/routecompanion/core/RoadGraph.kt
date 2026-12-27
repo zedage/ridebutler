@@ -127,6 +127,37 @@ class RoadGraph(edges: List<RoadEdge>) {
         return result
     }
 
+    /** Where a place is entered: the nearest road, and others that are practically as near, such as both sides of a junction. */
+    fun access(lat: Double, lon: Double): List<EdgePoint> {
+        val near = near(lat, lon, MAX_SNAP_M).filter { !isNoAccess(it.edge) }
+        val nearest = near.firstOrNull() ?: return emptyList()
+        return near.takeWhile { it.distanceM <= nearest.distanceM + SNAP_TOLERANCE_M }
+    }
+
+    /** The line of an edge between two positions on it, backwards if [toM] is before [fromM]. */
+    fun shape(edge: Int, fromM: Double, toM: Double): List<LatLon> {
+        if (fromM > toM) return shape(edge, toM, fromM).asReversed()
+        val result = ArrayList<LatLon>()
+        var m = 0.0
+        for (i in shapeStart[edge] until shapeStart[edge + 1] - 1) {
+            val a = LatLon(lats[i] / E7, lons[i] / E7)
+            val b = LatLon(lats[i + 1] / E7, lons[i + 1] / E7)
+            val length = distanceM(a, b)
+            fun at(x: Double) = ((x - m) / length).let { t -> LatLon(a.lat + (b.lat - a.lat) * t, a.lon + (b.lon - a.lon) * t) }
+            if (length > 0) {
+                if (result.isEmpty() && fromM <= m + length) result.add(at(fromM))
+                if (result.isNotEmpty()) {
+                    if (toM <= m + length) return result.apply { add(at(toM)) }
+                    result.add(b)
+                }
+            }
+            m += length
+        }
+        // Lengths are rounded: the end may be some millimetres short
+        val end = shapeStart[edge + 1] - 1
+        return result.apply { add(LatLon(lats[end] / E7, lons[end] / E7)) }
+    }
+
     private fun lowerBound(key: Long): Int {
         var lo = 0
         var hi = cellKeys.size
@@ -138,6 +169,8 @@ class RoadGraph(edges: List<RoadEdge>) {
     }
 
     private companion object {
+        const val MAX_SNAP_M = 200.0
+        const val SNAP_TOLERANCE_M = 5.0
         const val CELLS_PER_DEGREE = 500 // about 220 m north-south
 
         // A cell key needs 35 bits, so 28 are left for the edge: room for 268 million

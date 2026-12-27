@@ -133,17 +133,10 @@ class DetourSearch(private val graph: RoadGraph, private val maxDetourM: Double 
         return result
     }
 
-    /** The nearest road, and others that are practically as near, such as both sides of a junction. */
-    private fun access(index: Int, place: Place): List<Access> {
-        val near = graph.near(place.lat, place.lon, MAX_SNAP_M).filter { !graph.isNoAccess(it.edge) }
-        val nearest = near.firstOrNull() ?: return emptyList()
-        return near.takeWhile { it.distanceM <= nearest.distanceM + SNAP_TOLERANCE_M }
-            .map { Access(index, it.edge, it.offsetM, it.distanceM) }
-    }
+    private fun access(index: Int, place: Place): List<Access> =
+        graph.access(place.lat, place.lon).map { Access(index, it.edge, it.offsetM, it.distanceM) }
 
     private companion object {
         const val PIECE_M = 1000.0
-        const val MAX_SNAP_M = 200.0
-        const val SNAP_TOLERANCE_M = 5.0
     }
 }
