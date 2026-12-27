@@ -65,7 +65,8 @@ class RegionStore(private val filesDir: File) {
                     val entry = zip.nextEntry ?: break
                     // Only known names: a path in the file cannot write anywhere else. The map comes in pieces.
                     val isMap = entry.name == "${Region.MAP}.%02d".format(java.util.Locale.ROOT, mapParts)
-                    if (isMap) mapParts++ else if (entry.name !in Region.FILES) throw NotARegionException()
+                    // A map in one piece is from an older version: stop now and not after copying all of it
+                    if (isMap) mapParts++ else if (entry.name !in Region.FILES - Region.MAP) throw NotARegionException()
                     FileOutputStream(File(part, if (isMap) Region.MAP else entry.name), isMap).use { out ->
                         while (true) {
                             val n = zip.read(buffer)
