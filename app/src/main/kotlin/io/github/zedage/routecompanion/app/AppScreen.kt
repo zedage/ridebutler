@@ -1,6 +1,10 @@
 package io.github.zedage.routecompanion.app
 
+import android.content.ActivityNotFoundException
+import android.content.Context
+import android.content.Intent
 import android.content.res.Resources
+import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -10,8 +14,11 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -19,15 +26,19 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.net.toUri
 import io.github.zedage.routecompanion.core.Category
+import io.github.zedage.routecompanion.core.Place
 import io.github.zedage.routecompanion.core.UpcomingPlace
 import java.text.NumberFormat
 
@@ -45,7 +56,7 @@ fun formatDistance(resources: Resources, metres: Double): String {
 private fun distance(metres: Double) = formatDistance(LocalResources.current, metres)
 
 @Composable
-fun AppScreen(model: AppModel, onLock: () -> Unit) {
+fun AppScreen(model: AppModel, dark: Boolean, onLock: () -> Unit) {
     val pickRegion = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { it?.let(model::importRegion) }
     val pickGpx = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { it?.let(model::openGpx) }
     val region = model.region
@@ -57,7 +68,7 @@ fun AppScreen(model: AppModel, onLock: () -> Unit) {
         if (region == null || model.route == null) {
             Welcome(model, openRegion, openGpx)
         } else {
-            Main(model, region, openRegion, openGpx, onLock)
+            Main(model, region, dark, openRegion, openGpx, onLock)
         }
     }
     model.trackChoice?.let { tracks ->
@@ -115,57 +126,88 @@ private fun Step(text: Int, button: Int, onClick: () -> Unit) {
 }
 
 @Composable
-private fun Main(model: AppModel, region: Region, openRegion: () -> Unit, openGpx: () -> Unit, onLock: () -> Unit) {
+private fun Main(model: AppModel, region: Region, dark: Boolean, openRegion: () -> Unit, openGpx: () -> Unit, onLock: () -> Unit) {
     BoxWithConstraints(Modifier.fillMaxSize()) {
+        val wide = maxWidth > maxHeight
         // The map stays the same one when the phone is turned
-        val map = remember { movableContentOf { modifier: Modifier -> MapArea(model, region, openRegion, openGpx, onLock, modifier) } }
-        if (maxWidth > maxHeight) {
+        val map = remember {
+            movableContentOf { isDark: Boolean, isWide: Boolean, modifier: Modifier ->
+                MapArea(model, region, isDark, isWide, openRegion, openGpx, onLock, modifier)
+            }
+        }
+        val selected = model.selected
+        BackHandler(selected != null || model.listOpen) { if (model.selected != null) model.selected = null else model.listOpen = false }
+        if (wide) {
             Row {
-                map(Modifier.weight(1f).fillMaxHeight())
-                Panel(model, Modifier.width(380.dp).fillMaxHeight().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Vertical + WindowInsetsSides.End)))
+                map(dark, true, Modifier.weight(1f).fillMaxHeight())
+                val side = Modifier.width(380.dp).fillMaxHeight().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Vertical + WindowInsetsSides.End))
+                if (selected != null) PlaceDetails(model, selected, side) else if (model.listOpen) PlaceList(model, side)
             }
         } else {
+            val half = this.maxHeight / 2
             Column {
-                map(Modifier.weight(1.1f).fillMaxWidth())
-                Panel(model, Modifier.weight(1f).fillMaxWidth().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom)))
+                map(dark, false, Modifier.weight(1f).fillMaxWidth())
+                val below = Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom))
+                if (selected != null) PlaceDetails(model, selected, Modifier.heightIn(max = half).then(below))
+                else if (model.listOpen) PlaceList(model, Modifier.height(half).then(below))
             }
         }
     }
 }
 
 @Composable
-private fun MapArea(model: AppModel, region: Region, openRegion: () -> Unit, openGpx: () -> Unit, onLock: () -> Unit, modifier: Modifier) {
-    var follow by remember { mutableStateOf(false) }
+private fun MapArea(
+    model: AppModel, region: Region, dark: Boolean, wide: Boolean, openRegion: () -> Unit, openGpx: () -> Unit, onLock: () -> Unit,
+    modifier: Modifier,
+) {
     var menu by remember { mutableStateOf(false) }
+    var colors by remember { mutableStateOf(false) }
     var about by remember { mutableStateOf(false) }
     Box(modifier) {
-        RouteMap(model, region, follow, onMoved = { follow = false }, Modifier.fillMaxSize())
-        Text(
-            "© OpenStreetMap", Modifier.align(Alignment.BottomStart).background(MaterialTheme.colorScheme.surface.copy(alpha = 0.7f)).padding(horizontal = 4.dp),
-            fontSize = 11.sp,
-        )
-        Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Start)).padding(12.dp)) {
+        RouteMap(model, region, dark, Modifier.fillMaxSize())
+        // The edges of the phone, except where the list or the details follow
+        val panel = model.listOpen || model.selected != null
+        var sides = WindowInsetsSides.Top + WindowInsetsSides.Start
+        if (!panel || wide) sides += WindowInsetsSides.Bottom
+        if (!panel || !wide) sides += WindowInsetsSides.End
+        Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(sides)).padding(12.dp)) {
             if (!model.locked) {
                 Box {
                     RoundButton(R.drawable.ic_menu, R.string.menu) { menu = true }
                     DropdownMenu(menu, { menu = false }) {
                         MenuItem(R.string.open_gpx) { menu = false; openGpx() }
                         MenuItem(R.string.choose_region) { menu = false; openRegion() }
+                        MenuItem(R.string.colors) { menu = false; colors = true }
                         MenuItem(R.string.about) { menu = false; about = true }
                     }
                 }
-                Column(Modifier.align(Alignment.BottomEnd), Arrangement.spacedBy(12.dp)) {
+            }
+            val buttons = @Composable {
+                if (!model.locked) {
                     if (model.location != null) {
-                        RoundButton(R.drawable.ic_position, R.string.my_position, active = follow) {
-                            model.selected = null
-                            follow = true
-                        }
+                        RoundButton(R.drawable.ic_position, R.string.my_position, model.follow && model.selected == null, model::followPosition)
                     }
                     RoundButton(R.drawable.ic_lock, R.string.lock) {
                         // While riding the map has to follow, nobody can move it
-                        follow = model.location != null
+                        model.followPosition()
                         onLock()
                     }
+                }
+            }
+            val categories = @Composable {
+                for (c in Category.entries) CategoryButton(c, c == model.category, model.next[c]) { model.toggleList(c) }
+            }
+            if (wide) {
+                Column(Modifier.align(Alignment.CenterEnd), Arrangement.spacedBy(12.dp)) { categories() }
+                Column(Modifier.align(Alignment.BottomStart), Arrangement.spacedBy(12.dp)) {
+                    buttons()
+                    Attribution()
+                }
+            } else {
+                Column(Modifier.align(Alignment.BottomEnd), Arrangement.spacedBy(12.dp)) { buttons() }
+                Column(Modifier.align(Alignment.BottomStart), Arrangement.spacedBy(8.dp)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { categories() }
+                    Attribution()
                 }
             }
             val gaps = model.route?.gaps.orEmpty().sumOf { it.toM - it.fromM }
@@ -177,6 +219,26 @@ private fun MapArea(model: AppModel, region: Region, openRegion: () -> Unit, ope
                 if (!model.wasOnRoute && gaps > 0) Banner(stringResource(R.string.gaps, distance(gaps)))
             }
         }
+    }
+    if (colors) {
+        AlertDialog(
+            onDismissRequest = { colors = false },
+            confirmButton = { TextButton({ colors = false }) { Text(stringResource(R.string.close)) } },
+            title = { Text(stringResource(R.string.colors)) },
+            text = {
+                Column {
+                    for (mode in ColorMode.entries) {
+                        Row(
+                            Modifier.fillMaxWidth().height(60.dp).selectable(mode == model.colorMode, role = Role.RadioButton) { model.chooseColors(mode) },
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            RadioButton(mode == model.colorMode, onClick = null)
+                            Text(stringResource(mode.label), Modifier.padding(start = 16.dp), fontSize = 20.sp)
+                        }
+                    }
+                }
+            },
+        )
     }
     if (about) {
         AlertDialog(
@@ -208,17 +270,43 @@ private fun RoundButton(@DrawableRes icon: Int, label: Int, active: Boolean = fa
 }
 
 @Composable
-private fun Panel(model: AppModel, modifier: Modifier) {
-    Column(modifier) {
-        Row(Modifier.padding(8.dp), Arrangement.spacedBy(8.dp)) {
-            for (c in Category.entries) CategoryButton(c, c == model.category, Modifier.weight(1f)) { model.choose(c) }
+private fun Attribution() = Text(
+    "© OpenStreetMap", Modifier.background(MaterialTheme.colorScheme.surface.copy(alpha = 0.7f)).padding(horizontal = 4.dp), fontSize = 11.sp,
+)
+
+/** Small symbol on the map with the distance to the next place. Opens the list. */
+@Composable
+private fun CategoryButton(category: Category, active: Boolean, next: UpcomingPlace?, onClick: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    val content = if (active) Color.White else colors.onSurface
+    Surface(
+        onClick, Modifier.size(width = 72.dp, height = 60.dp), shape = RoundedCornerShape(14.dp),
+        color = if (active) category.color else colors.surface, contentColor = content, shadowElevation = 4.dp,
+    ) {
+        Column(Modifier.fillMaxSize(), Arrangement.Center, Alignment.CenterHorizontally) {
+            Icon(painterResource(category.icon), stringResource(category.label), Modifier.size(26.dp), tint = content)
+            Text(next?.let { distance(it.aheadM) } ?: "–", fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 1)
         }
-        Row(Modifier.padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+    }
+}
+
+@Composable
+private fun CloseButton(onClick: () -> Unit) =
+    IconButton(onClick, Modifier.size(60.dp)) { Icon(painterResource(R.drawable.ic_close), stringResource(R.string.close), Modifier.size(30.dp)) }
+
+@Composable
+private fun PlaceList(model: AppModel, modifier: Modifier) {
+    Column(modifier) {
+        Row(Modifier.padding(start = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(stringResource(model.category.label), Modifier.weight(1f), fontSize = 22.sp, fontWeight = FontWeight.Bold)
+            Corridor(model)
+            CloseButton { model.listOpen = false }
+        }
+        if (!model.wasOnRoute) {
             Text(
-                if (model.wasOnRoute) "" else stringResource(R.string.from_start), Modifier.weight(1f),
+                stringResource(R.string.from_start), Modifier.padding(horizontal = 16.dp),
                 fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            Corridor(model)
         }
         val list = model.list
         if (list.isEmpty()) {
@@ -226,8 +314,7 @@ private fun Panel(model: AppModel, modifier: Modifier) {
         } else {
             LazyColumn {
                 items(list) { p ->
-                    val open = p.place == model.selected?.place
-                    PlaceRow(p, open) { model.selected = if (open) null else p }
+                    PlaceRow(p) { model.selected = p }
                     HorizontalDivider()
                 }
             }
@@ -235,18 +322,52 @@ private fun Panel(model: AppModel, modifier: Modifier) {
     }
 }
 
+/** What is known without internet. Photos, ratings and prices only exist in Google Maps, which opens on request. */
 @Composable
-private fun CategoryButton(category: Category, active: Boolean, modifier: Modifier, onClick: () -> Unit) {
-    val content = if (active) Color.White else MaterialTheme.colorScheme.onSurface
-    Surface(
-        onClick, modifier.height(60.dp), shape = RoundedCornerShape(14.dp),
-        color = if (active) category.color else MaterialTheme.colorScheme.surfaceVariant, contentColor = content,
-    ) {
-        Row(Modifier.fillMaxSize(), Arrangement.Center, Alignment.CenterVertically) {
-            Icon(painterResource(category.icon), null, Modifier.size(26.dp), tint = content)
-            Text(stringResource(category.label), Modifier.padding(start = 8.dp), fontSize = 19.sp, fontWeight = FontWeight.Bold)
+private fun PlaceDetails(model: AppModel, chosen: UpcomingPlace, modifier: Modifier) {
+    val context = LocalContext.current
+    val place = chosen.place
+    // Counts on while riding
+    val p = model.list.find { it.place == place } ?: chosen
+    val name = place.name ?: stringResource(R.string.unnamed)
+    Column(modifier.verticalScroll(rememberScrollState()).padding(start = 16.dp, bottom = 12.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(painterResource(place.category.icon), null, Modifier.size(28.dp))
+            Text(name, Modifier.weight(1f).padding(start = 12.dp), fontSize = 22.sp, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            CloseButton { model.selected = null }
+        }
+        Column(Modifier.padding(end = 16.dp), Arrangement.spacedBy(4.dp)) {
+            Text(distance(p.aheadM), fontSize = 28.sp, fontWeight = FontWeight.Bold)
+            Detour(p)
+            val back = p.backM
+            if (back != null && back >= 100) Text(stringResource(R.string.back, distance(back)), fontSize = 17.sp)
+            place.openingHours?.let { Text(stringResource(R.string.opening_hours, it), fontSize = 17.sp) }
+            Row(Modifier.padding(top = 8.dp), Arrangement.spacedBy(12.dp)) {
+                Button({ openInGoogleMaps(context, place) }, Modifier.weight(1f).height(60.dp)) { Text(stringResource(R.string.google_maps), fontSize = 18.sp) }
+                place.phone?.substringBefore(';')?.trim()?.takeIf { it.isNotEmpty() }?.let { phone ->
+                    OutlinedButton({ start(context, Intent(Intent.ACTION_DIAL, Uri.fromParts("tel", phone, null))) }, Modifier.weight(1f).height(60.dp)) {
+                        Text(stringResource(R.string.call), fontSize = 18.sp)
+                    }
+                }
+            }
+            Text(stringResource(R.string.google_maps_hint), fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
+}
+
+/** Searches the name around the place: a bare coordinate would show a pin without any details. */
+private fun openInGoogleMaps(context: Context, place: Place) {
+    val at = "${place.lat},${place.lon}"
+    val intent = Intent(Intent.ACTION_VIEW, "geo:$at?z=17&q=${Uri.encode(place.name ?: at)}".toUri())
+    // Another map app if Google Maps is missing
+    if (!start(context, Intent(intent).setPackage("com.google.android.apps.maps"))) start(context, intent)
+}
+
+private fun start(context: Context, intent: Intent): Boolean = try {
+    context.startActivity(intent)
+    true
+} catch (_: ActivityNotFoundException) {
+    false
 }
 
 @Composable
@@ -265,24 +386,18 @@ private fun Corridor(model: AppModel) {
 }
 
 @Composable
-private fun PlaceRow(p: UpcomingPlace, open: Boolean, onClick: () -> Unit) {
+private fun Detour(p: UpcomingPlace) = Text(
+    if (p.detourM < 100) stringResource(R.string.on_the_way) else stringResource(R.string.detour, distance(p.detourM)),
+    fontSize = 17.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
+)
+
+@Composable
+private fun PlaceRow(p: UpcomingPlace, onClick: () -> Unit) {
     Row(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(distance(p.aheadM), Modifier.width(112.dp), fontSize = 28.sp, fontWeight = FontWeight.Bold, maxLines = 1)
         Column(Modifier.weight(1f)) {
-            Text(
-                p.place.name ?: stringResource(R.string.unnamed), fontSize = 19.sp, fontWeight = FontWeight.Medium,
-                maxLines = if (open) 3 else 1, overflow = TextOverflow.Ellipsis,
-            )
-            Text(
-                if (p.detourM < 100) stringResource(R.string.on_the_way) else stringResource(R.string.detour, distance(p.detourM)),
-                fontSize = 17.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            if (open) {
-                val back = p.backM
-                if (back != null && back >= 100) Text(stringResource(R.string.back, distance(back)), fontSize = 17.sp)
-                p.place.openingHours?.let { Text(stringResource(R.string.opening_hours, it), fontSize = 17.sp) }
-                p.place.phone?.let { Text(it, fontSize = 17.sp) }
-            }
+            Text(p.place.name ?: stringResource(R.string.unnamed), fontSize = 19.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Detour(p)
         }
     }
 }

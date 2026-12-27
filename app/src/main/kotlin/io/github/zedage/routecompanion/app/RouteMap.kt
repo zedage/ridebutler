@@ -4,7 +4,6 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Paint
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -22,8 +21,11 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import io.github.zedage.routecompanion.core.Category
+import io.github.zedage.routecompanion.core.RoutePlaces
 import io.github.zedage.routecompanion.core.UpcomingPlace
+import kotlin.math.hypot
 import org.maplibre.android.MapLibre
+import org.maplibre.android.camera.CameraPosition
 import org.maplibre.android.camera.CameraUpdateFactory
 import org.maplibre.android.geometry.LatLng
 import org.maplibre.android.geometry.LatLngBounds
@@ -44,10 +46,9 @@ import org.maplibre.geojson.Point
 
 /** Offline map with the route, the places of the list and the own position. */
 @Composable
-fun RouteMap(model: AppModel, region: Region, follow: Boolean, onMoved: () -> Unit, modifier: Modifier = Modifier) {
+fun RouteMap(model: AppModel, region: Region, dark: Boolean, modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val resources = LocalResources.current
-    val dark = isSystemInDarkTheme()
     var map by remember { mutableStateOf<MapLibreMap?>(null) }
     var style by remember { mutableStateOf<Style?>(null) }
     val view = remember {
@@ -74,20 +75,41 @@ fun RouteMap(model: AppModel, region: Region, follow: Boolean, onMoved: () -> Un
             style = s
         }
     }
+    // The view before a place was chosen, to return to it. Null after the map was moved by hand.
+    var before by remember { mutableStateOf<CameraPosition?>(null) }
     DisposableEffect(map) {
         val listener = MapLibreMap.OnCameraMoveStartedListener { reason ->
-            if (reason == MapLibreMap.OnCameraMoveStartedListener.REASON_API_GESTURE) onMoved()
+            if (reason == MapLibreMap.OnCameraMoveStartedListener.REASON_API_GESTURE) {
+                model.follow = false
+                before = null
+            }
+        }
+        val reach = 30 * resources.displayMetrics.density
+        val click = MapLibreMap.OnMapClickListener { point ->
+            val m = map ?: return@OnMapClickListener false
+            val finger = m.projection.toScreenLocation(point)
+            fun distance(p: UpcomingPlace) = m.projection.toScreenLocation(LatLng(p.place.lat, p.place.lon)).let { hypot(it.x - finger.x, it.y - finger.y) }
+            // Beside every symbol: closes the details
+            model.selected = model.list.minByOrNull(::distance)?.takeIf { distance(it) < reach }
+            true
         }
         map?.addOnCameraMoveStartedListener(listener)
-        onDispose { map?.removeOnCameraMoveStartedListener(listener) }
+        map?.addOnMapClickListener(click)
+        onDispose {
+            map?.removeOnCameraMoveStartedListener(listener)
+            map?.removeOnMapClickListener(click)
+        }
     }
 
     val route = model.route
+    var shown by remember { mutableStateOf<RoutePlaces?>(null) }
     LaunchedEffect(style, route) {
         val s = style ?: return@LaunchedEffect
         val points = route?.track?.points.orEmpty()
         s.source(ROUTE).setGeoJson(LineString.fromLngLats(points.map { Point.fromLngLat(it.lon, it.lat) }))
-        if (points.size >= 2) {
+        // Other colours load the style again, the map must stay where it is
+        if (points.size >= 2 && shown !== route) {
+            shown = route
             val bounds = LatLngBounds.Builder().includes(points.map { LatLng(it.lat, it.lon) }).build()
             map?.moveCamera(CameraUpdateFactory.newLatLngBounds(bounds, (32 * resources.displayMetrics.density).toInt()))
         }
@@ -101,13 +123,22 @@ fun RouteMap(model: AppModel, region: Region, follow: Boolean, onMoved: () -> Un
         s.source(PLACES).setGeoJson(FeatureCollection.fromFeatures(list.filter { it.place != selected?.place }.asReversed().map { it.feature(resources) }))
         s.source(SELECTED).setGeoJson(FeatureCollection.fromFeatures(listOfNotNull(selected?.feature(resources))))
     }
-    LaunchedEffect(style, selected) {
-        if (style != null && selected != null) {
+    var placeShown by remember { mutableStateOf(false) }
+    LaunchedEffect(style, selected?.place) {
+        if (style == null) return@LaunchedEffect
+        if (selected == null) {
+            before?.let { map?.moveCamera(CameraUpdateFactory.newCameraPosition(it)) }
+            before = null
+        } else {
+            if (!placeShown) before = map?.cameraPosition
             map?.animateCamera(CameraUpdateFactory.newLatLngZoom(LatLng(selected.place.lat, selected.place.lon), 14.0))
         }
+        placeShown = selected != null
     }
 
     val location = model.location
+    // A chosen place stays in view until it is closed
+    val follow = model.follow && selected == null
     LaunchedEffect(style, location, follow) {
         val s = style ?: return@LaunchedEffect
         val here = location ?: return@LaunchedEffect

@@ -5,6 +5,7 @@ import android.annotation.SuppressLint
 import android.app.ActivityManager
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.Color
 import android.location.LocationListener
 import android.location.LocationManager
 import android.media.AudioManager
@@ -12,10 +13,12 @@ import android.os.Bundle
 import android.view.KeyEvent
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
+import androidx.compose.runtime.LaunchedEffect
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
@@ -33,7 +36,15 @@ class MainActivity : ComponentActivity() {
         // Read at a glance while riding
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         if (savedInstanceState == null) openFrom(intent)
-        setContent { AppTheme { AppScreen(model, onLock = ::lock) } }
+        setContent {
+            val dark = model.colorMode.isDark()
+            LaunchedEffect(dark) {
+                // Clock and battery stay readable when the app is not as light or dark as the phone
+                val bars = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT) { dark }
+                enableEdgeToEdge(bars, bars)
+            }
+            AppTheme(dark) { AppScreen(model, dark, onLock = ::lock) }
+        }
         if (!mayLocate()) {
             askLocation.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
         }

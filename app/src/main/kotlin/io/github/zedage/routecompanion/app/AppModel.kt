@@ -58,6 +58,9 @@ class AppModel(private val app: Application) : AndroidViewModel(app) {
     var corridorM by mutableStateOf(prefs.getInt("corridor", 5_000).takeIf { it in CORRIDORS_M } ?: 5_000)
         private set
 
+    var colorMode by mutableStateOf(ColorMode.entries.find { it.name == prefs.getString("colors", null) } ?: ColorMode.LIGHT)
+        private set
+
     var location by mutableStateOf<Location?>(null)
         private set
 
@@ -69,10 +72,19 @@ class AppModel(private val app: Application) : AndroidViewModel(app) {
     var wasOnRoute by mutableStateOf(false)
         private set
     var locked by mutableStateOf(false)
+
+    /** The map moves with the position. Starts by itself on the route, ends when the map is moved by hand. */
+    var follow by mutableStateOf(false)
+    var listOpen by mutableStateOf(false)
     var selected by mutableStateOf<UpcomingPlace?>(null)
 
     val list: List<UpcomingPlace> by derivedStateOf {
         route?.let { upcoming(it.places, category, positionM, corridorM.toDouble()) }.orEmpty()
+    }
+
+    /** The next place of each category, for the small symbols on the map. */
+    val next: Map<Category, UpcomingPlace?> by derivedStateOf {
+        Category.entries.associateWith { c -> route?.let { upcoming(it.places, c, positionM, corridorM.toDouble()).firstOrNull() } }
     }
 
     init {
@@ -84,7 +96,9 @@ class AppModel(private val app: Application) : AndroidViewModel(app) {
         }
     }
 
-    fun choose(value: Category) {
+    /** Opens the list of a category, or closes it if it is already open. */
+    fun toggleList(value: Category) {
+        listOpen = !listOpen || selected != null || value != category
         category = value
         selected = null
         prefs.edit { putInt("category", value.ordinal) }
@@ -94,6 +108,17 @@ class AppModel(private val app: Application) : AndroidViewModel(app) {
         corridorM = metres
         selected = null
         prefs.edit { putInt("corridor", metres) }
+    }
+
+    fun chooseColors(mode: ColorMode) {
+        colorMode = mode
+        prefs.edit { putString("colors", mode.name) }
+    }
+
+    /** Back to the own position, away from a chosen place. */
+    fun followPosition() {
+        selected = null
+        follow = true
     }
 
     fun importRegion(uri: Uri) = launchWork {
@@ -160,6 +185,7 @@ class AppModel(private val app: Application) : AndroidViewModel(app) {
             positionM = 0.0
             onRoute = false
             wasOnRoute = false
+            follow = locked
             route = result
             location?.let(::locate)
         } finally {
@@ -174,6 +200,7 @@ class AppModel(private val app: Application) : AndroidViewModel(app) {
         p.update(new.latitude, new.longitude, new.elapsedRealtimeNanos / 1_000_000, bearing)
         onRoute = p.onRoute
         if (p.onRoute) {
+            if (!wasOnRoute) follow = true
             wasOnRoute = true
             positionM = Math.floor(p.positionM / 100) * 100
         }

@@ -26,6 +26,10 @@
     <string name="corridor">Detour up to %1$s</string>
     <string name="nothing_ahead">Nothing ahead within this detour.</string>
     <string name="opening_hours">Open: %1$s</string>
+    <!-- Name of the app of Google -->
+    <string name="google_maps" translatable="false">Google Maps</string>
+    <string name="google_maps_hint">Google Maps shows photos, ratings and prices. It needs internet.</string>
+    <string name="call">Call</string>
     <string name="unnamed">No name</string>
 
     <string name="off_route">Beside the route. Distances count from where you left it.</string>
@@ -36,6 +40,10 @@
     <string name="my_position">My position</string>
     <string name="lock">Lock against rain</string>
     <string name="locked">Locked. Hold volume up to unlock.</string>
+    <string name="colors">Light or dark</string>
+    <string name="light">Light</string>
+    <string name="dark">Dark</string>
+    <string name="like_phone">Like the phone</string>
     <string name="about">About</string>
     <string name="about_text">Map data: © OpenStreetMap contributors, ODbL. Map: Protomaps. Data of %1$s, %2$s.\n\nPlaces can be closed or missing. Keep a reserve in the tank.\n\nThe app has no access to the internet. Your tours and your position stay on this phone.\n\nLibraries: MapLibre Native (BSD-2-Clause), AndroidX and Kotlin (Apache-2.0). Fonts: Noto Sans (OFL). Symbols: Material Symbols (Apache-2.0).</string>
     <string name="close">Close</string>

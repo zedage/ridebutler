@@ -14,3 +14,6 @@
 | 2026-12-27 | Map up to zoom 14 | All roads are in it; zoom 15 would double the file to 1.5 GB |
 | 2026-12-27 | Region as one zip file, imported by hand | No server needed for a small group |
 | 2026-12-27 | Few features, no manual needed | DMD2 was found too complex |
+| 2026-12-27 | Light map by default, not the setting of the phone | A dark map is hard to read in the sun |
+| 2026-12-27 | The map follows by itself on the route | Nobody wants to tap while riding |
+| 2026-12-27 | Google Maps as a link, not built in | Offline app without a key; its details are one tap away |

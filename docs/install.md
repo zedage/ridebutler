@@ -4,7 +4,7 @@ You need two files from the person who builds the app:
 
 | File | Size | What it is |
 |---|---|---|
-| `routecompanion-0.1.0.apk` | small | the app |
+| `routecompanion-0.2.0.apk` | small | the app |
 | `switzerland.zip` | about 810 MB | map, roads and places |
 
 ## With a USB cable

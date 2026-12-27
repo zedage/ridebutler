@@ -1,5 +1,6 @@
 package io.github.zedage.routecompanion.app
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
@@ -18,9 +19,19 @@ private val dark = darkColorScheme(
     background = Color.Black, onBackground = Color.White, surface = Color(0xFF101416), onSurface = Color.White, surfaceVariant = Color(0xFF2A3236), onSurfaceVariant = Color(0xFFCDD5DA),
 )
 
+/** Colours of the app and the map. Light first: the dark map is hard to read in the sun. */
+enum class ColorMode(@get:StringRes val label: Int) { LIGHT(R.string.light), DARK(R.string.dark), PHONE(R.string.like_phone) }
+
 @Composable
-fun AppTheme(content: @Composable () -> Unit) =
-    MaterialTheme(colorScheme = if (isSystemInDarkTheme()) dark else light, content = content)
+fun ColorMode.isDark(): Boolean = when (this) {
+    ColorMode.LIGHT -> false
+    ColorMode.DARK -> true
+    ColorMode.PHONE -> isSystemInDarkTheme()
+}
+
+@Composable
+fun AppTheme(isDark: Boolean, content: @Composable () -> Unit) =
+    MaterialTheme(colorScheme = if (isDark) dark else light, content = content)
 
 val Category.color: Color
     get() = when (this) {

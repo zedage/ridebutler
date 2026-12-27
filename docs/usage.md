@@ -7,16 +7,26 @@
 
 ## On the road
 
-- Choose **Fuel**, **Food** or **Sleep**.
-- The big number is the distance on your route until you leave it. Below it: how much further it is on the road.
+- The map fills the screen. The three small symbols show how far it is to the next fuel station, food and place to sleep.
+- Tap a symbol to open its list. Tap it again, or the cross, to see only the map.
+- In the list the big number is the distance on your route until you leave it. Below it: how much further it is on the road.
 - **Detour up to** sets how far you are willing to leave the route, in kilometres on the road.
-- Tap a place to see it on the map, with opening hours if they are known.
-- The target button follows your position. Without a position, distances count from the start.
+- Tap a place in the list or on the map for details, with opening hours and phone number if they are known.
+- **Google Maps** in the details opens the place there, with photos, ratings and prices. This needs internet.
+- The map follows you as soon as you are on the route. Move it by hand and it stops; the target button starts it again.
+- Without a position, distances count from the start.
 
 ## Rain
 
 Tap the **lock**. Android asks whether to pin the app: tap **Got it**. Now drops cannot do anything.
+The very first time Android also explains the full screen: tap **Got it** there too, the volume key works only after that. So try
+the lock once at home.
 To unlock, hold **volume up** for one second. A short press still changes the volume.
+
+## Light or dark
+
+The map is light, because that is easier to read in the sun. For the night choose **Menu**, **Light or dark**. With
+**Like the phone** the app changes together with the rest of your phone.
 
 ## Good to know
 
