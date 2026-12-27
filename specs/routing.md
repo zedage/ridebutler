@@ -34,5 +34,6 @@ One Dijkstra from the whole route instead of one route per place. Limit 20 km.
 
 ## Known limits
 
-- Turn restrictions, ferries, car trains, seasonal closures and conditional access are ignored.
+- Turn restrictions are ignored: about 2 % of the detours are too short, mostly by less than 1 km in towns.
+- Ferries, car trains, seasonal closures and conditional access are ignored.
 - Roads for destination traffic are used like others.

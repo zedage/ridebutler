@@ -12,6 +12,12 @@ while [ $# -gt 0 ]; do
       args+=("$1" "/in/${1#--}")
       shift 2
       ;;
+    --csv)
+      path="$(realpath -- "${2:?missing value for $1}")"
+      mounts+=(-v "$(dirname "$path"):/out")
+      args+=("$1" "/out/$(basename "$path")")
+      shift 2
+      ;;
     *) args+=("$1"); shift ;;
   esac
 done

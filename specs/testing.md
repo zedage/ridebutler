@@ -7,3 +7,13 @@
   [routing.md](routing.md) has a case: bridge, river, motorway exit, other carriageway, one way, round trip, out and back.
 - `cli`: OSM rules, cutting ways, the OPL format.
 - A bug starts with a failing test on an invented network. Real tracks are only for local comparison.
+
+## Comparison with OSRM (2026-12-27)
+
+OSRM 6.0.0 ran locally with the car profile and `weight_name = 'distance'`, on the same day of map data (Switzerland). 25 real
+tracks and 4 generated tours (motorways, 911 km together), random sample of places, corridor 20 km, same exit for both.
+
+- 2705 of 2787 detours are within 10 % or 300 m.
+- 64 are shorter than OSRM. 44 of them agree once OSRM ignores turn restrictions, which we ignore too.
+- The other cases checked by hand: roads closed by bollards, private gates or permits that OSRM uses, a legal road that OSRM
+  avoids, and starts inside a roundabout. No error of the search was found; not every remaining case was checked.

@@ -10,7 +10,7 @@ import kotlin.system.exitProcess
 
 private const val USAGE = """Usage:
   routecompanion build OUT_DIR < region.opl
-  routecompanion list --region DIR --gpx FILE [--category fuel|food|sleep] [--corridor KM] [--from KM] [--track N]"""
+  routecompanion list --region DIR --gpx FILE [--category fuel|food|sleep] [--corridor KM] [--from KM] [--track N] [--csv FILE]"""
 
 fun main(args: Array<String>) {
     when (args.firstOrNull()) {
@@ -45,10 +45,18 @@ private fun list(options: Map<String, String>) {
 
     println("\n${category.name} from km ${km(from * 1000)}, corridor $corridor km on the road\n")
     println("%8s %8s %8s %8s  %s".format("route km", "ahead", "detour", "back", "place"))
-    for (p in upcoming(result.places, category, from * 1000, corridor * 1000)) {
+    val list = upcoming(result.places, category, from * 1000, corridor * 1000)
+    options["csv"]?.let { file ->
+        File(file).writeText(list.joinToString("\n", "route_m,detour_m,back_m,lat,lon,name\n", "\n") { p ->
+            val name = (p.place.name ?: p.place.kind).replace('"', '\'')
+            "${(from * 1000 + p.aheadM).toInt()},${p.detourM.toInt()},${p.backM?.toInt() ?: ""},${p.place.lat},${p.place.lon},\"$name\""
+        })
+    }
+    for (p in list) {
         val back = p.backM?.let(::km) ?: "?"
         val place = p.place
-        val map = "https://www.openstreetmap.org/?mlat=${place.lat}&mlon=${place.lon}#map=17/${place.lat}/${place.lon}"
+        val at = "%.5f,%.5f".format(Locale.ROOT, place.lat, place.lon).split(',')
+        val map = "https://www.openstreetmap.org/?mlat=${at[0]}&mlon=${at[1]}#map=17/${at[0]}/${at[1]}"
         println("%8s %8s %8s %8s  %s  %s".format(km(from * 1000 + p.aheadM), km(p.aheadM), "+" + km(p.detourM), back, place.name ?: place.kind, map))
     }
 }

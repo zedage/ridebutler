@@ -23,5 +23,6 @@ The app is not ready yet. The calculation can be tried on a computer with Docker
 | `--corridor` | longest detour in kilometres, up to 20 |
 | `--from` | your position on the route in kilometres |
 | `--track` | number of the track, if the file has several |
+| `--csv` | also writes the list to a file, in metres |
 
 "No known road" means: the track does not follow a road there that a motorcycle may use.
