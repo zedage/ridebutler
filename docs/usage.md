@@ -1,28 +1,36 @@
 # Usage
 
-The app is not ready yet. The calculation can be tried on a computer with Docker.
+## Before the tour
 
-1. Build the map data once: [Map data](map-data.md).
-2. Export your tour as a GPX **track**. A route with only a few waypoints does not say which roads you take.
-3. Ask for fuel stations:
+1. Save your tour as a GPX **track** on the phone. A route with only a few waypoints does not say which roads you take.
+2. Open routecompanion, tap **Open GPX file** and choose it. With several tracks you choose the day.
+
+## On the road
+
+- Choose **Fuel**, **Food** or **Sleep**.
+- The big number is the distance on your route until you leave it. Below it: how much further it is on the road.
+- **Detour up to** sets how far you are willing to leave the route, in kilometres on the road.
+- Tap a place to see it on the map, with opening hours if they are known.
+- The target button follows your position. Without a position, distances count from the start.
+
+## Rain
+
+Tap the **lock**. Android asks whether to pin the app: tap **Got it**. Now drops cannot do anything.
+To unlock, hold **volume up** for one second. A short press still changes the volume.
+
+## Good to know
+
+- Everything works without internet.
+- Detours can be a little longer than shown: turn restrictions are not known to the app.
+- Roads that need a permit count as closed. "No road is known" means that nothing is shown from that part.
+- Opening hours come from volunteers and can be out of date.
+
+## On a computer
+
+The same calculation, with Docker:
 
 ```bash
 ./routecompanion.sh list --region data/out/switzerland --gpx ~/tour.gpx --category fuel --corridor 5
 ```
 
-| Column | Meaning |
-|---|---|
-| route km | where you leave the route, counted from the start of the track |
-| ahead | how far that is from where you are (`--from`) |
-| detour | from the route to the place, on the road, one way |
-| back | the shortest way from the place back to the route |
-
-| Option | Values |
-|---|---|
-| `--category` | `fuel`, `food`, `sleep` |
-| `--corridor` | longest detour in kilometres, up to 20 |
-| `--from` | your position on the route in kilometres |
-| `--track` | number of the track, if the file has several |
-| `--csv` | also writes the list to a file, in metres |
-
-"No known road" means: the track does not follow a road there that a motorcycle may use.
+`--from KM` is your position, `--track N` chooses a track, `--csv FILE` writes the list to a file, in metres.

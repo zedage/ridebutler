@@ -64,6 +64,16 @@ class RegionBuilderTest {
     }
 
     @Test
+    fun `place mapped twice is listed once`() {
+        val b = RegionBuilder()
+        b.add("n1 Tamenity=fuel,name=Alpha x8 y47")
+        b.add("n2 Tamenity=fuel,name=Alpha,opening_hours=24/7 x8.0003 y47")
+        b.add("n3 Tamenity=fuel,name=Alpha x8.01 y47")
+        b.add("n4 Tamenity=fuel,name=Beta x8 y47")
+        assertEquals(listOf("24/7", null, null), b.uniquePlaces().map { it.openingHours }.sortedBy { it == null })
+    }
+
+    @Test
     fun `reads the text format of osmium`() {
         val o = Opl.parse("n12 Tname=Caf%e9%%20%du%2c%Lac,amenity=cafe x8.5 y47.1234567")
         assertEquals(mapOf("name" to "Café du,Lac", "amenity" to "cafe"), o.tags)

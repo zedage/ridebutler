@@ -3,11 +3,12 @@
 The app needs a data package for each region. It is built on a computer with Docker, from free OpenStreetMap data.
 
 ```bash
-data/build.sh switzerland
+data/build.sh switzerland   # roads and places
+data/map.sh switzerland     # map picture, and everything packed into one file
 ```
 
-- The first run downloads about 3.3 GB. Later runs only fetch what is new.
-- The result is in `data/out/switzerland`.
+- The first run downloads about 4 GB. Later runs only fetch what is new.
+- The file for the phone is `data/out/switzerland.zip`, about 810 MB.
 
 ## Another region
 

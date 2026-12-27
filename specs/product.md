@@ -2,6 +2,9 @@
 
 [Index](README.md)
 
+**Simple first.** Every feature must be understood without a manual, while standing at the roadside with gloves. Existing apps can do
+more; that is not the goal.
+
 A companion beside a navigation device on motorcycle tours. Android only, handed out as an APK, no store, no accounts.
 
 ## Prototype

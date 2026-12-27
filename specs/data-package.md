@@ -8,8 +8,11 @@
 |---|---|
 | `roads.bin` | Road graph in tiles of 0.1 degrees |
 | `places.tsv` | One place per line: category, OSM value, lat, lon, name, opening hours, phone |
+| `map.pmtiles` | Map up to zoom 14, cut from the daily Protomaps build |
+| `region.properties` | `format=1`, `name`, `date` |
 
-The map itself (`map.pmtiles`) follows with the app.
+`data/map.sh REGION` adds the last two and packs all four, stored without compression, into `data/out/REGION.zip` for the app.
+The same place mapped twice (same category and name within 60 m) is kept once.
 
 ## roads.bin, version 1
 

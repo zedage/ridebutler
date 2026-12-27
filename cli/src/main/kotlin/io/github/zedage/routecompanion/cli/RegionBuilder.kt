@@ -58,8 +58,23 @@ class RegionBuilder {
         dir.mkdirs()
         val edges = removeIslands(edges())
         RegionPackage.writeRoads(File(dir, RegionPackage.ROADS), edges)
-        RegionPackage.writePlaces(File(dir, RegionPackage.PLACES), places.sortedWith(compareBy({ it.category }, { it.lat }, { it.lon })))
-        println("${edges.size} road pieces, ${places.groupingBy { it.category }.eachCount()}")
+        val unique = uniquePlaces()
+        RegionPackage.writePlaces(File(dir, RegionPackage.PLACES), unique)
+        println("${edges.size} road pieces, ${unique.groupingBy { it.category }.eachCount()}")
+    }
+
+    /** Some places are mapped twice, as a point and as an area. Same name within 60 m is the same place. */
+    fun uniquePlaces(): List<Place> {
+        val result = ArrayList<Place>()
+        val seen = HashMap<String, MutableList<Place>>()
+        // The entry with more details first
+        for (p in places.sortedByDescending { listOfNotNull(it.openingHours, it.phone).size }) {
+            val same = seen.getOrPut("${p.category} ${p.name}") { ArrayList() }
+            if (p.name != null && same.any { distanceM(it.lat, it.lon, p.lat, p.lon) < SAME_PLACE_M }) continue
+            same.add(p)
+            result.add(p)
+        }
+        return result.sortedWith(compareBy({ it.category }, { it.lat }, { it.lon }))
     }
 
     /** Cuts the ways at junctions, so that the search only meets real decisions. */
@@ -115,5 +130,6 @@ class RegionBuilder {
 
     private companion object {
         const val MIN_NETWORK_M = 10_000.0
+        const val SAME_PLACE_M = 60.0
     }
 }

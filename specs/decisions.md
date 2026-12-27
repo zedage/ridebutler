@@ -10,3 +10,7 @@
 | 2026-12-27 | Own search from the whole route instead of BRouter per place | One pass gives detour and exit for all places; no limits of a bicycle router |
 | 2026-12-27 | Places as TSV instead of SQLite | Small enough to filter in one pass; no dependency in `core` |
 | 2026-12-27 | Region from several Geofabrik extracts | The Alps extract does not cover the Jura and northern Switzerland |
+| 2026-12-27 | No INTERNET permission | Offline is the purpose, and it proves that tracks stay on the phone |
+| 2026-12-27 | Map up to zoom 14 | All roads are in it; zoom 15 would double the file to 1.5 GB |
+| 2026-12-27 | Region as one zip file, imported by hand | No server needed for a small group |
+| 2026-12-27 | Few features, no manual needed | DMD2 was found too complex |

@@ -37,4 +37,4 @@ class UpcomingPlace(val place: Place, val aheadM: Double, val detourM: Double, v
 fun upcoming(places: List<ReachablePlace>, category: Category, positionM: Double, corridorM: Double): List<UpcomingPlace> =
     places.filter { it.place.category == category }
         .mapNotNull { p -> p.nextExit(positionM, corridorM)?.let { UpcomingPlace(p.place, it.routeM - positionM, it.detourM, p.backM) } }
-        .sortedBy { it.aheadM + it.detourM }
+        .sortedWith(compareBy({ it.aheadM }, { it.detourM }))

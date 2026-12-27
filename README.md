@@ -11,12 +11,13 @@ Both distances are real kilometres on the road, not air distance. Everything wor
 
 ## Status
 
-Early prototype. The calculation works on a computer, on the command line. The app itself comes next.
+Early prototype for Android 10 and newer. Not in any store. Tested in an emulator, first test tours come next.
 
 ## Read on
 
 | I want to … | Read |
 |---|---|
+| put it on my phone | [Install](docs/install.md) |
 | use it | [Usage](docs/usage.md) |
 | build the map data of a region | [Map data](docs/map-data.md) |
 | know what happens with my data | [Privacy](docs/privacy.md) |

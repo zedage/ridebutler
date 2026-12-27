@@ -12,7 +12,6 @@ local.properties
 # Signing keys and secrets
 *.jks
 *.keystore
-keystore.properties
 .env
 .env.*
 
@@ -30,3 +29,9 @@ data/out/
 .vscode/
 .DS_Store
 *.log
+
+# npm
+node_modules/
+
+# Fonts of the map are part of the app
+!app/src/main/assets/fonts/**/*.pbf

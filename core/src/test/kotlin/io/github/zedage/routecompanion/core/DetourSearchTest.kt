@@ -108,7 +108,7 @@ class DetourSearchTest {
     }
 
     @Test
-    fun `list is sorted by the way to the place and filtered`() {
+    fun `list is sorted by the distance on the route and filtered`() {
         val net = Net().node("a", 0, 0).node("b", 9000, 0).road("a", "b")
         val places = net.search(net.track("a", "b"), net.fuel("late", 7000, 5), net.fuel("early", 2000, 5))
         assertEquals(listOf("early", "late"), upcoming(places, Category.FUEL, 0.0, 1000.0).map { it.place.name })

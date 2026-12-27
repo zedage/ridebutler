@@ -6,6 +6,8 @@
 - `core`: road networks are invented with `Net` (metres around a point in the sea). Every rule in
   [routing.md](routing.md) has a case: bridge, river, motorway exit, other carriageway, one way, round trip, out and back.
 - `cli`: OSM rules, cutting ways, the OPL format.
+- `app`: checked by hand in an emulator (API 36), offline: import, GPX, simulated GPS, rain lock with the real key events, dark,
+  landscape. Not yet automated, and not yet tested on a real phone.
 - A bug starts with a failing test on an invented network. Real tracks are only for local comparison.
 
 ## Comparison with OSRM (2026-12-27)

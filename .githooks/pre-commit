@@ -2,7 +2,8 @@
 # Keeps private files out of the public repository, then runs the checks.
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
-bad=$(git diff --cached --name-only --diff-filter=ACR | grep -iE '\.(gpx|jks|keystore|pbf|pmtiles|opl)$|(^|/)\.env' || true)
+# The fonts of the map have the same ending as map data, so exactly their folder is allowed
+bad=$(git diff --cached --name-only --diff-filter=ACR | grep -vE '^app/src/main/assets/fonts/Noto Sans [A-Za-z]+/[0-9]+-[0-9]+\.pbf$' | grep -iE '\.(gpx|jks|keystore|pbf|pmtiles|opl|zip|apk)$|(^|/)\.env' || true)
 if [ -n "$bad" ]; then
   echo "Must not be committed:" >&2
   echo "$bad" >&2

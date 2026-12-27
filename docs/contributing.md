@@ -6,6 +6,8 @@ You only need Docker and Git.
 git config core.hooksPath .githooks   # once: checks before every commit
 scripts/check.sh                      # compile and test
 ./gradle.sh :core:test                # any Gradle task
+./gradle.sh :app:assembleDebug        # app for tests
+scripts/release.sh                    # signed app, creates a key outside of the repository on the first run
 ```
 
 - Everything in this repository is in English. The app can get more languages: [specs/i18n.md](../specs/i18n.md).

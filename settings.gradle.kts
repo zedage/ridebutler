@@ -1,4 +1,4 @@
-pluginManagement { repositories { gradlePluginPortal(); mavenCentral() } }
-dependencyResolutionManagement { repositories { mavenCentral() } }
+pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }
+dependencyResolutionManagement { repositories { google(); mavenCentral() } }
 rootProject.name = "routecompanion"
-include(":core", ":cli")
+include(":core", ":cli", ":app")
