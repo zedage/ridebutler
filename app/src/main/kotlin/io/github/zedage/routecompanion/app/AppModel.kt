@@ -40,7 +40,7 @@ class AppModel(private val app: Application) : AndroidViewModel(app) {
     private var progress: RouteProgress? = null
     private var work: Job? = null
 
-    var region by mutableStateOf(store.load())
+    var regions by mutableStateOf(store.load())
         private set
 
     /** Copied part of the map file, null if nothing is copied. */
@@ -109,11 +109,8 @@ class AppModel(private val app: Application) : AndroidViewModel(app) {
     }
 
     init {
-        if (region != null && gpxFile.exists()) {
-            launchWork {
-                val tracks = withContext(Dispatchers.IO) { gpxFile.inputStream().use(Gpx::read) }
-                compute(tracks[prefs.getInt("track", 0).coerceIn(tracks.indices)])
-            }
+        if (regions.isNotEmpty() && gpxFile.exists()) {
+            launchWork { computeSaved() }
         }
     }
 
@@ -157,7 +154,7 @@ class AppModel(private val app: Application) : AndroidViewModel(app) {
     fun importRegion(uri: Uri) = launchWork {
         importing = 0f
         try {
-            region = withContext(Dispatchers.IO) {
+            withContext(Dispatchers.IO) {
                 val size = size(uri)
                 val input = app.contentResolver.openInputStream(uri) ?: throw IOException()
                 input.use {
@@ -171,10 +168,19 @@ class AppModel(private val app: Application) : AndroidViewModel(app) {
                     }
                 }
             }
+            regions = withContext(Dispatchers.IO) { store.load() }
         } finally {
             importing = null
         }
-        route?.let { compute(it.track) }
+        if (gpxFile.exists()) computeSaved()
+    }
+
+    fun deleteRegion(region: Region) = launchWork {
+        withContext(Dispatchers.IO) { store.delete(region) }
+        regions -= region
+        // The map still shows the deleted files
+        route = null
+        if (gpxFile.exists()) computeSaved()
     }
 
     fun openGpx(uri: Uri) = launchWork {
@@ -205,12 +211,18 @@ class AppModel(private val app: Application) : AndroidViewModel(app) {
         compute(tracks[index])
     }
 
+    /** The last route again, with the regions there are now. */
+    private suspend fun computeSaved() {
+        val tracks = withContext(Dispatchers.IO) { gpxFile.inputStream().use(Gpx::read) }
+        compute(tracks[prefs.getInt("track", 0).coerceIn(tracks.indices)])
+    }
+
     private suspend fun compute(track: Track) {
-        val dir = region?.dir ?: return
+        if (regions.isEmpty()) return
         computing = true
         selected = null
         try {
-            val result = withContext(Dispatchers.Default) { RoutePlaces.compute(dir, track) }
+            val result = withContext(Dispatchers.Default) { RoutePlaces.compute(regions.map { it.dir }, track) }
             if (result.gaps.sumOf { it.toM - it.fromM } > track.lengthM * 0.95) {
                 error = R.string.error_no_road
                 return

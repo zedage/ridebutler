@@ -18,7 +18,7 @@ class Net {
             val points = listOf(at(a), at(b))
             edges.add(
                 RoadEdge(
-                    nodes.keys.indexOf(a), nodes.keys.indexOf(b), flags,
+                    nodes.keys.indexOf(a).toLong(), nodes.keys.indexOf(b).toLong(), flags,
                     IntArray(2) { Math.round(points[it].lat * E7).toInt() }, IntArray(2) { Math.round(points[it].lon * E7).toInt() },
                 ),
             )

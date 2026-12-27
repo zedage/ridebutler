@@ -56,6 +56,16 @@ class RegionBuilderTest {
     }
 
     @Test
+    fun `junctions keep the number of OpenStreetMap`() {
+        val b = RegionBuilder()
+        b.add("n3 Tbarrier=bollard x8.02 y47")
+        b.add("w1 Thighway=residential Nn13000000001x8y47,n2x8.01y47,n3x8.02y47,n4x8.03y47")
+        val edges = b.edges()
+        assertEquals(13_000_000_001 to 4L, edges.first().from to edges.last().to)
+        assertTrue(edges[0].to < 0 && edges[1].from < 0 && edges[0].to != edges[1].from)
+    }
+
+    @Test
     fun `small networks without connection are dropped`() {
         val b = RegionBuilder()
         b.add("w1 Thighway=residential Nn1x8y47,n2x8.5y47")

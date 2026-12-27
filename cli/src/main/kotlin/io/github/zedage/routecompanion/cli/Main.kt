@@ -10,7 +10,7 @@ import kotlin.system.exitProcess
 
 private const val USAGE = """Usage:
   routecompanion build OUT_DIR < region.opl
-  routecompanion list --region DIR --gpx FILE [--category fuel|food|sleep] [--corridor KM] [--from KM] [--track N] [--csv FILE]"""
+  routecompanion list --region DIR[,DIR...] --gpx FILE [--category fuel|food|sleep] [--corridor KM] [--from KM] [--track N] [--csv FILE]"""
 
 fun main(args: Array<String>) {
     when (args.firstOrNull()) {
@@ -30,7 +30,7 @@ private fun usage(): Nothing {
 }
 
 private fun list(options: Map<String, String>) {
-    val region = File(options["region"] ?: usage())
+    val regions = (options["region"] ?: usage()).split(',').map(::File)
     val category = Category.valueOf((options["category"] ?: "fuel").uppercase(Locale.ROOT))
     val corridor = (options["corridor"] ?: "5").toDouble()
     val from = (options["from"] ?: "0").toDouble()
@@ -39,7 +39,7 @@ private fun list(options: Map<String, String>) {
     val track = tracks[(options["track"] ?: "1").toInt() - 1]
 
     val started = System.nanoTime()
-    val result = RoutePlaces.compute(region, track)
+    val result = RoutePlaces.compute(regions, track)
     println("Computed in ${(System.nanoTime() - started) / 1_000_000} ms")
     for (g in result.gaps) println("No known road from km ${km(g.fromM)} to km ${km(g.toM)}")
 

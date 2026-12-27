@@ -5,13 +5,21 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 region=${1:?Usage: data/pack.sh REGION}
 cd "data/out/$region"
-rm -f "../$region.zip" "../$region-places.zip"
-# Stored, not compressed: the content already is
-python3 -m zipfile -c "../$region.zip" region.properties roads.bin places.tsv map.pmtiles
-python3 - "../$region-places.zip" <<'END'
+python3 - "../$region" <<'END'
 import sys, zipfile
-with zipfile.ZipFile(sys.argv[1], "w", zipfile.ZIP_DEFLATED) as z:
+
+PART = 1 << 30  # below 2 GB every phone can read the entries
+with zipfile.ZipFile(sys.argv[1] + "-places.zip", "w", zipfile.ZIP_DEFLATED) as z:
     for name in ("region.properties", "places.tsv"):
         z.write(name)
+# Stored, not compressed: the content already is
+with zipfile.ZipFile(sys.argv[1] + ".zip", "w", zipfile.ZIP_STORED) as z:
+    for name in ("region.properties", "roads.bin", "places.tsv"):
+        z.write(name)
+    with open("map.pmtiles", "rb") as map_file:
+        number = 0
+        while part := map_file.read(PART):
+            z.writestr(f"map.pmtiles.{number:02}", part)
+            number += 1
 END
 ls -lh "../$region.zip" "../$region-places.zip"

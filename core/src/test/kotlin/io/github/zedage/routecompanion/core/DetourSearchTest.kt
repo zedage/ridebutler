@@ -86,6 +86,15 @@ class DetourSearchTest {
     }
 
     @Test
+    fun `passed place is not ahead any more`() {
+        val net = Net().node("a", 0, 0).node("x", 3000, 0).node("f", 3000, 500).node("c", 5500, 0).node("d", 5500, 900).node("b", 9000, 0)
+            .road("a", "x", "c", "b").road("x", "f").road("c", "d")
+        val places = net.search(net.track("a", "x", "c", "b"), net.fuel("f", 3000, 500))
+        assertNear(3000.0, places.exit(from = 2500.0)!!.routeM)
+        assertNull(places.exit(from = 3100.0))
+    }
+
+    @Test
     fun `round trip offers the first pass and then the second`() {
         val net = Net().node("a", 0, 0).node("x", 2000, 0).node("y", 2000, 8000).node("z", 0, 8000)
             .road("a", "x", "y", "z", "a")

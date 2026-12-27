@@ -2,19 +2,31 @@ package io.github.zedage.routecompanion.app
 
 import io.github.zedage.routecompanion.core.RegionPackage
 import java.io.File
+import java.io.FileOutputStream
 import java.io.IOException
 import java.io.InputStream
 import java.util.Properties
 import java.util.zip.ZipInputStream
 
-/** The imported map data. Format: specs/data-package.md */
-class Region(val dir: File, val name: String, val date: String) {
+/** Imported map data of one country or area. Format: specs/data-package.md */
+class Region(val dir: File, val id: String, val name: String, val date: String) {
     val map get() = File(dir, MAP)
+    val bytes get() = dir.listFiles().orEmpty().sumOf { it.length() }
 
     companion object {
         const val MAP = "map.pmtiles"
         const val INFO = "region.properties"
         val FILES = setOf(MAP, INFO, RegionPackage.ROADS, RegionPackage.PLACES)
+
+        /** Null if this is not a region this version can read. */
+        fun read(dir: File): Region? {
+            val file = File(dir, INFO)
+            if (!file.isFile) return null
+            val info = Properties().apply { file.reader().use(::load) }
+            val id = info.getProperty("id", "")
+            if (info.getProperty("format") != "2" || !id.matches(Regex("[a-z0-9-]+"))) return null
+            return Region(dir, id, info.getProperty("name", id), info.getProperty("date", ""))
+        }
     }
 }
 
@@ -24,27 +36,37 @@ class NotARegionException : Exception()
 class NotTheSameRegionException : Exception()
 
 class RegionStore(private val filesDir: File) {
-    private val dir = File(filesDir, "region")
+    private val dir = File(filesDir, "regions")
 
-    fun load(): Region? {
-        if (Region.FILES.any { !File(dir, it).isFile }) return null
-        val info = Properties().apply { File(dir, Region.INFO).reader().use(::load) }
-        if (info.getProperty("format") != "1") return null
-        return Region(dir, info.getProperty("name", ""), info.getProperty("date", ""))
+    /** Only complete regions, sorted by name. */
+    fun load(): List<Region> {
+        // The single region of the first versions cannot be combined with others
+        File(filesDir, "region").deleteRecursively()
+        return dir.listFiles().orEmpty().sortedByDescending { it.name }
+            .filter { d -> Region.FILES.all { File(d, it).isFile } }
+            .mapNotNull(Region::read).distinctBy { it.id }.sortedBy { it.name }
+    }
+
+    fun delete(region: Region) {
+        // The name goes first: a region deleted halfway must not be used any more
+        File(region.dir, Region.INFO).delete()
+        region.dir.deleteRecursively()
     }
 
     /** Copies the file next to the old data and replaces it only when complete. [progress] gets the copied bytes. */
-    fun import(input: InputStream, progress: (Long) -> Unit): Region {
+    fun import(input: InputStream, progress: (Long) -> Unit) {
         val part = File(filesDir, "region.part").apply { deleteRecursively(); mkdirs() }
         try {
             var copied = 0L
+            var mapParts = 0
             val buffer = ByteArray(1 shl 18)
             ZipInputStream(input.buffered(1 shl 18)).use { zip ->
                 while (true) {
                     val entry = zip.nextEntry ?: break
-                    // Only known names: a path in the file cannot write anywhere else
-                    if (entry.name !in Region.FILES) throw NotARegionException()
-                    File(part, entry.name).outputStream().use { out ->
+                    // Only known names: a path in the file cannot write anywhere else. The map comes in pieces.
+                    val isMap = entry.name == "${Region.MAP}.%02d".format(java.util.Locale.ROOT, mapParts)
+                    if (isMap) mapParts++ else if (entry.name !in Region.FILES) throw NotARegionException()
+                    FileOutputStream(File(part, if (isMap) Region.MAP else entry.name), isMap).use { out ->
                         while (true) {
                             val n = zip.read(buffer)
                             if (n < 0) break
@@ -55,29 +77,32 @@ class RegionStore(private val filesDir: File) {
                     }
                 }
             }
-            val got = part.list().orEmpty().toSet()
-            if (got == UPDATE) return updatePlaces(part)
-            if (got != Region.FILES) throw NotARegionException()
-            dir.deleteRecursively()
-            if (!part.renameTo(dir)) throw IOException("Cannot move the region")
-            return load() ?: throw NotARegionException()
+            val region = Region.read(part) ?: throw NotARegionException()
+            val old = load().find { it.id == region.id }
+            when (part.list().orEmpty().toSet()) {
+                UPDATE -> {
+                    val target = old?.dir ?: throw NotTheSameRegionException()
+                    for (name in listOf(RegionPackage.PLACES, Region.INFO)) move(File(part, name), File(target, name))
+                }
+                Region.FILES -> {
+                    dir.mkdirs()
+                    // A new folder every time: MapLibre remembers what it read from a path
+                    move(part, File(dir, "${region.id}.${System.currentTimeMillis()}"))
+                    old?.let(::delete)
+                }
+                else -> throw NotARegionException()
+            }
         } finally {
             part.deleteRecursively()
         }
     }
 
-    /** A small file with only the places, for the region that is already here. */
-    private fun updatePlaces(part: File): Region {
-        val info = Properties().apply { File(part, Region.INFO).reader().use(::load) }
-        val current = load()
-        if (current == null || info.getProperty("name") != current.name) throw NotTheSameRegionException()
-        for (name in listOf(RegionPackage.PLACES, Region.INFO)) {
-            if (!File(part, name).renameTo(File(dir, name))) throw IOException("Cannot move $name")
-        }
-        return load() ?: throw NotARegionException()
+    private fun move(from: File, to: File) {
+        if (!from.renameTo(to)) throw IOException("Cannot move ${from.name}")
     }
 
     private companion object {
+        /** A small file with only the places, for a region that is already here. */
         val UPDATE = setOf(Region.INFO, RegionPackage.PLACES)
     }
 }

@@ -34,6 +34,8 @@ The map is light, because that is easier to read in the sun. For the night choos
 ## Good to know
 
 - Everything works without internet.
+- Tours over a border need the map files of both countries. **Menu**, **Map files** shows what is on the phone, and deletes it.
+- A place you have passed disappears from the list, unless the route comes back to it.
 - Detours can be a little longer than shown: turn restrictions are not known to the app.
 - Roads that need a permit count as closed. "No road is known" means that nothing is shown from that part.
 - Opening hours come from volunteers and can be out of date.
@@ -43,7 +45,7 @@ The map is light, because that is easier to read in the sun. For the night choos
 The same calculation, with Docker:
 
 ```bash
-./routecompanion.sh list --region data/out/switzerland --gpx ~/tour.gpx --category fuel --corridor 5
+./routecompanion.sh list --region data/out/switzerland,data/out/france --gpx ~/tour.gpx --category fuel --corridor 5
 ```
 
 `--from KM` is your position, `--track N` chooses a track, `--csv FILE` writes the list to a file, in metres.

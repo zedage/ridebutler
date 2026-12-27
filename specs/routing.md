@@ -28,6 +28,8 @@ One Dijkstra from the whole route instead of one route per place. Limit 20 km.
   better rating. So a place keeps later, longer exits for riders who are past the best one, and earlier passes of a round
   trip are not hidden by later ones.
 - `nextExit(position, corridor)`: best rating among exits ahead with a detour within the corridor.
+- Exits that only mean turning round are left out: if an earlier exit is more than 100 m back and each kilometre further makes the detour
+  at least 0.9 km longer. So a passed place disappears.
 - Places are bound to the nearest road within 200 m (and roads at most 5 m further). Never to motorways or their ramps;
   service areas are reached over their service roads.
 - The way back is one search on the reversed graph.

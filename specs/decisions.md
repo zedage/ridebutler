@@ -20,3 +20,6 @@
 | 2026-12-27 | "3D" is a tilted map without mountains | Real relief needs elevation data, and MapLibre Native cannot draw it |
 | 2026-12-27 | Small update file for the places | Nobody copies 810 MB again for a changed list |
 | 2026-12-27 | Beta instead of prototype | All planned features are there; real rides are still missing |
+| 2026-12-27 | One package per country, several at once | All of Europe would be about 25 GB; copy only what the trip needs |
+| 2026-12-27 | OSM numbers for junctions | Packages of different days fit together without a common build |
+| 2026-12-27 | Passed places disappear | "100 m" for a station behind the rider was misleading; turning round is not an exit |

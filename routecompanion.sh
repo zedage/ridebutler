@@ -6,10 +6,20 @@ args=()
 mounts=()
 while [ $# -gt 0 ]; do
   case "$1" in
-    --gpx | --region)
+    --gpx)
       path="$(realpath -- "${2:?missing value for $1}")"
-      mounts+=(-v "$path:/in/${1#--}:ro")
-      args+=("$1" "/in/${1#--}")
+      mounts+=(-v "$path:/in/gpx:ro")
+      args+=("$1" /in/gpx)
+      shift 2
+      ;;
+    --region)
+      IFS=, read -ra regions <<< "${2:?missing value for $1}"
+      inside=
+      for i in "${!regions[@]}"; do
+        mounts+=(-v "$(realpath -- "${regions[i]}"):/in/region$i:ro")
+        inside+=",/in/region$i"
+      done
+      args+=("$1" "${inside#,}")
       shift 2
       ;;
     --csv)

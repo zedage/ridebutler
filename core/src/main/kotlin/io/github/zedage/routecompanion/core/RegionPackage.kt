@@ -22,7 +22,7 @@ object RegionPackage {
     const val ROADS = "roads.bin"
     const val PLACES = "places.tsv"
     private const val MAGIC = 0x52435244 // RCRD
-    private const val VERSION = 1
+    private const val VERSION = 2
     private const val TILES_PER_DEGREE = 10
     private const val COLUMNS = 360 * TILES_PER_DEGREE
 
@@ -34,9 +34,11 @@ object RegionPackage {
             val bytes = ByteArrayOutputStream()
             DeflaterOutputStream(bytes).use { out ->
                 out.varint(list.size)
-                for (e in list) {
-                    out.varint(e.from)
-                    out.varint(e.to)
+                var from = 0L
+                for (e in list.sortedBy { it.from }) {
+                    out.varlong(zigzag(e.from - from))
+                    out.varlong(zigzag(e.to - e.from))
+                    from = e.from
                     out.varint(e.flags)
                     out.varint(e.lats.size)
                     var lat = 0
@@ -66,25 +68,48 @@ object RegionPackage {
         }
     }
 
-    /** Loads the roads around a track. Everything reachable within [radiusM] on the road is inside. */
-    fun readRoads(file: File, track: Track, radiusM: Double): RoadGraph {
+    /**
+     * Loads the roads around a track out of all regions. Everything reachable within [radiusM] on the road is inside.
+     * Neighbouring regions both have the roads at the border: the same piece is taken once.
+     */
+    fun readRoads(files: List<File>, track: Track, radiusM: Double): RoadGraph {
         val wanted = tilesAround(track, radiusM)
-        val edges = ArrayList<RoadEdge>()
-        RandomAccessFile(file, "r").use { f ->
-            if (f.readInt() != MAGIC || f.readInt() != VERSION) throw IOException("Not a road file of version $VERSION")
-            val header = ByteArray(f.readInt() * 16)
-            f.readFully(header)
-            val index = DataInputStream(ByteArrayInputStream(header))
-            repeat(header.size / 16) {
-                val key = index.readInt()
-                val offset = index.readLong()
-                val body = ByteArray(index.readInt().takeIf { key in wanted } ?: return@repeat)
-                f.seek(offset)
+        val tiles = HashMap<Int, ArrayList<RoadEdge>>()
+        for (file in files) RandomAccessFile(file, "r").use { f ->
+            for (t in readIndex(f)) {
+                if (t.key !in wanted) continue
+                val body = ByteArray(t.size)
+                f.seek(t.offset)
                 f.readFully(body)
+                val edges = ArrayList<RoadEdge>()
                 readTile(InflaterInputStream(ByteArrayInputStream(body)).buffered(), edges)
+                val known = tiles.putIfAbsent(t.key, edges) ?: continue
+                val seen = known.mapTo(HashSet(), ::Piece)
+                edges.filterTo(known) { Piece(it) !in seen }
             }
         }
-        return RoadGraph(edges)
+        return RoadGraph(tiles.values.flatten())
+    }
+
+    /** Whether the track runs through this region, or at least touches it. */
+    fun covers(file: File, track: Track): Boolean {
+        val on = track.points.mapTo(HashSet()) { index(it.lat, 90) * COLUMNS + index(it.lon, 180) }
+        return RandomAccessFile(file, "r").use { f -> readIndex(f).any { it.key in on } }
+    }
+
+    private class Tile(val key: Int, val offset: Long, val size: Int)
+
+    /** Two roads can connect the same junctions, so the shape counts too. */
+    private data class Piece(val from: Long, val to: Long, val lats: Int, val lons: Int) {
+        constructor(e: RoadEdge) : this(e.from, e.to, e.lats.contentHashCode(), e.lons.contentHashCode())
+    }
+
+    private fun readIndex(f: RandomAccessFile): List<Tile> {
+        if (f.readInt() != MAGIC || f.readInt() != VERSION) throw IOException("Not a road file of version $VERSION")
+        val header = ByteArray(f.readInt() * 16)
+        f.readFully(header)
+        val index = DataInputStream(ByteArrayInputStream(header))
+        return List(header.size / 16) { Tile(index.readInt(), index.readLong(), index.readInt()) }
     }
 
     private fun tilesAround(track: Track, radiusM: Double): Set<Int> {
@@ -104,9 +129,10 @@ object RegionPackage {
     }
 
     private fun readTile(input: InputStream, edges: MutableList<RoadEdge>) {
+        var from = 0L
         repeat(input.varint()) {
-            val from = input.varint()
-            val to = input.varint()
+            from += unzigzag(input.varlong())
+            val to = from + unzigzag(input.varlong())
             val flags = input.varint()
             val size = input.varint()
             val lats = IntArray(size)
@@ -149,22 +175,29 @@ object RegionPackage {
     private fun zigzag(v: Int) = (v shl 1) xor (v shr 31)
     private fun unzigzag(v: Int) = (v ushr 1) xor -(v and 1)
 
-    private fun OutputStream.varint(value: Int) {
+    private fun zigzag(v: Long) = (v shl 1) xor (v shr 63)
+    private fun unzigzag(v: Long) = (v ushr 1) xor -(v and 1)
+
+    private fun OutputStream.varint(value: Int) = varlong(value.toLong() and 0xffffffffL)
+
+    private fun OutputStream.varlong(value: Long) {
         var v = value
-        while (v and 0x7f.inv() != 0) {
-            write(v and 0x7f or 0x80)
+        while (v and 0x7fL.inv() != 0L) {
+            write((v and 0x7f or 0x80).toInt())
             v = v ushr 7
         }
-        write(v)
+        write(v.toInt())
     }
 
-    private fun InputStream.varint(): Int {
-        var result = 0
+    private fun InputStream.varint(): Int = varlong().toInt()
+
+    private fun InputStream.varlong(): Long {
+        var result = 0L
         var shift = 0
         while (true) {
             val b = read()
             if (b < 0) throw IOException("Unexpected end of file")
-            result = result or (b and 0x7f shl shift)
+            result = result or ((b and 0x7f).toLong() shl shift)
             if (b and 0x80 == 0) return result
             shift += 7
         }

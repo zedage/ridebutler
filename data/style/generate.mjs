@@ -24,8 +24,8 @@ function localNames(layer) {
 for (const flavor of ["light", "dark"]) {
   const style = {
     version: 8,
-    // The app replaces MAP_FILE by the path of the region on the device
-    sources: { protomaps: { type: "vector", url: "pmtiles://file://MAP_FILE" } },
+    // The app puts in the maps of the regions on the way, see styleOf in RouteMap.kt
+    sources: {},
     glyphs: "asset://fonts/{fontstack}/{range}.pbf",
     sprite: `asset://sprites/${flavor}`,
     layers: layers("protomaps", { ...namedFlavor(flavor), ...roads[flavor] }, { lang: "en" }).map(localNames),

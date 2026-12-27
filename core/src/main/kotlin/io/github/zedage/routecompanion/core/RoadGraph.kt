@@ -4,8 +4,8 @@ import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.floor
 
-/** One piece of road between two junctions. The shape includes both ends. */
-class RoadEdge(val from: Int, val to: Int, val flags: Int, val lats: IntArray, val lons: IntArray) {
+/** One piece of road between two junctions. The shape includes both ends. Junctions have the same number in all regions. */
+class RoadEdge(val from: Long, val to: Long, val flags: Int, val lats: IntArray, val lons: IntArray) {
     companion object {
         /** May be ridden from [from] to [to]. */
         const val FORWARD = 1
@@ -41,7 +41,7 @@ class RoadGraph(edges: List<RoadEdge>) {
     private val cellEdges: IntArray
 
     init {
-        val ids = HashMap<Int, Int>(edges.size * 2)
+        val ids = HashMap<Long, Int>(edges.size * 2)
         val shapeSize = edges.sumOf { it.lats.size }
         lats = IntArray(shapeSize)
         lons = IntArray(shapeSize)

@@ -39,3 +39,25 @@ fun upcoming(places: List<ReachablePlace>, category: Category, positionM: Double
     places.filter { it.place.category == category }
         .mapNotNull { p -> p.nextExit(positionM, corridorM)?.let { UpcomingPlace(p.place, it.routeM - positionM, it.detourM, p.backM) } }
         .sortedWith(compareBy({ it.aheadM }, { it.detourM }))
+
+private const val SAME_PLACE_M = 60.0
+
+/**
+ * Some places are mapped twice, as a point and as an area, and two regions both have the places at their border.
+ * Same name within 60 m is the same place, without a name only the same point. Keeps the entry with more details.
+ */
+fun distinctPlaces(places: List<Place>): List<Place> {
+    val result = ArrayList<Place>()
+    val seen = HashMap<Pair<Category, String?>, MutableList<Place>>()
+    for (p in places.sortedByDescending { listOfNotNull(it.openingHours, it.phone, it.town).size }) {
+        val same = seen.getOrPut(p.category to p.name) { ArrayList() }
+        if (same.any { near(it, p, if (p.name != null) SAME_PLACE_M else 1.0) }) continue
+        same.add(p)
+        result.add(p)
+    }
+    return result
+}
+
+/** The cheap comparison first: a large country has thousands of places without a name. */
+private fun near(a: Place, b: Place, metres: Double) =
+    kotlin.math.abs(a.lat - b.lat) < 0.001 && distanceM(a.lat, a.lon, b.lat, b.lon) < metres

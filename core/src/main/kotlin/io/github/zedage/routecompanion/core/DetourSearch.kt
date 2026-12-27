@@ -7,7 +7,7 @@ import io.github.zedage.routecompanion.core.ReachablePlace.Companion.DETOUR_WEIG
  *
  * The route is searched in pieces from its end to its start. A piece continues at a junction only if leaving the route
  * there is better than every later exit found so far (see [ReachablePlace.nextExit]). So each place collects its useful
- * exits, and still has one left when the rider is already past the best one.
+ * exits, and still has another one when the rider is already past the best one. Turning round does not count as an exit.
  */
 class DetourSearch(private val graph: RoadGraph, private val maxDetourM: Double = 20_000.0) {
     /** A place at an edge. [snapM] is the air distance from the road to the place. */
@@ -72,7 +72,18 @@ class DetourSearch(private val graph: RoadGraph, private val maxDetourM: Double 
 
         val back = wayBack(route, accesses, byEdge, places.size)
         return places.indices.filter { toPlace[it].isNotEmpty() }
-            .map { ReachablePlace(places[it], toPlace[it].asReversed().toList(), back[it].takeIf { d -> d != Double.MAX_VALUE }) }
+            .map { ReachablePlace(places[it], withoutTurningBack(toPlace[it].asReversed()), back[it].takeIf { d -> d != Double.MAX_VALUE }) }
+    }
+
+    /**
+     * Leaves out the exits after a passed place where the way there only is turning round and riding back: each kilometre
+     * further on the route makes the detour a kilometre longer. Otherwise a passed fuel station would seem to lie ahead.
+     */
+    private fun withoutTurningBack(exits: List<Exit>): List<Exit> = exits.filterIndexed { i, exit ->
+        (0 until i).none { j ->
+            val further = exit.routeM - exits[j].routeM
+            further > 100 && exit.detourM - exits[j].detourM >= 0.9 * further
+        }
     }
 
     private fun relax(node: Int, d: Double, exitM: Float, rating: DoubleArray, queue: NodeQueue) {

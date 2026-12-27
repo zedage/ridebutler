@@ -5,11 +5,12 @@ import io.github.zedage.routecompanion.core.Place
 import io.github.zedage.routecompanion.core.RegionPackage
 import io.github.zedage.routecompanion.core.RoadEdge
 import io.github.zedage.routecompanion.core.distanceM
+import io.github.zedage.routecompanion.core.distinctPlaces
 import java.io.File
 
 /** Builds the road network and the places of a region from OPL lines (nodes, then ways, then relations). */
 class RegionBuilder {
-    private class Way(val nodes: OplNodes, val flags: Int)
+    private class Way(val id: Long, val nodes: OplNodes, val flags: Int)
 
     private val ways = ArrayList<Way>()
     private val blocked = HashSet<Long>()
@@ -32,7 +33,7 @@ class RegionBuilder {
                 val nodes = o.nodes ?: return
                 if (nodes.ids.isEmpty()) return
                 val flags = Osm.roadFlags(o.tags)
-                if (flags != 0 && nodes.ids.size >= 2) ways.add(Way(nodes, flags))
+                if (flags != 0 && nodes.ids.size >= 2) ways.add(Way(o.id, nodes, flags))
                 if (o.tags["highway"] == null) {
                     val lat = (nodes.lats.min() / E7 + nodes.lats.max() / E7) / 2
                     val lon = (nodes.lons.min() / E7 + nodes.lons.max() / E7) / 2
@@ -65,19 +66,7 @@ class RegionBuilder {
         println("${edges.size} road pieces, ${unique.groupingBy { it.category }.eachCount()}")
     }
 
-    /** Some places are mapped twice, as a point and as an area. Same name within 60 m is the same place. */
-    fun uniquePlaces(): List<Place> {
-        val result = ArrayList<Place>()
-        val seen = HashMap<String, MutableList<Place>>()
-        // The entry with more details first
-        for (p in places.sortedByDescending { listOfNotNull(it.openingHours, it.phone, it.town).size }) {
-            val same = seen.getOrPut("${p.category} ${p.name}") { ArrayList() }
-            if (p.name != null && same.any { distanceM(it.lat, it.lon, p.lat, p.lon) < SAME_PLACE_M }) continue
-            same.add(p)
-            result.add(p)
-        }
-        return result.sortedWith(compareBy({ it.category }, { it.lat }, { it.lon }))
-    }
+    fun uniquePlaces(): List<Place> = distinctPlaces(places).sortedWith(compareBy({ it.category }, { it.lat }, { it.lon }))
 
     /** Cuts the ways at junctions, so that the search only meets real decisions. */
     fun edges(): List<RoadEdge> {
@@ -90,23 +79,25 @@ class RegionBuilder {
             return i > 0 && all[i - 1] == id || i + 1 < all.size && all[i + 1] == id
         }
 
-        val ids = HashMap<Long, Int>()
-        var next = 0
-        // A blocked node gets a new number for every way that ends there, so nothing connects
-        fun number(id: Long) = if (id in blocked) next++ else ids.getOrPut(id) { next++ }
+        // Numbers of OpenStreetMap, so that regions fit together. A blocked node gets an own number for every way that ends
+        // there, so nothing connects.
+        fun number(way: Way, i: Int, isStart: Boolean): Long {
+            val id = way.nodes.ids[i]
+            return if (id in blocked) -(way.id * 8192 + i * 2 + if (isStart) 1 else 0) else id
+        }
 
         val result = ArrayList<RoadEdge>()
         for (w in ways) {
             val nodes = w.nodes
             var start = 0
-            var from = number(nodes.ids[0])
+            var from = number(w, 0, true)
             for (i in 1 until nodes.ids.size) {
                 val id = nodes.ids[i]
                 if (i < nodes.ids.size - 1 && id !in blocked && !isShared(id)) continue
-                val to = number(id)
+                val to = number(w, i, false)
                 result.add(RoadEdge(from, to, w.flags, nodes.lats.copyOfRange(start, i + 1), nodes.lons.copyOfRange(start, i + 1)))
                 start = i
-                from = if (id in blocked) number(id) else to
+                from = number(w, i, true)
             }
         }
         return result
@@ -114,9 +105,20 @@ class RegionBuilder {
 
     /** Drops small networks without connection, such as fenced yards. A place would be bound to them and get lost. */
     fun removeIslands(edges: List<RoadEdge>): List<RoadEdge> {
-        val parent = IntArray((edges.maxOfOrNull { maxOf(it.from, it.to) } ?: -1) + 1) { it }
-        fun root(n: Int): Int {
-            var r = n
+        val nodes = LongArray(edges.size * 2) { if (it % 2 == 0) edges[it / 2].from else edges[it / 2].to }.apply { sort() }
+        val parent = IntArray(nodes.size) { it }
+        // Every number may stand there several times: always take the first
+        fun indexOf(node: Long): Int {
+            var lo = 0
+            var hi = nodes.size
+            while (lo < hi) {
+                val mid = (lo + hi) ushr 1
+                if (nodes[mid] < node) lo = mid + 1 else hi = mid
+            }
+            return lo
+        }
+        fun root(node: Long): Int {
+            var r = indexOf(node)
             while (parent[r] != r) {
                 parent[r] = parent[parent[r]]
                 r = parent[r]
@@ -132,7 +134,6 @@ class RegionBuilder {
 
     private companion object {
         const val MIN_NETWORK_M = 10_000.0
-        const val SAME_PLACE_M = 60.0
         val TOWNS = setOf("city", "town", "village")
     }
 }

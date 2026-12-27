@@ -7,11 +7,13 @@ data/build.sh switzerland   # roads and places
 data/map.sh switzerland     # map picture, and everything packed into one file
 ```
 
-- The first run downloads about 4 GB. Later runs only fetch what is new.
-- The file for the phone is `data/out/switzerland.zip`, about 810 MB.
+- The first run downloads the raw data, for Germany about 5 GB. Later runs only fetch what is new.
+- The file for the phone is `data/out/switzerland.zip`.
+- Large countries need a lot of memory. The limit is 32 GB, change it with `BUILD_MEMORY=24g data/build.sh france`.
 - `data/out/switzerland-places.zip` has only the places. Phones that have the map need only this one.
 
 ## Another region
 
-Copy `data/regions/switzerland.conf`, change the box (west, south, east, north) and the sources. The names of the sources
+Ready are Switzerland, Austria, Czechia, France, Germany, Italy and Slovakia. For another country copy `data/regions/france.conf`
+and change the name and the source. For an area over borders copy `switzerland.conf` and change the box (west, south, east, north) too. The names of the sources
 are the paths below <https://download.geofabrik.de/europe>.

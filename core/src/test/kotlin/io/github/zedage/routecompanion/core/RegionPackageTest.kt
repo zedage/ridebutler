@@ -16,10 +16,33 @@ class RegionPackageTest {
     @Test
     fun `roads survive writing and only the area of the track is read`() = withFile { file ->
         RegionPackage.writeRoads(file, net.edges())
-        val graph = RegionPackage.readRoads(file, net.track("a", "b"), 20_000.0)
+        val graph = RegionPackage.readRoads(listOf(file), net.track("a", "b"), 20_000.0)
         assertEquals(1, graph.edgeCount)
         assertEquals(5000f, graph.lengthM[0], 5f)
         assertEquals(true to false, graph.allows(0, true) to graph.allows(0, false))
+    }
+
+    @Test
+    fun `two regions become one network`() = withFile { west ->
+        withFile { east ->
+            // Both have the road over the border from "b" to "c"
+            val all = Net().node("a", 0, 0).node("b", 3000, 0).node("c", 6000, 0).node("d", 9000, 0).road("a", "b", "c", "d")
+            RegionPackage.writeRoads(west, all.edges().take(2))
+            RegionPackage.writeRoads(east, all.edges().drop(1))
+            val track = all.track("a", "d")
+            val graph = RegionPackage.readRoads(listOf(west, east), track, 5_000.0)
+            assertEquals(3 to 4, graph.edgeCount to graph.nodeCount)
+            assertEquals(emptyList(), MapMatcher(graph).match(track).gaps)
+            assertEquals(true to false, RegionPackage.covers(east, track) to RegionPackage.covers(east, net.track("far", "farther")))
+        }
+    }
+
+    @Test
+    fun `place of two regions is listed once`() {
+        val a = net.fuel("Alpha", 0, 0)
+        val nameless = net.fuel("", 100, 0).copy(name = null)
+        val list = listOf(a, a.copy(openingHours = "24/7"), nameless, nameless, net.fuel("Alpha", 500, 0))
+        assertEquals(listOf("24/7", null, null), distinctPlaces(list).map { it.openingHours })
     }
 
     @Test

@@ -1,26 +1,33 @@
 # Install
 
-You need two files from the person who builds the app:
+You need the app and one map file for each country you ride through:
 
-| File | Size | What it is |
-|---|---|---|
-| `routecompanion-0.3.0.apk` | small | the app |
-| `switzerland.zip` | about 810 MB | map, roads and places |
+| File | What it is |
+|---|---|
+| `routecompanion-0.4.0.apk` | the app |
+| `switzerland.zip`, `france.zip`, ... | map, roads and places of a country |
+
+The Swiss file also covers at least 25 km around Switzerland.
 
 ## With a USB cable
 
 1. Connect the phone to the computer. On the phone tap the USB message and choose **File transfer**.
-2. Copy both files into the folder **Download** of the phone.
+2. Copy the files into the folder **Download** of the phone.
 3. On the phone open the app **Files**, go to Downloads and tap the `.apk` file.
 4. Android warns about apps from unknown sources. Allow it for **Files** and install.
 5. Open routecompanion and allow the location: **Precise** and **While using the app**.
-6. Tap **Choose map file** and pick `switzerland.zip`. Copying takes a moment, only once.
-7. You can delete `switzerland.zip` from Downloads now.
+6. Tap **Choose map file** and pick a country. Keep the app open while it copies.
+7. More countries: **Menu**, **Map files**, **Add a file**.
+8. Delete the `.zip` files from Downloads now. The app has its own copy.
+
+While copying, the phone needs the space twice. With little space, copy one country after the other.
 
 ## Update
 
-- **App:** install the new `.apk` over the old one. Do not remove the app first, or the map is gone too.
-- **Places only:** `switzerland-places.zip` is small (about 2 MB). Tap **Menu**, **Choose map file** and pick it. The map stays.
+- **App:** install the new `.apk` over the old one. Do not remove the app first, or the maps are gone too.
+- **From 0.3 or older:** the old map file does not work any more. Add the new one.
+- **A country:** add the new file, it replaces the old one.
+- **Places only:** a file such as `switzerland-places.zip` is small. Add it like a map file. The map stays.
 
 ## New rules from Google
 

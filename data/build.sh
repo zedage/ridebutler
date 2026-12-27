@@ -7,6 +7,7 @@ region=${1:?Usage: data/build.sh REGION}
 docker build -q -t routecompanion-data data > /dev/null
 docker run --rm -u "$(id -u):$(id -g)" -v "$PWD:/src" routecompanion-data bash /src/data/extract.sh "$region"
 ./gradle.sh -q :cli:installDist
-docker run --rm -i -u "$(id -u):$(id -g)" -e JAVA_OPTS=-Xmx12g -v "$PWD:/src" -w /src gradle:9.9.4-jdk21-corretto \
+docker run --rm -i -u "$(id -u):$(id -g)" -e JAVA_OPTS="-Xmx${BUILD_MEMORY:-32g}" -v "$PWD:/src" -w /src gradle:9.9.4-jdk21-corretto \
   cli/build/install/routecompanion/bin/routecompanion build "data/out/$region" < "data/work/$region/region.opl"
+rm "data/work/$region/region.opl" # large, and quickly made again
 ls -lh "data/out/$region"

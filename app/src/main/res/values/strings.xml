@@ -7,8 +7,15 @@
     <string name="sleep">Sleep</string>
 
     <string name="welcome">How far is the next fuel station on our route?</string>
-    <string name="need_region">First choose the map file (.zip). You only do this once.</string>
+    <string name="need_region">First choose the map file (.zip) of a country. More can follow in the menu.</string>
     <string name="choose_region">Choose map file</string>
+    <string name="maps">Map files</string>
+    <string name="add_region">Add a file</string>
+    <string name="delete">Delete</string>
+    <string name="cancel">Cancel</string>
+    <!-- 1: name of a country -->
+    <string name="delete_question">Delete %1$s?</string>
+    <string name="delete_hint">You need the file again to get it back.</string>
     <string name="importing">Copying the map: %1$s</string>
     <string name="need_route">Now open your tour as a GPX file.</string>
     <string name="open_gpx">Open GPX file</string>
@@ -48,15 +55,15 @@
     <string name="dark">Dark</string>
     <string name="like_phone">Like the phone</string>
     <string name="about">About</string>
-    <string name="about_text">Map data: © OpenStreetMap contributors, ODbL. Map: Protomaps. Data of %1$s, %2$s.\n\nPlaces can be closed or missing. Keep a reserve in the tank.\n\nThe app has no access to the internet. Your tours and your position stay on this phone.\n\nLibraries: MapLibre Native (BSD-2-Clause), AndroidX and Kotlin (Apache-2.0). Fonts: Noto Sans (OFL). Symbols: Material Symbols (Apache-2.0).</string>
+    <string name="about_text">Map data: © OpenStreetMap contributors, ODbL. Map: Protomaps. Data: %1$s.\n\nPlaces can be closed or missing. Keep a reserve in the tank.\n\nThe app has no access to the internet. Your tours and your position stay on this phone.\n\nLibraries: MapLibre Native (BSD-2-Clause), AndroidX and Kotlin (Apache-2.0). Fonts: Noto Sans (OFL). Symbols: Material Symbols (Apache-2.0).</string>
     <string name="close">Close</string>
 
     <string name="error_gpx">This is not a readable GPX file.</string>
     <string name="error_gpx_empty">There is no track in this file.</string>
     <string name="error_gpx_shape">This route has only a few waypoints. Please export it as a track.</string>
-    <string name="error_no_road">This track is outside of the map file.</string>
-    <string name="error_region">This is not a map file of this app.</string>
-    <string name="error_update">This file only updates the places. First choose the full map file of the same region.</string>
-    <string name="error_storage">Copying failed. Is there enough free space?</string>
+    <string name="error_no_road">No map file for this track. Add the countries under Map files.</string>
+    <string name="error_region">This is not a map file of this app, or it is from an older version.</string>
+    <string name="error_update">This file only updates the places. First add the full map file of the same country.</string>
+    <string name="error_storage">Copying failed. Is there enough free space? The phone needs as much again as the file is large.</string>
     <string name="error_memory">This track is too long for this phone. Please split it into days.</string>
 </resources>

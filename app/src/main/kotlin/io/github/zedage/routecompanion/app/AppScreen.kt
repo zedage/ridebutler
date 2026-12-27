@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.res.Resources
 import android.net.Uri
+import android.text.format.Formatter
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -59,16 +60,15 @@ private fun distance(metres: Double) = formatDistance(LocalResources.current, me
 fun AppScreen(model: AppModel, dark: Boolean, onLock: () -> Unit) {
     val pickRegion = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { it?.let(model::importRegion) }
     val pickGpx = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { it?.let(model::openGpx) }
-    val region = model.region
     // Phones know no type for GPX, so every file can be chosen
     val openGpx = { pickGpx.launch(arrayOf("*/*")) }
     val openRegion = { pickRegion.launch(arrayOf("application/zip", "application/octet-stream")) }
 
     Surface(Modifier.fillMaxSize()) {
-        if (region == null || model.route == null) {
+        if (model.regions.isEmpty() || model.route == null) {
             Welcome(model, openRegion, openGpx)
         } else {
-            Main(model, region, dark, openRegion, openGpx, onLock)
+            Main(model, dark, openRegion, openGpx, onLock)
         }
     }
     model.trackChoice?.let { tracks ->
@@ -113,8 +113,13 @@ private fun Welcome(model: AppModel, openRegion: () -> Unit, openGpx: () -> Unit
                 Text(stringResource(R.string.computing), fontSize = 18.sp, textAlign = TextAlign.Center)
                 LinearProgressIndicator(Modifier.fillMaxWidth().padding(top = 16.dp))
             }
-            model.region == null -> Step(R.string.need_region, R.string.choose_region, openRegion)
-            else -> Step(R.string.need_route, R.string.open_gpx, openGpx)
+            model.regions.isEmpty() -> Step(R.string.need_region, R.string.choose_region, openRegion)
+            else -> {
+                var maps by remember { mutableStateOf(false) }
+                Step(R.string.need_route, R.string.open_gpx, openGpx)
+                OutlinedButton({ maps = true }, Modifier.fillMaxWidth().padding(top = 16.dp).height(64.dp)) { Text(stringResource(R.string.maps), fontSize = 20.sp) }
+                if (maps) MapFiles(model, { maps = false }) { maps = false; openRegion() }
+            }
         }
     }
 }
@@ -126,13 +131,13 @@ private fun Step(text: Int, button: Int, onClick: () -> Unit) {
 }
 
 @Composable
-private fun Main(model: AppModel, region: Region, dark: Boolean, openRegion: () -> Unit, openGpx: () -> Unit, onLock: () -> Unit) {
+private fun Main(model: AppModel, dark: Boolean, openRegion: () -> Unit, openGpx: () -> Unit, onLock: () -> Unit) {
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val wide = maxWidth > maxHeight
         // The map stays the same one when the phone is turned
         val map = remember {
             movableContentOf { isDark: Boolean, isWide: Boolean, modifier: Modifier ->
-                MapArea(model, region, isDark, isWide, openRegion, openGpx, onLock, modifier)
+                MapArea(model, isDark, isWide, openRegion, openGpx, onLock, modifier)
             }
         }
         val selected = model.selected
@@ -157,15 +162,16 @@ private fun Main(model: AppModel, region: Region, dark: Boolean, openRegion: () 
 
 @Composable
 private fun MapArea(
-    model: AppModel, region: Region, dark: Boolean, wide: Boolean, openRegion: () -> Unit, openGpx: () -> Unit, onLock: () -> Unit,
+    model: AppModel, dark: Boolean, wide: Boolean, openRegion: () -> Unit, openGpx: () -> Unit, onLock: () -> Unit,
     modifier: Modifier,
 ) {
     val zoomer = remember { Zoomer(model) }
     var menu by remember { mutableStateOf(false) }
     var colors by remember { mutableStateOf(false) }
+    var maps by remember { mutableStateOf(false) }
     var about by remember { mutableStateOf(false) }
     Box(modifier) {
-        RouteMap(model, region, dark, zoomer, Modifier.fillMaxSize())
+        RouteMap(model, dark, zoomer, Modifier.fillMaxSize())
         // The edges of the phone, except where the list or the details follow
         val panel = model.listOpen || model.selected != null
         var sides = WindowInsetsSides.Top + WindowInsetsSides.Start
@@ -177,7 +183,7 @@ private fun MapArea(
                     RoundButton(R.drawable.ic_menu, R.string.menu) { menu = true }
                     DropdownMenu(menu, { menu = false }) {
                         MenuItem(R.string.open_gpx) { menu = false; openGpx() }
-                        MenuItem(R.string.choose_region) { menu = false; openRegion() }
+                        MenuItem(R.string.maps) { menu = false; maps = true }
                         MenuItem(R.string.colors) { menu = false; colors = true }
                         MenuItem(R.string.about) { menu = false; about = true }
                     }
@@ -254,14 +260,47 @@ private fun MapArea(
             },
         )
     }
+    if (maps) MapFiles(model, { maps = false }) { maps = false; openRegion() }
     if (about) {
         AlertDialog(
             onDismissRequest = { about = false },
             confirmButton = { TextButton({ about = false }) { Text(stringResource(R.string.close)) } },
             title = { Text(stringResource(R.string.app_name)) },
-            text = { Text(stringResource(R.string.about_text, region.name, region.date)) },
+            text = { Text(stringResource(R.string.about_text, model.regions.joinToString { "${it.name} (${it.date})" })) },
         )
     }
+}
+
+/** The countries on this phone. */
+@Composable
+private fun MapFiles(model: AppModel, onClose: () -> Unit, onAdd: () -> Unit) {
+    val context = LocalContext.current
+    var delete by remember { mutableStateOf<Region?>(null) }
+    val asked = delete
+    AlertDialog(
+        onDismissRequest = onClose,
+        title = { Text(if (asked == null) stringResource(R.string.maps) else stringResource(R.string.delete_question, asked.name)) },
+        confirmButton = {
+            if (asked == null) TextButton(onAdd) { Text(stringResource(R.string.add_region), fontSize = 18.sp) }
+            else TextButton({ delete = null; model.deleteRegion(asked) }) { Text(stringResource(R.string.delete), fontSize = 18.sp) }
+        },
+        dismissButton = { TextButton({ if (asked == null) onClose() else delete = null }) { Text(stringResource(if (asked == null) R.string.close else R.string.cancel), fontSize = 18.sp) } },
+        text = {
+            if (asked != null) Text(stringResource(R.string.delete_hint), fontSize = 18.sp)
+            else LazyColumn {
+                items(model.regions) { region ->
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text(region.name, fontSize = 20.sp, fontWeight = FontWeight.Medium)
+                            val size = remember(region) { Formatter.formatShortFileSize(context, region.bytes) }
+                            Text("${region.date} · $size", fontSize = 15.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        IconButton({ delete = region }, Modifier.size(60.dp)) { Icon(painterResource(R.drawable.ic_delete), stringResource(R.string.delete), Modifier.size(28.dp)) }
+                    }
+                }
+            }
+        },
+    )
 }
 
 @Composable

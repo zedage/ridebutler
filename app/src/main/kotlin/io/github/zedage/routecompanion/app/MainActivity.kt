@@ -65,7 +65,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun openFrom(intent: Intent) {
-        if (intent.action == Intent.ACTION_VIEW && model.region != null) intent.data?.let(model::openGpx)
+        if (intent.action == Intent.ACTION_VIEW && model.regions.isNotEmpty()) intent.data?.let(model::openGpx)
     }
 
     override fun onResume() {

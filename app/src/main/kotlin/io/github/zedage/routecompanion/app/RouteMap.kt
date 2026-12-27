@@ -28,8 +28,13 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import io.github.zedage.routecompanion.core.Category
 import io.github.zedage.routecompanion.core.RoutePlaces
 import io.github.zedage.routecompanion.core.UpcomingPlace
+import java.io.File
 import kotlin.math.abs
 import kotlin.math.hypot
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import org.json.JSONArray
+import org.json.JSONObject
 import org.maplibre.android.MapLibre
 import org.maplibre.android.camera.CameraPosition
 import org.maplibre.android.camera.CameraUpdateFactory
@@ -57,7 +62,7 @@ import org.maplibre.geojson.Point
 
 /** Offline map with the route, the places of the list and the own position. */
 @Composable
-fun RouteMap(model: AppModel, region: Region, dark: Boolean, zoomer: Zoomer, modifier: Modifier = Modifier) {
+fun RouteMap(model: AppModel, dark: Boolean, zoomer: Zoomer, modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val resources = LocalResources.current
     var map by remember { mutableStateOf<MapLibreMap?>(null) }
@@ -73,7 +78,8 @@ fun RouteMap(model: AppModel, region: Region, dark: Boolean, zoomer: Zoomer, mod
     var height by remember { mutableIntStateOf(0) }
     AndroidView({ view }, modifier.onSizeChanged { height = it.height })
 
-    LaunchedEffect(map, dark, region) {
+    val maps = model.route?.regions.orEmpty().map { File(it, Region.MAP) }
+    LaunchedEffect(map, dark, maps, model.regions) {
         val m = map ?: return@LaunchedEffect
         style = null
         m.uiSettings.isRotateGesturesEnabled = false
@@ -82,8 +88,10 @@ fun RouteMap(model: AppModel, region: Region, dark: Boolean, zoomer: Zoomer, mod
         m.uiSettings.isLogoEnabled = false
         m.uiSettings.isAttributionEnabled = false // shown under "About" and in the corner of the map
         m.setMaxZoomPreference(18.0)
-        val json = context.assets.open(if (dark) "style-dark.json" else "style-light.json").bufferedReader().use { it.readText() }
-        m.setStyle(Style.Builder().fromJson(json.replace("MAP_FILE", region.map.absolutePath))) { s ->
+        val json = withContext(Dispatchers.IO) {
+            styleOf(context.assets.open(if (dark) "style-dark.json" else "style-light.json").bufferedReader().use { it.readText() }, maps)
+        }
+        m.setStyle(Style.Builder().fromJson(json)) { s ->
             addLayers(context, s, dark)
             showPosition(context, m, s)
             style = s
@@ -211,6 +219,27 @@ fun RouteMap(model: AppModel, region: Region, dark: Boolean, zoomer: Zoomer, mod
         )
         zoomer.isApp = false
     }
+}
+
+/**
+ * One style for the maps of all regions on the way. Every layer is repeated for each map, directly after another: otherwise
+ * the land of one country would cover the roads of the other one at the border. The same name twice in one spot is drawn once.
+ */
+private fun styleOf(json: String, maps: List<File>): String {
+    val style = JSONObject(json)
+    style.put("sources", JSONObject().apply {
+        maps.forEachIndexed { i, file -> put("map$i", JSONObject().put("type", "vector").put("url", "pmtiles://file://${file.absolutePath}")) }
+    })
+    val layers = style.getJSONArray("layers")
+    style.put("layers", JSONArray().apply {
+        for (l in 0 until layers.length()) {
+            val layer = layers.getJSONObject(l)
+            if (!layer.has("source")) put(layer) else for (i in maps.indices) {
+                put(JSONObject(layer.toString()).put("id", "${layer.getString("id")}-$i").put("source", "map$i"))
+            }
+        }
+    })
+    return style.toString()
 }
 
 private const val TILT_3D = 55.0
