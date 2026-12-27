@@ -197,10 +197,9 @@ private fun MapArea(
             }
             val buttons = @Composable {
                 if (!model.locked) {
-                    if (model.location != null) {
-                        if (model.follow && model.selected == null) View3dButton(model.view3d, model::toggleView3d)
-                        RoundButton(R.drawable.ic_position, R.string.my_position, model.follow && model.selected == null, model::followPosition)
-                    }
+                    val follows = model.follow && model.selected == null
+                    if (follows && model.location != null) View3dButton(model.view3d, model::toggleView3d)
+                    RoundButton(R.drawable.ic_position, R.string.my_position, follows, model::followPosition)
                     RoundButton(R.drawable.ic_lock, R.string.lock) {
                         // While riding the map has to follow, nobody can move it
                         model.followPosition()
@@ -233,6 +232,7 @@ private fun MapArea(
             val gaps = model.route?.gaps.orEmpty().sumOf { it.toM - it.fromM }
             Column(Modifier.align(Alignment.TopCenter).padding(horizontal = 64.dp), Arrangement.spacedBy(6.dp), Alignment.CenterHorizontally) {
                 if (model.locked) Banner(stringResource(R.string.locked))
+                if (model.follow && model.location == null) Banner(stringResource(R.string.no_position))
                 if (model.computing) Banner(stringResource(R.string.computing))
                 model.importing?.let { Banner(stringResource(R.string.importing, NumberFormat.getPercentInstance().format(it))) }
                 if (model.wasOnRoute && !model.onRoute) Banner(stringResource(R.string.off_route))

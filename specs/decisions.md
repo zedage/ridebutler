@@ -23,3 +23,4 @@
 | 2026-12-27 | One package per country, several at once | All of Europe would be about 25 GB; copy only what the trip needs |
 | 2026-12-27 | OSM numbers for junctions | Packages of different days fit together without a common build |
 | 2026-12-27 | Passed places disappear | "100 m" for a station behind the rider was misleading; turning round is not an exit |
+| 2026-12-27 | A moved map follows again after 20 s of riding without a touch | No tapping with gloves; time standing still is not counted |

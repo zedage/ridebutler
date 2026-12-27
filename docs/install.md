@@ -4,7 +4,7 @@ You need the app and one map file for each country you ride through:
 
 | File | What it is |
 |---|---|
-| `routecompanion-0.4.0.apk` | the app |
+| `routecompanion-0.4.1.apk` | the app |
 | `switzerland.zip`, `france.zip`, ... | map, roads and places of a country |
 
 The Swiss file also covers at least 25 km around Switzerland.

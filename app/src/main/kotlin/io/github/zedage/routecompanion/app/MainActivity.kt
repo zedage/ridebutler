@@ -3,10 +3,14 @@ package io.github.zedage.routecompanion.app
 import android.Manifest
 import android.annotation.SuppressLint
 import android.app.ActivityManager
+import android.content.BroadcastReceiver
+import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.graphics.Color
+import android.location.Location
 import android.location.LocationListener
 import android.location.LocationManager
 import android.media.AudioManager
@@ -27,7 +31,21 @@ import androidx.core.view.WindowInsetsControllerCompat
 class MainActivity : ComponentActivity() {
     private val model: AppModel by viewModels()
     private val locations by lazy { getSystemService(LocationManager::class.java) }
-    private val listener = LocationListener { model.locate(it) }
+
+    /** All methods, because Android 10 calls them too and has no default for them. */
+    private val listener = object : LocationListener {
+        override fun onLocationChanged(location: Location) = model.locate(location)
+        override fun onProviderEnabled(provider: String) = Unit
+        override fun onProviderDisabled(provider: String) = Unit
+
+        @Deprecated("Only called by Android 10")
+        override fun onStatusChanged(provider: String?, status: Int, extras: Bundle?) = Unit
+    }
+
+    /** Android gives nothing to a listener that was registered while the location was switched off. */
+    private val switched = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) = startLocation()
+    }
     private val askLocation = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { startLocation() }
     private var unlockedByThisPress = false
 
@@ -70,10 +88,12 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        registerReceiver(switched, IntentFilter(LocationManager.MODE_CHANGED_ACTION))
         startLocation()
     }
 
     override fun onPause() {
+        unregisterReceiver(switched)
         locations.removeUpdates(listener)
         model.saveView()
         super.onPause()
@@ -121,6 +141,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onUserInteraction() {
         super.onUserInteraction()
+        model.touched()
         releaseStrayPin()
     }
 

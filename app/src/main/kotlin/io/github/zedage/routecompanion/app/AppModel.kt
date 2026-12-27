@@ -28,6 +28,8 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
+private const val FOLLOW_AGAIN_MS = 20_000L
+
 val CORRIDORS_M = listOf(500, 1_000, 2_000, 5_000, 10_000, 20_000)
 
 /** A part of the map: its centre and zoom. */
@@ -96,6 +98,9 @@ class AppModel(private val app: Application) : AndroidViewModel(app) {
 
     /** The map moves with the position. Starts by itself on the route, ends when the map is moved by hand. */
     var follow by mutableStateOf(false)
+        private set
+    private var movedByHand = false
+    private var untouchedMs = 0L
     var listOpen by mutableStateOf(false)
     var selected by mutableStateOf<UpcomingPlace?>(null)
 
@@ -148,7 +153,34 @@ class AppModel(private val app: Application) : AndroidViewModel(app) {
     /** Back to the own position, away from a chosen place. */
     fun followPosition() {
         selected = null
+        startFollowing()
+    }
+
+    private fun startFollowing() {
         follow = true
+        movedByHand = false
+    }
+
+    /** The map was moved by hand. It follows again after riding for a while without touching the screen. */
+    fun pauseFollowing() {
+        follow = false
+        movedByHand = true
+        untouchedMs = 0
+    }
+
+    fun touched() {
+        untouchedMs = 0
+    }
+
+    /** Counts only time in motion: at a red light the rider can look at the map as long as it takes. */
+    private fun followAgain(new: Location) {
+        val last = location ?: return
+        if (!movedByHand) return
+        val ms = (new.elapsedRealtimeNanos - last.elapsedRealtimeNanos) / 1_000_000
+        if (ms <= 0) return
+        val speed = if (new.hasSpeed()) new.speed else last.distanceTo(new) * 1000 / ms
+        if (speed > 3) untouchedMs += ms.coerceAtMost(3_000)
+        if (untouchedMs >= FOLLOW_AGAIN_MS) startFollowing()
     }
 
     fun importRegion(uri: Uri) = launchWork {
@@ -232,6 +264,7 @@ class AppModel(private val app: Application) : AndroidViewModel(app) {
             onRoute = false
             wasOnRoute = false
             follow = locked
+            movedByHand = false
             route = result
             location?.let(::locate)
         } finally {
@@ -241,13 +274,14 @@ class AppModel(private val app: Application) : AndroidViewModel(app) {
 
     fun locate(new: Location) {
         turn(new)
+        followAgain(new)
         location = new
         val p = progress ?: return
         val bearing = if (new.hasBearing() && new.hasSpeed() && new.speed > 3) new.bearing.toDouble() else null
         p.update(new.latitude, new.longitude, new.elapsedRealtimeNanos / 1_000_000, bearing)
         onRoute = p.onRoute
         if (p.onRoute) {
-            if (!wasOnRoute) follow = true
+            if (!wasOnRoute) startFollowing()
             wasOnRoute = true
             positionM = Math.floor(p.positionM / 100) * 100
         }

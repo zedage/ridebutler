@@ -36,7 +36,8 @@ If the rider unlocks while Android still asks, the app would stay pinned: the ne
 is kept. The list moves in steps of 100 m.
 
 **Follow** (`AppModel.follow`): starts when a route sees the position on it for the first time, and with the rain lock. Ends when the map
-is moved by hand. A chosen place pauses it until the place is closed.
+is moved by hand, and starts again after 20 s in motion without a touch (`followAgain`), or with the target button, which also
+works before the first position. A chosen place pauses it until the place is closed.
 
 **Colours** (`ColorMode`): light, dark or like the phone, light by default. App, map style and system bars change together. A new style
 must not move the camera.

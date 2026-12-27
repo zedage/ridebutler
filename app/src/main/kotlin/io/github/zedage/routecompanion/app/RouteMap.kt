@@ -117,7 +117,7 @@ fun RouteMap(model: AppModel, dark: Boolean, zoomer: Zoomer, modifier: Modifier 
         val tracking = object : OnCameraTrackingChangedListener {
             override fun onCameraTrackingChanged(mode: Int) = Unit
             override fun onCameraTrackingDismissed() {
-                if (!zoomer.isApp && style != null && model.selected == null) model.follow = false
+                if (!zoomer.isApp && style != null && model.selected == null) model.pauseFollowing()
             }
         }
         map?.locationComponent?.addOnCameraTrackingChangedListener(tracking)

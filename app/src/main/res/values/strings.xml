@@ -9,6 +9,7 @@
     <string name="welcome">How far is the next fuel station on our route?</string>
     <string name="need_region">First choose the map file (.zip) of a country. More can follow in the menu.</string>
     <string name="choose_region">Choose map file</string>
+    <string name="no_position">Waiting for GPS. Is the location switched on and allowed?</string>
     <string name="maps">Map files</string>
     <string name="add_region">Add a file</string>
     <string name="delete">Delete</string>
