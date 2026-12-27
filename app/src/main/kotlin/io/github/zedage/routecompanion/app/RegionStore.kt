@@ -20,6 +20,9 @@ class Region(val dir: File, val name: String, val date: String) {
 
 class NotARegionException : Exception()
 
+/** An update of the places without the map it belongs to. */
+class NotTheSameRegionException : Exception()
+
 class RegionStore(private val filesDir: File) {
     private val dir = File(filesDir, "region")
 
@@ -52,12 +55,29 @@ class RegionStore(private val filesDir: File) {
                     }
                 }
             }
-            if (Region.FILES.any { !File(part, it).isFile }) throw NotARegionException()
+            val got = part.list().orEmpty().toSet()
+            if (got == UPDATE) return updatePlaces(part)
+            if (got != Region.FILES) throw NotARegionException()
             dir.deleteRecursively()
             if (!part.renameTo(dir)) throw IOException("Cannot move the region")
             return load() ?: throw NotARegionException()
         } finally {
             part.deleteRecursively()
         }
+    }
+
+    /** A small file with only the places, for the region that is already here. */
+    private fun updatePlaces(part: File): Region {
+        val info = Properties().apply { File(part, Region.INFO).reader().use(::load) }
+        val current = load()
+        if (current == null || info.getProperty("name") != current.name) throw NotTheSameRegionException()
+        for (name in listOf(RegionPackage.PLACES, Region.INFO)) {
+            if (!File(part, name).renameTo(File(dir, name))) throw IOException("Cannot move $name")
+        }
+        return load() ?: throw NotARegionException()
+    }
+
+    private companion object {
+        val UPDATE = setOf(Region.INFO, RegionPackage.PLACES)
     }
 }

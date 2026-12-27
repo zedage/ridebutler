@@ -1,18 +1,23 @@
 package io.github.zedage.routecompanion.app
 
+import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Paint
+import android.location.Location
+import android.os.SystemClock
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.viewinterop.AndroidView
@@ -23,17 +28,23 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import io.github.zedage.routecompanion.core.Category
 import io.github.zedage.routecompanion.core.RoutePlaces
 import io.github.zedage.routecompanion.core.UpcomingPlace
+import kotlin.math.abs
 import kotlin.math.hypot
 import org.maplibre.android.MapLibre
 import org.maplibre.android.camera.CameraPosition
 import org.maplibre.android.camera.CameraUpdateFactory
 import org.maplibre.android.geometry.LatLng
 import org.maplibre.android.geometry.LatLngBounds
+import org.maplibre.android.location.LocationComponentActivationOptions
+import org.maplibre.android.location.LocationComponentOptions
+import org.maplibre.android.location.OnCameraTrackingChangedListener
+import org.maplibre.android.location.modes.CameraMode
+import org.maplibre.android.location.modes.RenderMode
 import org.maplibre.android.maps.MapLibreMap
 import org.maplibre.android.maps.MapView
 import org.maplibre.android.maps.Style
 import org.maplibre.android.style.expressions.Expression.get
-import org.maplibre.android.style.layers.CircleLayer
+import org.maplibre.android.style.layers.Layer
 import org.maplibre.android.style.layers.LineLayer
 import org.maplibre.android.style.layers.Property
 import org.maplibre.android.style.layers.PropertyFactory.*
@@ -46,7 +57,7 @@ import org.maplibre.geojson.Point
 
 /** Offline map with the route, the places of the list and the own position. */
 @Composable
-fun RouteMap(model: AppModel, region: Region, dark: Boolean, modifier: Modifier = Modifier) {
+fun RouteMap(model: AppModel, region: Region, dark: Boolean, zoomer: Zoomer, modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val resources = LocalResources.current
     var map by remember { mutableStateOf<MapLibreMap?>(null) }
@@ -59,30 +70,31 @@ fun RouteMap(model: AppModel, region: Region, dark: Boolean, modifier: Modifier 
         }
     }
     ForwardLifecycle(view)
-    AndroidView({ view }, modifier)
+    var height by remember { mutableIntStateOf(0) }
+    AndroidView({ view }, modifier.onSizeChanged { height = it.height })
 
     LaunchedEffect(map, dark, region) {
         val m = map ?: return@LaunchedEffect
         style = null
         m.uiSettings.isRotateGesturesEnabled = false
         m.uiSettings.isTiltGesturesEnabled = false
+        m.uiSettings.isCompassEnabled = false
         m.uiSettings.isLogoEnabled = false
         m.uiSettings.isAttributionEnabled = false // shown under "About" and in the corner of the map
         m.setMaxZoomPreference(18.0)
         val json = context.assets.open(if (dark) "style-dark.json" else "style-light.json").bufferedReader().use { it.readText() }
         m.setStyle(Style.Builder().fromJson(json.replace("MAP_FILE", region.map.absolutePath))) { s ->
             addLayers(context, s, dark)
+            showPosition(context, m, s)
             style = s
         }
     }
     // The view before a place was chosen, to return to it. Null after the map was moved by hand.
+    var shown by remember { mutableStateOf<RoutePlaces?>(null) }
     var before by remember { mutableStateOf<CameraPosition?>(null) }
     DisposableEffect(map) {
         val listener = MapLibreMap.OnCameraMoveStartedListener { reason ->
-            if (reason == MapLibreMap.OnCameraMoveStartedListener.REASON_API_GESTURE) {
-                model.follow = false
-                before = null
-            }
+            if (reason == MapLibreMap.OnCameraMoveStartedListener.REASON_API_GESTURE) before = null
         }
         val reach = 30 * resources.displayMetrics.density
         val click = MapLibreMap.OnMapClickListener { point ->
@@ -93,16 +105,39 @@ fun RouteMap(model: AppModel, region: Region, dark: Boolean, modifier: Modifier 
             model.selected = model.list.minByOrNull(::distance)?.takeIf { distance(it) < reach }
             true
         }
+        // Zooming with two fingers keeps following, moving the map ends it. A chosen place only pauses it.
+        val tracking = object : OnCameraTrackingChangedListener {
+            override fun onCameraTrackingChanged(mode: Int) = Unit
+            override fun onCameraTrackingDismissed() {
+                if (!zoomer.isApp && style != null && model.selected == null) model.follow = false
+            }
+        }
+        map?.locationComponent?.addOnCameraTrackingChangedListener(tracking)
         map?.addOnCameraMoveStartedListener(listener)
         map?.addOnMapClickListener(click)
+        // Every zoom that the app did not make itself is the choice of the rider
+        val idle = MapLibreMap.OnCameraIdleListener {
+            val at = map?.cameraPosition ?: return@OnCameraIdleListener
+            if (model.selected != null || shown == null) {
+                zoomer.last = at.zoom
+                return@OnCameraIdleListener
+            }
+            if (!zoomer.isMoving && abs(at.zoom - zoomer.last) > 0.05) model.keepZoom(at.zoom)
+            zoomer.last = at.zoom
+            at.target?.let { model.view = MapSection(it.latitude, it.longitude, at.zoom) }
+        }
+        map?.addOnCameraIdleListener(idle)
+        zoomer.map = map
         onDispose {
             map?.removeOnCameraMoveStartedListener(listener)
             map?.removeOnMapClickListener(click)
+            map?.removeOnCameraIdleListener(idle)
+            zoomer.map = null
+            map?.locationComponent?.removeOnCameraTrackingChangedListener(tracking)
         }
     }
 
     val route = model.route
-    var shown by remember { mutableStateOf<RoutePlaces?>(null) }
     LaunchedEffect(style, route) {
         val s = style ?: return@LaunchedEffect
         val points = route?.track?.points.orEmpty()
@@ -111,7 +146,17 @@ fun RouteMap(model: AppModel, region: Region, dark: Boolean, modifier: Modifier 
         if (points.size >= 2 && shown !== route) {
             shown = route
             val bounds = LatLngBounds.Builder().includes(points.map { LatLng(it.lat, it.lon) }).build()
-            map?.moveCamera(CameraUpdateFactory.newLatLngBounds(bounds, (32 * resources.displayMetrics.density).toInt()))
+            val m = map ?: return@LaunchedEffect
+            val last = model.view
+            zoomer.isApp = true
+            if (last != null) {
+                m.moveCamera(CameraUpdateFactory.newCameraPosition(flat(last.lat, last.lon, last.zoom)))
+            } else {
+                m.moveCamera(CameraUpdateFactory.paddingTo(0.0, 0.0, 0.0, 0.0))
+                m.moveCamera(CameraUpdateFactory.newLatLngBounds(bounds, 0.0, 0.0, (32 * resources.displayMetrics.density).toInt()))
+            }
+            zoomer.isApp = false
+            zoomer.last = m.cameraPosition.zoom
         }
     }
 
@@ -127,33 +172,106 @@ fun RouteMap(model: AppModel, region: Region, dark: Boolean, modifier: Modifier 
     LaunchedEffect(style, selected?.place) {
         if (style == null) return@LaunchedEffect
         if (selected == null) {
-            before?.let { map?.moveCamera(CameraUpdateFactory.newCameraPosition(it)) }
+            before?.let {
+                zoomer.last = it.zoom
+                map?.moveCamera(CameraUpdateFactory.newCameraPosition(it))
+            }
             before = null
         } else {
             if (!placeShown) before = map?.cameraPosition
-            map?.animateCamera(CameraUpdateFactory.newLatLngZoom(LatLng(selected.place.lat, selected.place.lon), 14.0))
+            map?.animateCamera(CameraUpdateFactory.newCameraPosition(flat(selected.place.lat, selected.place.lon, 14.0)))
         }
         placeShown = selected != null
     }
 
     val location = model.location
-    // A chosen place stays in view until it is closed
-    val follow = model.follow && selected == null
-    LaunchedEffect(style, location, follow) {
-        val s = style ?: return@LaunchedEffect
+    val heading = model.heading
+    LaunchedEffect(style, location) {
         val here = location ?: return@LaunchedEffect
-        s.source(POSITION).setGeoJson(Point.fromLngLat(here.longitude, here.latitude))
-        if (follow) {
-            val zoom = map?.cameraPosition?.zoom?.coerceAtLeast(11.0) ?: 11.0
-            map?.animateCamera(CameraUpdateFactory.newLatLngZoom(LatLng(here.latitude, here.longitude), zoom))
+        val component = map?.takeIf { style != null }?.locationComponent ?: return@LaunchedEffect
+        component.renderMode = if (heading == null) RenderMode.NORMAL else RenderMode.GPS
+        component.forceLocationUpdate(Location(here).apply { bearing = heading ?: 0f })
+    }
+
+    // A chosen place stays in view until it is closed
+    val follow = model.follow && selected == null && location != null
+    val view3d = model.view3d
+    LaunchedEffect(style, route, follow, view3d, height) {
+        val m = map?.takeIf { style != null } ?: return@LaunchedEffect
+        if (!follow) {
+            m.locationComponent.cameraMode = CameraMode.NONE
+            return@LaunchedEffect
         }
+        // In 3D the own position is in the lower part, to see more of what comes
+        zoomer.isMovingFor(FOLLOW_MS)
+        zoomer.isApp = true
+        m.moveCamera(CameraUpdateFactory.paddingTo(0.0, if (view3d) height * 0.4 else 0.0, 0.0, 0.0))
+        m.locationComponent.setCameraMode(
+            if (view3d) CameraMode.TRACKING_GPS else CameraMode.TRACKING_GPS_NORTH, FOLLOW_MS, model.zoom, null, if (view3d) TILT_3D else 0.0, null,
+        )
+        zoomer.isApp = false
+    }
+}
+
+private const val TILT_3D = 55.0
+private const val FOLLOW_MS = 700L
+
+/** The buttons + and -. Knows which changes of the zoom come from the app itself. */
+class Zoomer(private val model: AppModel) {
+    var map: MapLibreMap? = null
+    var last = 0.0
+
+    /** MapLibre ends the following when the app moves the map, as if the rider had done it. */
+    var isApp = false
+    private var target = 0.0
+    private var until = 0L
+
+    val isMoving get() = SystemClock.uptimeMillis() < until
+
+    fun isMovingFor(ms: Long) {
+        target = model.zoom
+        until = SystemClock.uptimeMillis() + ms + 100
+    }
+
+    /** Quick taps add up. */
+    fun by(steps: Int) {
+        val m = map ?: return
+        val from = if (isMoving) target else m.cameraPosition.zoom
+        val to = (from + steps).coerceIn(5.0, m.maxZoomLevel)
+        if (model.selected == null) model.keepZoom(to)
+        isMovingFor(ZOOM_MS)
+        target = to
+        if (m.locationComponent.cameraMode == CameraMode.NONE) m.animateCamera(CameraUpdateFactory.zoomTo(to), ZOOM_MS.toInt())
+        else m.locationComponent.zoomWhileTracking(to, ZOOM_MS)
+    }
+
+    private companion object {
+        const val ZOOM_MS = 300L
+    }
+}
+
+private fun flat(lat: Double, lon: Double, zoom: Double) =
+    CameraPosition.Builder().target(LatLng(lat, lon)).zoom(zoom).tilt(0.0).bearing(0.0).padding(0.0, 0.0, 0.0, 0.0).build()
+
+/** Moves smoothly between the positions, which the app gives: the map asks for no location itself. */
+@SuppressLint("MissingPermission")
+private fun showPosition(context: Context, map: MapLibreMap, style: Style) {
+    val look = LocationComponentOptions.builder(context)
+        .foregroundDrawable(R.drawable.position_dot).gpsDrawable(R.drawable.position_arrow).backgroundDrawable(R.drawable.position_none)
+        .accuracyAlpha(0f).elevation(0f).enableStaleState(false).trackingGesturesManagement(true)
+        .build()
+    map.locationComponent.apply {
+        activateLocationComponent(
+            LocationComponentActivationOptions.builder(context, style).useDefaultLocationEngine(false).locationComponentOptions(look).build(),
+        )
+        isLocationComponentEnabled = true
+        setMaxAnimationFps(30) // spares the battery
     }
 }
 
 private const val ROUTE = "route"
 private const val PLACES = "places-ahead"
 private const val SELECTED = "place-selected"
-private const val POSITION = "position"
 
 private fun Style.source(id: String) = getSourceAs<GeoJsonSource>(id)!!
 
@@ -169,15 +287,18 @@ private fun addLayers(context: Context, style: Style, dark: Boolean) {
         style.addImage(c.name, badge(context, c, (34 * density).toInt()))
         style.addImage(c.name + "-big", badge(context, c, (52 * density).toInt()))
     }
-    for (id in listOf(ROUTE, PLACES, SELECTED, POSITION)) style.addSource(GeoJsonSource(id))
+    for (id in listOf(ROUTE, PLACES, SELECTED)) style.addSource(GeoJsonSource(id))
     val halo = if (dark) "#000000" else "#ffffff"
     val ink = if (dark) "#ffffff" else "#000000"
+    // With new colours MapLibre has already put the own position back: it has to stay on top. The layers still have their old names.
+    val position = style.layers.firstOrNull { it.id.startsWith("mapbox-location") }?.id
+    fun add(layer: Layer) = if (position == null) style.addLayer(layer) else style.addLayerBelow(layer, position)
     val round = arrayOf(lineCap(Property.LINE_CAP_ROUND), lineJoin(Property.LINE_JOIN_ROUND))
-    style.addLayer(LineLayer("route-edge", ROUTE).withProperties(lineColor("#ffffff"), lineWidth(9f), *round))
-    style.addLayer(LineLayer("route-line", ROUTE).withProperties(lineColor("#0057ff"), lineWidth(5.5f), *round))
+    add(LineLayer("route-edge", ROUTE).withProperties(lineColor("#ffffff"), lineWidth(9f), *round))
+    add(LineLayer("route-line", ROUTE).withProperties(lineColor("#0057ff"), lineWidth(5.5f), *round))
     for ((id, suffix) in listOf(PLACES to "", SELECTED to "-big")) {
         val icon = org.maplibre.android.style.expressions.Expression.concat(get("icon"), org.maplibre.android.style.expressions.Expression.literal(suffix))
-        style.addLayer(
+        add(
             SymbolLayer("$id-symbols", id).withProperties(
                 iconImage(icon), iconAllowOverlap(true), iconIgnorePlacement(true),
                 textField(get("distance")), textFont(arrayOf("Noto Sans Medium")), textSize(15f), textOffset(arrayOf(0f, if (suffix == "") 1.3f else 2f)),
@@ -185,10 +306,6 @@ private fun addLayers(context: Context, style: Style, dark: Boolean) {
             ),
         )
     }
-    style.addLayer(
-        CircleLayer("position-dot", POSITION)
-            .withProperties(circleRadius(9f), circleColor("#00a86b"), circleStrokeColor("#ffffff"), circleStrokeWidth(4f)),
-    )
 }
 
 /** White symbol on a coloured disc. */

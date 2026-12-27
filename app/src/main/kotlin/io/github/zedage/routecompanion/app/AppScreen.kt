@@ -160,11 +160,12 @@ private fun MapArea(
     model: AppModel, region: Region, dark: Boolean, wide: Boolean, openRegion: () -> Unit, openGpx: () -> Unit, onLock: () -> Unit,
     modifier: Modifier,
 ) {
+    val zoomer = remember { Zoomer(model) }
     var menu by remember { mutableStateOf(false) }
     var colors by remember { mutableStateOf(false) }
     var about by remember { mutableStateOf(false) }
     Box(modifier) {
-        RouteMap(model, region, dark, Modifier.fillMaxSize())
+        RouteMap(model, region, dark, zoomer, Modifier.fillMaxSize())
         // The edges of the phone, except where the list or the details follow
         val panel = model.listOpen || model.selected != null
         var sides = WindowInsetsSides.Top + WindowInsetsSides.Start
@@ -182,9 +183,16 @@ private fun MapArea(
                     }
                 }
             }
+            val zoom = @Composable {
+                if (!model.locked) {
+                    RoundButton(R.drawable.ic_zoom_in, R.string.zoom_in) { zoomer.by(1) }
+                    RoundButton(R.drawable.ic_zoom_out, R.string.zoom_out) { zoomer.by(-1) }
+                }
+            }
             val buttons = @Composable {
                 if (!model.locked) {
                     if (model.location != null) {
+                        if (model.follow && model.selected == null) View3dButton(model.view3d, model::toggleView3d)
                         RoundButton(R.drawable.ic_position, R.string.my_position, model.follow && model.selected == null, model::followPosition)
                     }
                     RoundButton(R.drawable.ic_lock, R.string.lock) {
@@ -200,11 +208,17 @@ private fun MapArea(
             if (wide) {
                 Column(Modifier.align(Alignment.CenterEnd), Arrangement.spacedBy(12.dp)) { categories() }
                 Column(Modifier.align(Alignment.BottomStart), Arrangement.spacedBy(12.dp)) {
-                    buttons()
+                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.Bottom) {
+                        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) { buttons() }
+                        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) { zoom() }
+                    }
                     Attribution()
                 }
             } else {
-                Column(Modifier.align(Alignment.BottomEnd), Arrangement.spacedBy(12.dp)) { buttons() }
+                Column(Modifier.align(Alignment.BottomEnd), Arrangement.spacedBy(12.dp)) {
+                    zoom()
+                    buttons()
+                }
                 Column(Modifier.align(Alignment.BottomStart), Arrangement.spacedBy(8.dp)) {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { categories() }
                     Attribution()
@@ -290,6 +304,17 @@ private fun CategoryButton(category: Category, active: Boolean, next: UpcomingPl
     }
 }
 
+/** Shown while the map follows: tilted with the direction of travel on top, or flat with north on top. */
+@Composable
+private fun View3dButton(active: Boolean, onClick: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    Surface(onClick, Modifier.size(60.dp), shape = CircleShape, color = if (active) colors.primaryContainer else colors.primary, shadowElevation = 4.dp) {
+        Box(contentAlignment = Alignment.Center) {
+            Text(stringResource(R.string.view_3d), fontSize = 20.sp, fontWeight = FontWeight.Bold, color = if (active) colors.onPrimaryContainer else colors.onPrimary)
+        }
+    }
+}
+
 @Composable
 private fun CloseButton(onClick: () -> Unit) =
     IconButton(onClick, Modifier.size(60.dp)) { Icon(painterResource(R.drawable.ic_close), stringResource(R.string.close), Modifier.size(30.dp)) }
@@ -337,20 +362,28 @@ private fun PlaceDetails(model: AppModel, chosen: UpcomingPlace, modifier: Modif
             CloseButton { model.selected = null }
         }
         Column(Modifier.padding(end = 16.dp), Arrangement.spacedBy(4.dp)) {
+            place.town?.let { Text(it, fontSize = 17.sp) }
             Text(distance(p.aheadM), fontSize = 28.sp, fontWeight = FontWeight.Bold)
             Detour(p)
             val back = p.backM
             if (back != null && back >= 100) Text(stringResource(R.string.back, distance(back)), fontSize = 17.sp)
             place.openingHours?.let { Text(stringResource(R.string.opening_hours, it), fontSize = 17.sp) }
             Row(Modifier.padding(top = 8.dp), Arrangement.spacedBy(12.dp)) {
-                Button({ openInGoogleMaps(context, place) }, Modifier.weight(1f).height(60.dp)) { Text(stringResource(R.string.google_maps), fontSize = 18.sp) }
+                Button({ openInGoogleMaps(context, place) }, Modifier.weight(1f).height(60.dp), contentPadding = PaddingValues(8.dp)) { Text(stringResource(R.string.google_maps), fontSize = 18.sp) }
+                if (place.kind in BOOKABLE && place.name != null) {
+                    Button({ openInBooking(context, place) }, Modifier.weight(1f).height(60.dp), contentPadding = PaddingValues(8.dp)) {
+                        Text(stringResource(R.string.booking), fontSize = 18.sp)
+                    }
+                }
+            }
+            Row {
                 place.phone?.substringBefore(';')?.trim()?.takeIf { it.isNotEmpty() }?.let { phone ->
                     OutlinedButton({ start(context, Intent(Intent.ACTION_DIAL, Uri.fromParts("tel", phone, null))) }, Modifier.weight(1f).height(60.dp)) {
                         Text(stringResource(R.string.call), fontSize = 18.sp)
                     }
                 }
             }
-            Text(stringResource(R.string.google_maps_hint), fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(stringResource(R.string.needs_internet), fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
@@ -361,6 +394,15 @@ private fun openInGoogleMaps(context: Context, place: Place) {
     val intent = Intent(Intent.ACTION_VIEW, "geo:$at?z=17&q=${Uri.encode(place.name ?: at)}".toUri())
     // Another map app if Google Maps is missing
     if (!start(context, Intent(intent).setPackage("com.google.android.apps.maps"))) start(context, intent)
+}
+
+/** Kinds of places that Booking.com offers, unlike most mountain huts and camp sites. */
+private val BOOKABLE = setOf("hotel", "guest_house", "motel", "hostel")
+
+/** A search, because the map data has no link to the page of the hotel. Opens the app of Booking.com if it is installed. */
+private fun openInBooking(context: Context, place: Place) {
+    val search = listOfNotNull(place.name, place.town).joinToString(", ")
+    start(context, Intent(Intent.ACTION_VIEW, "https://www.booking.com/searchresults.html?ss=${Uri.encode(search)}".toUri()))
 }
 
 private fun start(context: Context, intent: Intent): Boolean = try {

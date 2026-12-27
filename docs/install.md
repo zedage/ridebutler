@@ -4,7 +4,7 @@ You need two files from the person who builds the app:
 
 | File | Size | What it is |
 |---|---|---|
-| `routecompanion-0.2.0.apk` | small | the app |
+| `routecompanion-0.3.0.apk` | small | the app |
 | `switzerland.zip` | about 810 MB | map, roads and places |
 
 ## With a USB cable
@@ -16,6 +16,11 @@ You need two files from the person who builds the app:
 5. Open routecompanion and allow the location: **Precise** and **While using the app**.
 6. Tap **Choose map file** and pick `switzerland.zip`. Copying takes a moment, only once.
 7. You can delete `switzerland.zip` from Downloads now.
+
+## Update
+
+- **App:** install the new `.apk` over the old one. Do not remove the app first, or the map is gone too.
+- **Places only:** `switzerland-places.zip` is small (about 2 MB). Tap **Menu**, **Choose map file** and pick it. The map stays.
 
 ## New rules from Google
 

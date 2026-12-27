@@ -26,9 +26,9 @@
     <string name="corridor">Detour up to %1$s</string>
     <string name="nothing_ahead">Nothing ahead within this detour.</string>
     <string name="opening_hours">Open: %1$s</string>
-    <!-- Name of the app of Google -->
     <string name="google_maps" translatable="false">Google Maps</string>
-    <string name="google_maps_hint">Google Maps shows photos, ratings and prices. It needs internet.</string>
+    <string name="booking" translatable="false">Booking.com</string>
+    <string name="needs_internet">For photos, ratings and prices. Needs internet.</string>
     <string name="call">Call</string>
     <string name="unnamed">No name</string>
 
@@ -38,6 +38,9 @@
 
     <string name="menu">Menu</string>
     <string name="my_position">My position</string>
+    <string name="zoom_in">Zoom in</string>
+    <string name="zoom_out">Zoom out</string>
+    <string name="view_3d">3D</string>
     <string name="lock">Lock against rain</string>
     <string name="locked">Locked. Hold volume up to unlock.</string>
     <string name="colors">Light or dark</string>
@@ -53,6 +56,7 @@
     <string name="error_gpx_shape">This route has only a few waypoints. Please export it as a track.</string>
     <string name="error_no_road">This track is outside of the map file.</string>
     <string name="error_region">This is not a map file of this app.</string>
+    <string name="error_update">This file only updates the places. First choose the full map file of the same region.</string>
     <string name="error_storage">Copying failed. Is there enough free space?</string>
     <string name="error_memory">This track is too long for this phone. Please split it into days.</string>
 </resources>

@@ -17,3 +17,6 @@
 | 2026-12-27 | Light map by default, not the setting of the phone | A dark map is hard to read in the sun |
 | 2026-12-27 | The map follows by itself on the route | Nobody wants to tap while riding |
 | 2026-12-27 | Google Maps as a link, not built in | Offline app without a key; its details are one tap away |
+| 2026-12-27 | "3D" is a tilted map without mountains | Real relief needs elevation data, and MapLibre Native cannot draw it |
+| 2026-12-27 | Small update file for the places | Nobody copies 810 MB again for a changed list |
+| 2026-12-27 | Beta instead of prototype | All planned features are there; real rides are still missing |

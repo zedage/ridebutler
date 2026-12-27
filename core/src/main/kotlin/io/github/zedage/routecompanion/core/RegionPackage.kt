@@ -125,7 +125,7 @@ object RegionPackage {
 
     fun writePlaces(file: File, places: List<Place>) = file.bufferedWriter().use { out ->
         for (p in places) {
-            val fields = listOf(p.category.name, p.kind, p.lat, p.lon, p.name, p.openingHours, p.phone)
+            val fields = listOf(p.category.name, p.kind, p.lat, p.lon, p.name, p.openingHours, p.phone, p.town)
             out.write(fields.joinToString("\t") { it?.toString()?.replace(Regex("[\\t\\r\\n]+"), " ") ?: "" })
             out.write("\n")
         }
@@ -140,7 +140,8 @@ object RegionPackage {
                 val lat = f[2].toDouble()
                 val lon = f[3].toDouble()
                 if (index(lat, 90) * COLUMNS + index(lon, 180) !in tiles) return@mapNotNull null
-                Place(Category.valueOf(f[0]), f[1], lat, lon, f[4].ifEmpty { null }, f[5].ifEmpty { null }, f[6].ifEmpty { null })
+                fun text(i: Int) = f.getOrNull(i)?.ifEmpty { null } // older files have no town
+                Place(Category.valueOf(f[0]), f[1], lat, lon, text(4), text(5), text(6), text(7))
             }.toList()
         }
     }

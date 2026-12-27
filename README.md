@@ -11,7 +11,7 @@ Both distances are real kilometres on the road, not air distance. Everything wor
 
 ## Status
 
-Early prototype for Android 10 and newer. Not in any store. Tested in an emulator, first test tours come next.
+Beta for Android 10 and newer. Not in any store. Tested in an emulator, first test tours come next.
 
 ## Read on
 

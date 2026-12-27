@@ -20,13 +20,16 @@ one() {
       nwr/amenity=fuel,restaurant,fast_food,cafe nwr/tourism=hotel,guest_house,motel,hostel,camp_site,alpine_hut
     rm "$file.clip.pbf"
   fi
+  if [ ! -s "$file.towns.pbf" ] || [ "$file.osm.pbf" -nt "$file.towns.pbf" ]; then
+    osmium tags-filter --no-progress -O -R -o "$file.towns.pbf" "$file.osm.pbf" n/place=city,town,village
+  fi
   echo "done: $1"
 }
 export -f one
 # Two at a time: friendly to the server and to the memory of the computer
 echo "$SOURCES" | xargs -n1 | xargs -P2 -I{} bash -euo pipefail -c 'one {}'
 
-osmium merge --no-progress -O -o merged.pbf ./*.small.pbf
+osmium merge --no-progress -O -o merged.pbf ./*.small.pbf ./*.towns.pbf
 osmium add-locations-to-ways --no-progress -O -o located.pbf merged.pbf
 osmium cat --no-progress -O -f opl,add_metadata=false,locations_on_ways=true -o region.opl located.pbf
 osmium fileinfo -g header.option.osmosis_replication_timestamp switzerland.osm.pbf > date.txt 2>/dev/null || date -u +%FT%TZ > date.txt

@@ -5,6 +5,7 @@ import android.annotation.SuppressLint
 import android.app.ActivityManager
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.content.res.Configuration
 import android.graphics.Color
 import android.location.LocationListener
 import android.location.LocationManager
@@ -32,22 +33,30 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
+        styleBars()
         // Read at a glance while riding
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         if (savedInstanceState == null) openFrom(intent)
         setContent {
             val dark = model.colorMode.isDark()
-            LaunchedEffect(dark) {
-                // Clock and battery stay readable when the app is not as light or dark as the phone
-                val bars = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT) { dark }
-                enableEdgeToEdge(bars, bars)
-            }
+            LaunchedEffect(dark) { styleBars() }
             AppTheme(dark) { AppScreen(model, dark, onLock = ::lock) }
         }
         if (!mayLocate()) {
             askLocation.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
         }
+    }
+
+    /** Clock and battery stay readable when the app is not as light or dark as the phone. */
+    private fun styleBars() {
+        val bars = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT) { resources ->
+            when (model.colorMode) {
+                ColorMode.LIGHT -> false
+                ColorMode.DARK -> true
+                ColorMode.PHONE -> resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
+            }
+        }
+        enableEdgeToEdge(bars, bars)
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -66,6 +75,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onPause() {
         locations.removeUpdates(listener)
+        model.saveView()
         super.onPause()
     }
 

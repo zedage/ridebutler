@@ -12,8 +12,11 @@
 - In the list the big number is the distance on your route until you leave it. Below it: how much further it is on the road.
 - **Detour up to** sets how far you are willing to leave the route, in kilometres on the road.
 - Tap a place in the list or on the map for details, with opening hours and phone number if they are known.
-- **Google Maps** in the details opens the place there, with photos, ratings and prices. This needs internet.
+- **Google Maps** and **Booking.com** in the details search for the place there, with photos, ratings and prices. This needs
+  internet. Check the name: a small guest house may not be on Booking.com, and then others are shown.
 - The map follows you as soon as you are on the route. Move it by hand and it stops; the target button starts it again.
+- **3D** tilts the map and turns it so that your direction is always on top. Tap it again for the flat map with north on top.
+- **+** and **-** change the zoom, or use two fingers. The app remembers it for 3D and flat, also after a restart.
 - Without a position, distances count from the start.
 
 ## Rain

@@ -74,6 +74,16 @@ class RegionBuilderTest {
     }
 
     @Test
+    fun `nearest town within reach`() {
+        val towns = Towns()
+        towns.add("Alphaville", 47.0, 8.0)
+        towns.add("Betatown", 47.0, 8.09)
+        assertEquals("Alphaville", towns.nearest(47.0, 8.03))
+        assertEquals("Betatown", towns.nearest(47.0, 8.11)) // in the cell next to it
+        assertEquals(null, towns.nearest(48.0, 8.0))
+    }
+
+    @Test
     fun `reads the text format of osmium`() {
         val o = Opl.parse("n12 Tname=Caf%e9%%20%du%2c%Lac,amenity=cafe x8.5 y47.1234567")
         assertEquals(mapOf("name" to "Café du,Lac", "amenity" to "cafe"), o.tags)

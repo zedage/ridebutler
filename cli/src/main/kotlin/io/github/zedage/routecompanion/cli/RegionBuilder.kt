@@ -14,6 +14,7 @@ class RegionBuilder {
     private val ways = ArrayList<Way>()
     private val blocked = HashSet<Long>()
     private val places = ArrayList<Place>()
+    private val towns = Towns()
 
     /** Centres of ways, for places mapped as a relation. */
     private val centres = HashMap<Long, Pair<Double, Double>>()
@@ -25,6 +26,7 @@ class RegionBuilder {
             'n' -> {
                 if (Osm.blocks(o.tags)) blocked.add(o.id)
                 addPlace(o.tags, o.lat / E7, o.lon / E7)
+                if (o.tags["place"] in TOWNS) o.tags["name"]?.let { towns.add(it, o.lat / E7, o.lon / E7) }
             }
             'w' -> {
                 val nodes = o.nodes ?: return
@@ -50,7 +52,7 @@ class RegionBuilder {
     private fun addPlace(tags: Map<String, String>, lat: Double, lon: Double) {
         for ((category, kind) in Osm.categories(tags)) {
             val name = tags["name"] ?: tags["brand"] ?: tags["operator"]
-            places.add(Place(category, kind, lat, lon, name, tags["opening_hours"], tags["phone"] ?: tags["contact:phone"]))
+            places.add(Place(category, kind, lat, lon, name, tags["opening_hours"], tags["phone"] ?: tags["contact:phone"], tags["addr:city"]))
         }
     }
 
@@ -58,7 +60,7 @@ class RegionBuilder {
         dir.mkdirs()
         val edges = removeIslands(edges())
         RegionPackage.writeRoads(File(dir, RegionPackage.ROADS), edges)
-        val unique = uniquePlaces()
+        val unique = uniquePlaces().map { if (it.town != null) it else it.copy(town = towns.nearest(it.lat, it.lon)) }
         RegionPackage.writePlaces(File(dir, RegionPackage.PLACES), unique)
         println("${edges.size} road pieces, ${unique.groupingBy { it.category }.eachCount()}")
     }
@@ -68,7 +70,7 @@ class RegionBuilder {
         val result = ArrayList<Place>()
         val seen = HashMap<String, MutableList<Place>>()
         // The entry with more details first
-        for (p in places.sortedByDescending { listOfNotNull(it.openingHours, it.phone).size }) {
+        for (p in places.sortedByDescending { listOfNotNull(it.openingHours, it.phone, it.town).size }) {
             val same = seen.getOrPut("${p.category} ${p.name}") { ArrayList() }
             if (p.name != null && same.any { distanceM(it.lat, it.lon, p.lat, p.lon) < SAME_PLACE_M }) continue
             same.add(p)
@@ -131,5 +133,6 @@ class RegionBuilder {
     private companion object {
         const val MIN_NETWORK_M = 10_000.0
         const val SAME_PLACE_M = 60.0
+        val TOWNS = setOf("city", "town", "village")
     }
 }

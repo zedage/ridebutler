@@ -7,11 +7,15 @@
 | File | Content |
 |---|---|
 | `roads.bin` | Road graph in tiles of 0.1 degrees |
-| `places.tsv` | One place per line: category, OSM value, lat, lon, name, opening hours, phone |
+| `places.tsv` | One place per line: category, OSM value, lat, lon, name, opening hours, phone, town (may be missing in old files) |
 | `map.pmtiles` | Map up to zoom 14, cut from the daily Protomaps build |
 | `region.properties` | `format=1`, `name`, `date` |
 
-`data/map.sh REGION` adds the last two and packs all four, stored without compression, into `data/out/REGION.zip` for the app.
+`data/map.sh REGION` adds the last two. `data/pack.sh REGION` packs all four, stored without compression, into `data/out/REGION.zip`, and
+the places with `region.properties` into `REGION-places.zip`. The app accepts exactly these two sets of files; the small one only if
+`name` is the one of the imported region.
+
+Town: `addr:city`, otherwise the nearest `place=city|town|village` (`cli/Towns.kt`).
 The same place mapped twice (same category and name within 60 m) is kept once.
 
 ## roads.bin, version 1

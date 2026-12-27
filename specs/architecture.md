@@ -40,6 +40,16 @@ is moved by hand. A chosen place pauses it until the place is closed.
 **Colours** (`ColorMode`): light, dark or like the phone, light by default. App, map style and system bars change together. A new style
 must not move the camera.
 
+**Position and following on the map**: `LocationComponent` of MapLibre, fed by the app (no location engine). 3D is `TRACKING_GPS` with tilt and
+padding, flat is `TRACKING_GPS_NORTH`. `AppModel.heading` comes from GPS above 2 m/s, else from the last two positions, and stays while
+standing. MapLibre also ends tracking when the app itself moves the camera: wrap such moves in `Zoomer.isApp`.
+
+**Zoom** (`Zoomer`): one remembered value for 3D, one for flat. Only zooms by the rider count, not those of the app. The last section of
+the map is saved on pause and shown again after a restart; a new GPX file starts with the whole route.
+
+**Booking.com**: search link with name and town, for hotels, guest houses, motels and hostels. There is no public way from a name to the page
+of a hotel.
+
 **Screen**: map in full size, `CategoryButton`s on it (bottom, or right side in landscape). List (`listOpen`) and details (`selected`) share
 one panel below or beside the map; details win. Closing the details returns to the earlier view. A tap on the map takes the nearest place
 of the shown category within 30 dp.

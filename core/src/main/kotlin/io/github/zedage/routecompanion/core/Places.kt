@@ -2,7 +2,7 @@ package io.github.zedage.routecompanion.core
 
 enum class Category { FUEL, FOOD, SLEEP }
 
-/** A place from OpenStreetMap. [kind] is the value of the OSM tag, for example "restaurant". */
+/** A place from OpenStreetMap. [kind] is the value of the OSM tag, for example "restaurant". [town] is the nearest one. */
 data class Place(
     val category: Category,
     val kind: String,
@@ -11,6 +11,7 @@ data class Place(
     val name: String?,
     val openingHours: String?,
     val phone: String?,
+    val town: String? = null,
 )
 
 /** One way to leave the route towards a place. */

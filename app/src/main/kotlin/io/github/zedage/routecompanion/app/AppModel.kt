@@ -30,6 +30,9 @@ import kotlinx.coroutines.withContext
 
 val CORRIDORS_M = listOf(500, 1_000, 2_000, 5_000, 10_000, 20_000)
 
+/** A part of the map: its centre and zoom. */
+class MapSection(val lat: Double, val lon: Double, val zoom: Double)
+
 class AppModel(private val app: Application) : AndroidViewModel(app) {
     private val prefs = app.getSharedPreferences("settings", Context.MODE_PRIVATE)
     private val store = RegionStore(app.filesDir)
@@ -63,6 +66,24 @@ class AppModel(private val app: Application) : AndroidViewModel(app) {
 
     var location by mutableStateOf<Location?>(null)
         private set
+
+    /** Direction of travel in degrees, null until known. Stays while standing, so that the map does not turn at a red light. */
+    var heading by mutableStateOf<Float?>(null)
+        private set
+    private var headingFrom: Location? = null
+
+    /** While following: map tilted, direction of travel on top. Otherwise flat with north on top. */
+    var view3d by mutableStateOf(prefs.getBoolean("3d", true))
+        private set
+
+    /** The zoom the rider chose last, for each of the two views. */
+    private var zoom3d = prefs.getFloat("zoom3d", 14f)
+    private var zoomFlat = prefs.getFloat("zoomFlat", 11f)
+    val zoom: Double get() = (if (view3d) zoom3d else zoomFlat).toDouble()
+
+    /** What the map showed last, to continue there after a restart. Null for a new route. */
+    var view: MapSection? = prefs.getString("view", null)?.split(' ')?.mapNotNull(String::toDoubleOrNull)
+        ?.takeIf { it.size == 3 }?.let { MapSection(it[0], it[1], it[2]) }
 
     /** Position on the route, rounded down to 100 m so that the list does not change every second. */
     var positionM by mutableStateOf(0.0)
@@ -114,6 +135,18 @@ class AppModel(private val app: Application) : AndroidViewModel(app) {
         colorMode = mode
         prefs.edit { putString("colors", mode.name) }
     }
+
+    fun toggleView3d() {
+        view3d = !view3d
+        prefs.edit { putBoolean("3d", view3d) }
+    }
+
+    fun keepZoom(value: Double) {
+        if (view3d) zoom3d = value.toFloat() else zoomFlat = value.toFloat()
+        prefs.edit { putFloat("zoom3d", zoom3d).putFloat("zoomFlat", zoomFlat) }
+    }
+
+    fun saveView() = prefs.edit { putString("view", view?.run { "$lat $lon $zoom" }) }
 
     /** Back to the own position, away from a chosen place. */
     fun followPosition() {
@@ -168,6 +201,7 @@ class AppModel(private val app: Application) : AndroidViewModel(app) {
 
     private suspend fun start(tracks: List<Track>, index: Int) {
         prefs.edit { putInt("track", index) }
+        view = null
         compute(tracks[index])
     }
 
@@ -194,6 +228,7 @@ class AppModel(private val app: Application) : AndroidViewModel(app) {
     }
 
     fun locate(new: Location) {
+        turn(new)
         location = new
         val p = progress ?: return
         val bearing = if (new.hasBearing() && new.hasSpeed() && new.speed > 3) new.bearing.toDouble() else null
@@ -204,6 +239,22 @@ class AppModel(private val app: Application) : AndroidViewModel(app) {
             wasOnRoute = true
             positionM = Math.floor(p.positionM / 100) * 100
         }
+    }
+
+    private fun turn(new: Location) {
+        val from = headingFrom
+        if (new.hasBearing() && new.hasSpeed() && new.speed > 2) {
+            heading = new.bearing
+        } else if (from == null) {
+            headingFrom = new
+            return
+        } else if (from.distanceTo(new) > maxOf(30f, 2 * new.accuracy)) {
+            // Not every phone reports a direction
+            heading = (from.bearingTo(new) + 360) % 360
+        } else {
+            return
+        }
+        headingFrom = new
     }
 
     private fun size(uri: Uri): Long = app.contentResolver.query(uri, arrayOf(OpenableColumns.SIZE), null, null, null)
@@ -222,6 +273,8 @@ class AppModel(private val app: Application) : AndroidViewModel(app) {
                     GpxException.Reason.EMPTY -> R.string.error_gpx_empty
                     GpxException.Reason.ROUTE_WITHOUT_SHAPE -> R.string.error_gpx_shape
                 }
+            } catch (_: NotTheSameRegionException) {
+                error = R.string.error_update
             } catch (_: NotARegionException) {
                 error = R.string.error_region
             } catch (_: IOException) {

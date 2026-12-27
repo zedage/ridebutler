@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Cuts the map of a region out of the daily Protomaps build and packs everything into one file for the phone.
+# Cuts the map of a region out of the daily Protomaps build and packs everything for the phone.
 # data/map.sh switzerland, after data/build.sh switzerland
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -18,7 +18,4 @@ docker run --rm -u "$(id -u):$(id -g)" -v "$PWD/$out:/out" protomaps/go-pmtiles:
   extract "https://build.protomaps.com/$build.pmtiles" /out/map.part --bbox="$BBOX" --maxzoom=14
 mv "$out/map.part" "$out/map.pmtiles"
 printf 'format=1\nname=%s\ndate=%s\n' "$NAME" "$(date -u -d "$build" +%F)" > "$out/region.properties"
-# Stored, not compressed: the content already is
-rm -f "data/out/$region.zip"
-(cd "$out" && python3 -m zipfile -c "../$region.zip" region.properties roads.bin places.tsv map.pmtiles)
-ls -lh "data/out/$region.zip"
+data/pack.sh "$region"

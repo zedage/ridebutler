@@ -7,14 +7,17 @@ more; that is not the goal.
 
 A companion beside a navigation device on motorcycle tours. Android only, handed out as an APK, no store, no accounts.
 
-## Prototype
+## Beta
 
 1. Open a GPX file, choose a track, show it on an offline map.
 2. List "Up next" for one category (fuel, food, sleep): distance on the route, detour on the road.
 3. Corridor 0.5 / 1 / 2 / 5 / 10 / 20 km: longest one-way detour **on the road**.
 4. Rain lock: map stays visible, touch is ignored. Unlock by holding volume up for one second.
+5. Full screen map with small category symbols; list and place details only on request.
+6. Following: flat with north on top, or "3D" (tilted, direction of travel on top). Zoom is remembered.
+7. Links from a place to Google Maps, Booking.com (places to sleep) and the phone.
 
-## Not in the prototype
+## Not included
 
 Turn-by-turn navigation, routing around closures, route planning, live traffic, fuel prices, iPhone.
 
