@@ -1,0 +1,13 @@
+# Contributing
+
+You only need Docker and Git.
+
+```bash
+git config core.hooksPath .githooks   # once: checks before every commit
+scripts/check.sh                      # compile and test
+./gradle.sh :core:test                # any Gradle task
+```
+
+- Everything in this repository is in English. The app can get more languages: [specs/i18n.md](../specs/i18n.md).
+- Never commit GPX files, keys or map data. Tests use invented roads only.
+- How the calculation works: [specs/routing.md](../specs/routing.md).

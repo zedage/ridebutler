@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+# Keeps private files out of the public repository, then runs the checks.
+set -euo pipefail
+cd "$(git rev-parse --show-toplevel)"
+bad=$(git diff --cached --name-only --diff-filter=ACR | grep -iE '\.(gpx|jks|keystore|pbf|pmtiles|opl)$|(^|/)\.env' || true)
+if [ -n "$bad" ]; then
+  echo "Must not be committed:" >&2
+  echo "$bad" >&2
+  exit 1
+fi
+scripts/check.sh

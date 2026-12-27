@@ -1,0 +1,32 @@
+# Build output
+.gradle/
+.gradle-home/
+.kotlin/
+build/
+local.properties
+
+# Private: tracks show where people live and travel. Never commit them.
+*.gpx
+*.GPX
+
+# Signing keys and secrets
+*.jks
+*.keystore
+keystore.properties
+.env
+.env.*
+
+# Map data packages and downloads (large, ODbL)
+data/work/
+data/out/
+*.pbf
+*.pmtiles
+
+# Local Claude Code permissions
+.claude/settings.local.json
+
+# Editors and OS
+.idea/
+.vscode/
+.DS_Store
+*.log

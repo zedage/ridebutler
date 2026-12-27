@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+# Builds the data package of a region: data/build.sh switzerland
+set -euo pipefail
+cd "$(dirname "$0")/.."
+region=${1:?Usage: data/build.sh REGION}
+[ -f "data/regions/$region.conf" ] || { echo "No such region: $region" >&2; exit 2; }
+docker build -q -t routecompanion-data data > /dev/null
+docker run --rm -u "$(id -u):$(id -g)" -v "$PWD:/src" routecompanion-data bash /src/data/extract.sh "$region"
+./gradle.sh -q :cli:installDist
+docker run --rm -i -u "$(id -u):$(id -g)" -e JAVA_OPTS=-Xmx12g -v "$PWD:/src" -w /src gradle:9.9.4-jdk21-corretto \
+  cli/build/install/routecompanion/bin/routecompanion build "data/out/$region" < "data/work/$region/region.opl"
+ls -lh "data/out/$region"
