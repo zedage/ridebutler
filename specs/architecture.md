@@ -43,8 +43,8 @@ works before the first position. A chosen place pauses it until the place is clo
 must not move the camera.
 
 **Position and following on the map**: `LocationComponent` of MapLibre, fed by the app (no location engine). 3D is `TRACKING_GPS` with tilt and
-padding, flat is `TRACKING_GPS_NORTH`. `AppModel.heading` comes from GPS above 2 m/s, else from the last two positions, and stays while
-standing. MapLibre also ends tracking when the app itself moves the camera: wrap such moves in `Zoomer.isApp`.
+padding, flat is `TRACKING_GPS_NORTH`. `AppModel.heading` comes from `core/Heading`: bearing of the GPS above 2 m/s, from
+0.7 m/s if its error is below 30 degrees, else the way since the last point. It stays while standing. MapLibre also ends tracking when the app itself moves the camera: wrap such moves in `Zoomer.isApp`.
 
 **Zoom** (`Zoomer`): one remembered value for 3D, one for flat. Only zooms by the rider count, not those of the app. The last section of
 the map is saved on pause and shown again after a restart; a new GPX file starts with the whole route.

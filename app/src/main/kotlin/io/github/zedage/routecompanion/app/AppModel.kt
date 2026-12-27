@@ -16,6 +16,8 @@ import androidx.lifecycle.viewModelScope
 import io.github.zedage.routecompanion.core.Category
 import io.github.zedage.routecompanion.core.Gpx
 import io.github.zedage.routecompanion.core.GpxException
+import io.github.zedage.routecompanion.core.Heading
+import io.github.zedage.routecompanion.core.LatLon
 import io.github.zedage.routecompanion.core.RoutePlaces
 import io.github.zedage.routecompanion.core.RouteProgress
 import io.github.zedage.routecompanion.core.Track
@@ -72,7 +74,7 @@ class AppModel(private val app: Application) : AndroidViewModel(app) {
     /** Direction of travel in degrees, null until known. Stays while standing, so that the map does not turn at a red light. */
     var heading by mutableStateOf<Float?>(null)
         private set
-    private var headingFrom: Location? = null
+    private val direction = Heading()
 
     /** While following: map tilted, direction of travel on top. Otherwise flat with north on top. */
     var view3d by mutableStateOf(prefs.getBoolean("3d", true))
@@ -288,19 +290,11 @@ class AppModel(private val app: Application) : AndroidViewModel(app) {
     }
 
     private fun turn(new: Location) {
-        val from = headingFrom
-        if (new.hasBearing() && new.hasSpeed() && new.speed > 2) {
-            heading = new.bearing
-        } else if (from == null) {
-            headingFrom = new
-            return
-        } else if (from.distanceTo(new) > maxOf(30f, 2 * new.accuracy)) {
-            // Not every phone reports a direction
-            heading = (from.bearingTo(new) + 360) % 360
-        } else {
-            return
-        }
-        headingFrom = new
+        direction.update(
+            LatLon(new.latitude, new.longitude), new.accuracy.toDouble(), if (new.hasSpeed()) new.speed.toDouble() else null,
+            if (new.hasBearing()) new.bearing.toDouble() else null, if (new.hasBearingAccuracy()) new.bearingAccuracyDegrees.toDouble() else null,
+        )
+        heading = direction.degrees?.toFloat()
     }
 
     private fun size(uri: Uri): Long = app.contentResolver.query(uri, arrayOf(OpenableColumns.SIZE), null, null, null)

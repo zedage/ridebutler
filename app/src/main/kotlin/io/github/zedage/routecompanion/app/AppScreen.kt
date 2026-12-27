@@ -262,10 +262,12 @@ private fun MapArea(
     }
     if (maps) MapFiles(model, { maps = false }) { maps = false; openRegion() }
     if (about) {
+        val context = LocalContext.current
+        val version = remember { context.packageManager.getPackageInfo(context.packageName, 0).versionName.orEmpty() }
         AlertDialog(
             onDismissRequest = { about = false },
             confirmButton = { TextButton({ about = false }) { Text(stringResource(R.string.close)) } },
-            title = { Text(stringResource(R.string.app_name)) },
+            title = { Text(stringResource(R.string.about_title, version)) },
             text = { Text(stringResource(R.string.about_text, model.regions.joinToString { "${it.name} (${it.date})" })) },
         )
     }

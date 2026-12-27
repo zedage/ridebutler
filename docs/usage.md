@@ -17,7 +17,7 @@
 - The map follows you as soon as you are on the route. Move it by hand and it stops. It starts again after 20 seconds of riding
   without a touch. Standing still does not count, and details of a place stay open.
 - The **target button** (circle with a cross) brings you back to your position at once. Without GPS it waits for it.
-- **3D** tilts the map and turns it so that your direction is always on top. Tap it again for the flat map with north on top.
+- **3D** tilts the map and turns it so that your direction is always on top, also on foot after some metres. Tap it again for the flat map with north on top.
 - **+** and **-** change the zoom, or use two fingers. The app remembers it for 3D and flat, also after a restart.
 - Without a position, distances count from the start.
 

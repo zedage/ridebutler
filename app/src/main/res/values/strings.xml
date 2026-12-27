@@ -56,6 +56,8 @@
     <string name="dark">Dark</string>
     <string name="like_phone">Like the phone</string>
     <string name="about">About</string>
+    <!-- 1: version, such as 0.4.2 -->
+    <string name="about_title">routecompanion %1$s</string>
     <string name="about_text">Map data: © OpenStreetMap contributors, ODbL. Map: Protomaps. Data: %1$s.\n\nPlaces can be closed or missing. Keep a reserve in the tank.\n\nThe app has no access to the internet. Your tours and your position stay on this phone.\n\nLibraries: MapLibre Native (BSD-2-Clause), AndroidX and Kotlin (Apache-2.0). Fonts: Noto Sans (OFL). Symbols: Material Symbols (Apache-2.0).</string>
     <string name="close">Close</string>
 
