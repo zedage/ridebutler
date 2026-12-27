@@ -24,7 +24,8 @@ The calculation runs once per track with the largest corridor. Position, corrido
 - `AppModel`: all state. One job at a time (import, open, compute); failures become a text for people.
 - `RegionStore`: imports each zip into its own folder in `files/regions`, known file names only, replaces the same region when complete.
   A new folder name each time, because MapLibre caches by path.
-- `RouteMap`: one map source per region the track runs through; every style layer is repeated per source, side by side. MapLibre with the style from the assets (`data/style/generate.mjs`), glyphs and sprites from the assets.
+- `MapSource`: all regions on the phone as one map source. An OkHttp interceptor answers the tile requests of MapLibre from the files (`MapTiles` in `core`), the first region with the tile wins. One source per region drew shared tiles up to seven times.
+- `RouteMap`: MapLibre with the style from the assets (`data/style/generate.mjs`), glyphs and sprites from the assets.
 - `MainActivity`: GPS while visible, screen stays on, rain lock.
 - The last GPX file is kept as `files/route.gpx` and computed again at the start (a few seconds).
 

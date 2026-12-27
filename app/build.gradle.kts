@@ -10,8 +10,8 @@ android {
         applicationId = "io.github.zedage.routecompanion"
         minSdk = 29
         targetSdk = 37
-        versionCode = 7
-        versionName = "0.5.0"
+        versionCode = 8
+        versionName = "0.5.1"
         // Phones, and the emulator for tests
         ndk { abiFilters += listOf("arm64-v8a", "x86_64") }
     }
@@ -44,4 +44,6 @@ dependencies {
     implementation("androidx.core:core-ktx:1.20.0")
     implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.11.1")
     implementation("org.maplibre.gl:android-sdk:13.8.1")
+    // Same version as MapLibre uses
+    implementation("com.squareup.okhttp3:okhttp:4.12.0")
 }

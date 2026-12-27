@@ -49,6 +49,8 @@ import org.maplibre.android.location.modes.RenderMode
 import org.maplibre.android.maps.MapLibreMap
 import org.maplibre.android.maps.MapView
 import org.maplibre.android.maps.Style
+import org.maplibre.android.module.http.HttpRequestUtil
+import org.maplibre.android.offline.OfflineManager
 import org.maplibre.android.style.expressions.Expression.get
 import org.maplibre.android.style.layers.Layer
 import org.maplibre.android.style.layers.LineLayer
@@ -70,6 +72,10 @@ fun RouteMap(model: AppModel, dark: Boolean, zoomer: Zoomer, modifier: Modifier 
     var style by remember { mutableStateOf<Style?>(null) }
     val view = remember {
         MapLibre.getInstance(context)
+        // The tiles come from files: without this MapLibre waits for the network and keeps copies
+        MapLibre.setConnected(true)
+        HttpRequestUtil.setOkHttpClient(MapSource.client)
+        OfflineManager.getInstance(context).setMaximumAmbientCacheSize(0, null)
         MapView(context).apply {
             onCreate(null)
             getMapAsync { map = it }
@@ -79,8 +85,9 @@ fun RouteMap(model: AppModel, dark: Boolean, zoomer: Zoomer, modifier: Modifier 
     var height by remember { mutableIntStateOf(0) }
     AndroidView({ view }, modifier.onSizeChanged { height = it.height })
 
-    val maps = model.route?.regions.orEmpty().map { File(it, Region.MAP) }
-    LaunchedEffect(map, dark, maps, model.regions) {
+    // All of them and not only those on the route: people also look around on the map
+    val maps = model.regions.map { it.map }
+    LaunchedEffect(map, dark, maps) {
         val m = map ?: return@LaunchedEffect
         style = null
         m.uiSettings.isRotateGesturesEnabled = false
@@ -242,25 +249,11 @@ fun RouteMap(model: AppModel, dark: Boolean, zoomer: Zoomer, modifier: Modifier 
     }
 }
 
-/**
- * One style for the maps of all regions on the way. Every layer is repeated for each map, directly after another: otherwise
- * the land of one country would cover the roads of the other one at the border. The same name twice in one spot is drawn once.
- */
+/** The style with the maps of all regions as its one source. */
 private fun styleOf(json: String, maps: List<File>): String {
-    val style = JSONObject(json)
-    style.put("sources", JSONObject().apply {
-        maps.forEachIndexed { i, file -> put("map$i", JSONObject().put("type", "vector").put("url", "pmtiles://file://${file.absolutePath}")) }
-    })
-    val layers = style.getJSONArray("layers")
-    style.put("layers", JSONArray().apply {
-        for (l in 0 until layers.length()) {
-            val layer = layers.getJSONObject(l)
-            if (!layer.has("source")) put(layer) else for (i in maps.indices) {
-                put(JSONObject(layer.toString()).put("id", "${layer.getString("id")}-$i").put("source", "map$i"))
-            }
-        }
-    })
-    return style.toString()
+    val tiles = JSONArray().put("${MapSource.open(maps)}/{z}/{x}/{y}")
+    val source = JSONObject().put("type", "vector").put("tiles", tiles).put("maxzoom", 14)
+    return JSONObject(json).put("sources", JSONObject().put("protomaps", source)).toString()
 }
 
 private const val TILT_3D = 55.0
