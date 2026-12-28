@@ -3,6 +3,9 @@
 [Index](README.md)
 
 - `scripts/check.sh` runs everything.
+- GitHub runs the same script for every pull request and on `main` (`.github/workflows/checks.yml`). Only on the runners of GitHub, never
+  on own machines: the repository is public, so a pull request can bring any code. The workflow has no secrets, may only read, and
+  actions are fixed to a commit.
 - `core`: road networks are invented with `Net` (metres around a point in the sea). Every rule in
   [routing.md](routing.md) has a case: bridge, river, motorway exit, other carriageway, one way, round trip, out and back.
 - `cli`: OSM rules, cutting ways, the OPL format.
