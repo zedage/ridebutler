@@ -91,10 +91,25 @@ object RegionPackage {
         return RoadGraph(tiles.values.flatten())
     }
 
-    /** Whether the track runs through this region, or at least touches it. */
-    fun covers(file: File, track: Track): Boolean {
-        val on = track.points.mapTo(HashSet()) { index(it.lat, 90) * COLUMNS + index(it.lon, 180) }
-        return RandomAccessFile(file, "r").use { f -> readIndex(f).any { it.key in on } }
+    /**
+     * The parts of the track where no region has any road, also not in the tiles around: an edge is stored where it starts.
+     * Reads only the index, so it is fast for the longest track.
+     */
+    fun missing(files: List<File>, track: Track): List<Gap> {
+        val stored = files.flatMapTo(HashSet()) { file -> RandomAccessFile(file, "r").use { f -> readIndex(f).map { it.key } } }
+        val known = HashMap<Int, Boolean>()
+        val result = ArrayList<Gap>()
+        var from = -1.0
+        for ((i, p) in track.points.withIndex()) {
+            val tile = index(p.lat, 90) * COLUMNS + index(p.lon, 180)
+            val isKnown = known.getOrPut(tile) { (-1..1).any { y -> (-1..1).any { x -> tile + y * COLUMNS + x in stored } } }
+            if (!isKnown && from < 0) from = track.distances[i]
+            if (from >= 0 && (isKnown || i == track.points.lastIndex)) {
+                result.add(Gap(from, track.distances[i]))
+                from = -1.0
+            }
+        }
+        return result
     }
 
     private class Tile(val key: Int, val offset: Long, val size: Int)

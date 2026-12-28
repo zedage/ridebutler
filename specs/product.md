@@ -11,7 +11,8 @@ A companion beside a navigation device on motorcycle tours. Android only, handed
 
 1. Open a GPX file, choose a track, show it on an offline map.
 2. List "Up next" for one category (fuel, food, sleep): distance on the route, detour on the road.
-3. Corridor 0.5 / 1 / 2 / 5 / 10 / 20 km: longest one-way detour **on the road**.
+3. Corridor 1 / 2 / 5 / 10 / 20 km: longest one-way detour **on the road**. In the list and in the menu.
+   Look ahead 50 / **100** / 200 km or the whole tour: how far on the route the list goes.
 4. Rain lock: map stays visible, touch is ignored. Unlock by holding volume up for one second.
 5. Full screen map with small category symbols; list and place details only on request.
 6. Following: flat with north on top, or "3D" (tilted, direction of travel on top). Zoom is remembered.

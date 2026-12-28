@@ -32,7 +32,14 @@
     <string name="on_the_way">On the way</string>
     <string name="back">%1$s back to the route</string>
     <string name="corridor">Detour up to %1$s</string>
+    <string name="longest_detour">Longest detour</string>
+    <string name="look_ahead">Look ahead</string>
+    <string name="whole_tour">Whole tour</string>
     <string name="nothing_ahead">Nothing ahead within this detour.</string>
+    <!-- 1: distance -->
+    <string name="nothing_within">Nothing within the next %1$s for this detour.</string>
+    <string name="shown_within">Only the next %1$s are shown. More under Menu, Look ahead.</string>
+    <string name="stuck">Not enough memory for the roads from here on. Places are not shown. Choose less under Menu, Look ahead.</string>
     <string name="opening_hours">Open: %1$s</string>
     <string name="google_maps" translatable="false">Google Maps</string>
     <string name="booking" translatable="false">Booking.com</string>
@@ -75,5 +82,6 @@
     <string name="error_region">This is not a map file of this app, or it is from an older version.</string>
     <string name="error_update">This file only updates the places. First add the full map file of the same country.</string>
     <string name="error_storage">Copying failed. Is there enough free space? The phone needs as much again as the file is large.</string>
-    <string name="error_memory">This track is too long for this phone. Please split it into days.</string>
+    <string name="error_memory">This phone has not enough memory for the roads here.</string>
+    <string name="error_look_ahead">Not enough memory for this setting. A smaller one is used.</string>
 </resources>

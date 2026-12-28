@@ -14,7 +14,17 @@ class Track(val name: String?, val points: List<LatLon>) {
         for (i in 1 until points.size) it[i] = it[i - 1] + distanceM(points[i - 1], points[i])
     }
     val lengthM: Double get() = distances.lastOrNull() ?: 0.0
+
+    /** The part that includes both route metres. */
+    fun part(fromM: Double, toM: Double): TrackPart {
+        val first = distances.indexOfLast { it <= fromM }.coerceAtLeast(0)
+        val last = distances.indexOfFirst { it >= toM }.let { if (it < 0) points.lastIndex else it }
+        return if (first == 0 && last == points.lastIndex) TrackPart(this, 0.0) else TrackPart(Track(name, points.subList(first, last + 1)), distances[first])
+    }
 }
+
+/** A part of a track that starts at the route metre [startM]. */
+class TrackPart(val track: Track, val startM: Double)
 
 class GpxException(val reason: Reason, cause: Throwable? = null) : Exception(reason.name, cause) {
     enum class Reason {

@@ -11,7 +11,14 @@ class EdgeRide(val edge: Int, val fromOffsetM: Double, val toOffsetM: Double, va
 /** A part of the track without a matching road. */
 class Gap(val fromM: Double, val toM: Double)
 
-class MatchedRoute(val visits: List<NodeVisit>, val rides: List<EdgeRide>, val gaps: List<Gap>)
+class MatchedRoute(val visits: List<NodeVisit>, val rides: List<EdgeRide>, val gaps: List<Gap>) {
+    /** For a part of a route: route metres from the start of the whole one. */
+    fun shifted(byM: Double) = if (byM == 0.0) this else MatchedRoute(
+        visits.map { NodeVisit(it.node, it.routeM + byM) },
+        rides.map { EdgeRide(it.edge, it.fromOffsetM, it.toOffsetM, it.fromRouteM + byM, it.toRouteM + byM) },
+        gaps.map { Gap(it.fromM + byM, it.toM + byM) },
+    )
+}
 
 /**
  * Finds the roads a track follows (hidden Markov model, Viterbi). A point alone is ambiguous below a bridge or beside a

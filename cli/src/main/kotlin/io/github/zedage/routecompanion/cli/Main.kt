@@ -5,6 +5,7 @@ import io.github.zedage.routecompanion.core.Detour
 import io.github.zedage.routecompanion.core.Gpx
 import io.github.zedage.routecompanion.core.ReachablePlace
 import io.github.zedage.routecompanion.core.RoutePlaces
+import io.github.zedage.routecompanion.core.Section
 import io.github.zedage.routecompanion.core.Track
 import io.github.zedage.routecompanion.core.UpcomingPlace
 import io.github.zedage.routecompanion.core.upcoming
@@ -14,7 +15,7 @@ import kotlin.system.exitProcess
 
 private const val USAGE = """Usage:
   routecompanion build OUT_DIR < region.opl
-  routecompanion list --region DIR[,DIR...] --gpx FILE [--category fuel|food|sleep] [--corridor KM] [--from KM] [--track N] [--csv FILE] [--ways FILE]"""
+  routecompanion list --region DIR[,DIR...] --gpx FILE [--category fuel|food|sleep] [--corridor KM] [--from KM] [--ahead KM] [--track N] [--csv FILE] [--ways FILE]"""
 
 fun main(args: Array<String>) {
     when (args.firstOrNull()) {
@@ -43,13 +44,15 @@ private fun list(options: Map<String, String>) {
     val track = tracks[(options["track"] ?: "1").toInt() - 1]
 
     val started = System.nanoTime()
-    val result = RoutePlaces.compute(regions, track)
+    val ahead = options["ahead"]?.let { it.toDouble() * 1000 } ?: Double.POSITIVE_INFINITY
+    val result = RoutePlaces.compute(regions, track, Section.ahead(track, from * 1000, ahead, corridor * 1000))
     println("Computed in ${(System.nanoTime() - started) / 1_000_000} ms")
+    for (g in result.missing) println("No region from km ${km(g.fromM)} to km ${km(g.toM)}")
     for (g in result.gaps) println("No known road from km ${km(g.fromM)} to km ${km(g.toM)}")
 
     println("\n${category.name} from km ${km(from * 1000)}, corridor $corridor km on the road\n")
     println("%8s %8s %8s %8s  %s".format("route km", "ahead", "detour", "back", "place"))
-    val list = upcoming(result.places, category, from * 1000, corridor * 1000)
+    val list = upcoming(result.places, category, from * 1000, corridor * 1000, ahead)
     options["csv"]?.let { file ->
         File(file).writeText(list.joinToString("\n", "route_m,detour_m,back_m,lat,lon,name\n", "\n") { p ->
             val name = (p.place.name ?: p.place.kind).replace('"', '\'')

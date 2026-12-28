@@ -10,7 +10,11 @@
 - The map fills the screen. The three small symbols show how far it is to the next fuel station, food and place to sleep.
 - Tap a symbol to open its list. Tap it again, or the cross, to see only the map.
 - In the list the big number is the distance on your route until you leave it. Below it: how much further it is on the road.
-- **Detour up to** sets how far you are willing to leave the route, in kilometres on the road.
+- **Detour up to** sets how far you are willing to leave the route, in kilometres on the road: 1, 2, 5, 10 or 20 km.
+  The same setting is under **Menu**, **Longest detour**.
+- The list shows the next 100 km of your route. The app loads the rest while you ride. **Menu**, **Look ahead** changes it to 50 km,
+  200 km or the whole tour. The whole tour takes longer to open and is meant for planning at home.
+- **Measuring the roads** in the list means: not known yet. It does not mean that nothing is there.
 - Tap a place in the list or on the map for details, with opening hours and phone number if they are known.
 - **Route there** in the details draws the way to a place in orange, and the way back dashed. On top you see how far it still is.
   - Once you were there, the way back begins. It leads to a point further on if you miss at most 5 km of your route, otherwise back
@@ -55,5 +59,5 @@ The same calculation, with Docker:
 ./routecompanion.sh list --region data/out/switzerland,data/out/france --gpx ~/tour.gpx --category fuel --corridor 5
 ```
 
-`--from KM` is your position, `--track N` chooses a track, `--csv FILE` writes the list to a file, in metres. `--ways FILE` writes the ways to all listed
+`--from KM` is your position, `--ahead KM` limits how far ahead is searched (otherwise the whole track), `--track N` chooses a track, `--csv FILE` writes the list to a file, in metres. `--ways FILE` writes the ways to all listed
 places and back as GPX.

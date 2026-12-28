@@ -26,3 +26,8 @@
 | 2026-12-27 | A moved map follows again after 20 s of riding without a touch | No tapping with gloves; time standing still is not counted |
 | 2026-12-27 | Way to a place and back as a line, no spoken navigation | Fuel in remote areas needs a detour; the app stays simple |
 | 2026-12-27 | Come back at most 5 km further on | Nobody wants to miss a pass because of a fuel stop |
+| 2026-12-28 | Corridor also in the menu, without 0.5 km | Wish of the operator; easier to find than only in the list |
+| 2026-12-28 | No corridor of 50 km | Too much memory for a phone in dense road networks: 576 to 640 MB for a 207 km tour, measured on a computer |
+| 2026-12-28 | Only the section ahead is calculated, 100 km by default | Opening a long tour took long, and in dense road networks the memory was too small |
+| 2026-12-28 | "Whole tour" stays as a choice | Planning at home, for example where to sleep |
+| 2026-12-28 | `main` only by pull request, merged by the operator | Wish of the operator |

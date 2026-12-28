@@ -34,6 +34,18 @@ One Dijkstra from the whole route instead of one route per place. Limit 20 km.
   service areas are reached over their service roads.
 - The way back is one search on the reversed graph.
 
+## Sections (`Section`)
+
+Only a part of the route is calculated. The list from it is the same as from the whole route, cut off at the look ahead `V`:
+
+- To the front `V * 1.25 + 3 * corridor + 1 km`: an exit further on has a worse rating than any exit shown. The quarter is reserve for
+  riding on.
+- To the back `corridor / 0.9 + 2 km`: so far back can be the exit that shows that a place was passed. With less, passed places
+  come back into the list.
+- "Back" is measured to the section, not to the whole route. On round trips it can be longer than the shortest way, never shorter.
+- `RegionPackage.missing` finds parts of the whole track without a map file from the index of the tiles. It also looks at the tiles
+  around, so up to about 10 km after a border are only noticed when their section is calculated.
+
 ## The way to a place (`Detour`)
 
 - Only on demand, in the roads around the place (detour + 8 km), again from the files: the network of the whole route is not kept.

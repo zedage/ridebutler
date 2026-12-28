@@ -82,7 +82,7 @@ class DetourSearch(private val graph: RoadGraph, private val maxDetourM: Double 
     private fun withoutTurningBack(exits: List<Exit>): List<Exit> = exits.filterIndexed { i, exit ->
         (0 until i).none { j ->
             val further = exit.routeM - exits[j].routeM
-            further > 100 && exit.detourM - exits[j].detourM >= 0.9 * further
+            further > 100 && exit.detourM - exits[j].detourM >= TURNING_BACK * further
         }
     }
 
@@ -136,7 +136,9 @@ class DetourSearch(private val graph: RoadGraph, private val maxDetourM: Double 
     private fun access(index: Int, place: Place): List<Access> =
         graph.access(place.lat, place.lon).map { Access(index, it.edge, it.offsetM, it.distanceM) }
 
-    private companion object {
-        const val PIECE_M = 1000.0
+    companion object {
+        /** From this growth of the detour per metre on the route, an exit is only turning round. */
+        internal const val TURNING_BACK = 0.9
+        private const val PIECE_M = 1000.0
     }
 }

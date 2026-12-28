@@ -23,3 +23,11 @@ tracks and 4 generated tours (motorways, 911 km together), random sample of plac
 Ways to places (`list --ways FILE` writes them as GPX): two generated tours in Austria and Slovakia, 1239 places, corridor 10 km. All
 agree with the list within 100 m, one has no way back. Of 853 ways compared, 15 differ: the largest because OSRM uses a pedestrian
 zone that needs a permit. The others were not all checked by hand.
+
+## Sections against the whole route (2026-12-28)
+
+Two generated tours (Alps 462 km, Rhine 416 km), look ahead 100 km, every 25 km, all corridors and categories: about 328,000 entries. Ten
+differ, all of one place, by about 20 m on the route, because the matching starts at another track point. "Back" was not compared.
+
+Time on a computer with 512 MB of memory and two cores, corridor 20 km: Alps 2.8 s on average (at most 3.6 s), Rhine 4.3 s (at most
+6.8 s). The whole Rhine tour does not fit into 512 MB. Not yet measured on a phone.

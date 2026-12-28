@@ -26,7 +26,6 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import io.github.zedage.routecompanion.core.Category
-import io.github.zedage.routecompanion.core.RoutePlaces
 import io.github.zedage.routecompanion.core.UpcomingPlace
 import io.github.zedage.routecompanion.core.Track
 import java.io.File
@@ -106,7 +105,7 @@ fun RouteMap(model: AppModel, dark: Boolean, zoomer: Zoomer, modifier: Modifier 
         }
     }
     // The view before a place was chosen, to return to it. Null after the map was moved by hand.
-    var shown by remember { mutableStateOf<RoutePlaces?>(null) }
+    var shown by remember { mutableStateOf<Track?>(null) }
     var before by remember { mutableStateOf<CameraPosition?>(null) }
     DisposableEffect(map) {
         val listener = MapLibreMap.OnCameraMoveStartedListener { reason ->
@@ -153,10 +152,11 @@ fun RouteMap(model: AppModel, dark: Boolean, zoomer: Zoomer, modifier: Modifier 
         }
     }
 
-    val route = model.route
+    // The track stays the same one while the places further on are loaded
+    val route = model.route?.track
     LaunchedEffect(style, route) {
         val s = style ?: return@LaunchedEffect
-        val points = route?.track?.points.orEmpty()
+        val points = route?.points.orEmpty()
         s.source(ROUTE).setGeoJson(LineString.fromLngLats(points.map { Point.fromLngLat(it.lon, it.lat) }))
         // Other colours load the style again, the map must stay where it is
         if (points.size >= 2 && shown !== route) {

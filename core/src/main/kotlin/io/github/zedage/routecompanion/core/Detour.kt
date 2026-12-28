@@ -65,10 +65,8 @@ class DetourPlanner(private val graph: RoadGraph) {
 
     /** The junctions of the route between two route metres. */
     private fun visits(track: Track, fromM: Double, toM: Double): List<NodeVisit> {
-        val first = track.distances.indexOfLast { it <= fromM }.coerceAtLeast(0)
-        val last = track.distances.indexOfFirst { it >= toM }.let { if (it < 0) track.points.lastIndex else it }
-        val part = Track(null, track.points.subList(first, last + 1))
-        return MapMatcher(graph).match(part).visits.map { NodeVisit(it.node, it.routeM + track.distances[first]) }
+        val part = track.part(fromM, toM)
+        return MapMatcher(graph).match(part.track).shifted(part.startM).visits
     }
 
     /** Dijkstra from all [starts] to the cheapest of the [ends]. */
