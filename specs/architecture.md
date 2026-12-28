@@ -53,6 +53,10 @@ is kept. The list moves in steps of 100 m.
 distances use only that. `core/Tunnels` reads the tunnels ahead from the map tiles (40 km, again after 20 km), `core/TunnelRide`
 guesses the position, once a second while the app is visible.
 
+**Pin** (`AppModel.pin`): beside "On the route" and "Around me", which stay as they were below it. Measured once with `core/Surroundings`,
+nothing is kept but the result. Changes `list`, never `next`. Removed by its cross, back, the position button, a switch in the list, a way
+to a place, and another route. While riding on, the map follows again but the pin stays.
+
 **Speed** (`AppModel.speedKmh`, `limitKmh`): from positions with a speed, gone after 3 s without one, so also in tunnels. `core/SpeedLimits`
 keeps the roads within 3 km, read again after 2 km. Below 3 m/s the limit stays, because the direction is not known. Red above the
 limit + 2 km/h. Upright with an open panel it moves from the upper right to below the menu.

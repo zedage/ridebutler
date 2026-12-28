@@ -165,7 +165,9 @@ private fun Main(
             }
         }
         val selected = model.selected
-        BackHandler(selected != null || model.listOpen) { if (model.selected != null) model.selected = null else model.listOpen = false }
+        BackHandler(selected != null || model.listOpen || model.pin != null) {
+            if (model.selected != null) model.selected = null else if (model.pin != null) model.removePin() else model.listOpen = false
+        }
         if (wide) {
             Row {
                 map(dark, true, Modifier.weight(1f).fillMaxHeight())
@@ -294,10 +296,11 @@ private fun MapArea(
                 if (model.follow && model.location == null) Banner(stringResource(R.string.no_position))
                 if (model.shown?.isGuessed == true) Banner(stringResource(R.string.tunnel))
                 val isMeasuring = if (model.around) model.location != null && model.nearby == null && model.aroundFailed == null else model.shownM == null
-                if (model.around && model.route != null && model.ride == null) Banner(stringResource(R.string.around_hint))
+                if (model.around && model.route != null && model.ride == null && model.pin == null) Banner(stringResource(R.string.around_hint))
                 if (model.computing || isMeasuring) Banner(stringResource(if (model.isStuck && !model.around) R.string.stuck else R.string.computing))
                 model.importing?.let { Banner(stringResource(R.string.importing, NumberFormat.getPercentInstance().format(it))) }
                 model.ride?.let { DetourBanner(model, it.detour.place) }
+                if (model.pin != null) PinBanner(model)
                 if (!model.around && model.ride == null && model.wasOnRoute && !model.onRoute) Banner(stringResource(R.string.off_route))
                 if (!model.around && model.ride == null && !model.wasOnRoute && gaps > 0) Banner(stringResource(R.string.gaps, distance(gaps)))
             }
@@ -434,6 +437,15 @@ private fun DetourBanner(model: AppModel, place: Place) = Surface(shape = Rounde
     }
 }
 
+/** Says from where the list counts now, and brings it back to the rider. */
+@Composable
+private fun PinBanner(model: AppModel) = Surface(shape = RoundedCornerShape(12.dp), color = PIN_COLOR, contentColor = Color.White, shadowElevation = 4.dp) {
+    Row(Modifier.padding(start = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(stringResource(R.string.pin_hint), Modifier.weight(1f, fill = false).padding(vertical = 8.dp), fontSize = 16.sp, fontWeight = FontWeight.Medium)
+        IconButton(model::removePin, Modifier.size(60.dp)) { Icon(painterResource(R.drawable.ic_close), stringResource(R.string.remove_pin), Modifier.size(30.dp)) }
+    }
+}
+
 /** The speed measured by GPS, and the limit as a small sign if it is known. Only the colour tells that it is too fast. */
 @Composable
 private fun Speed(kmh: Int, limit: Int?, wide: Boolean, modifier: Modifier) {
@@ -521,23 +533,28 @@ private fun PlaceList(model: AppModel, modifier: Modifier) {
         if (model.route != null) {
             SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
                 for ((i, label) in listOf(R.string.on_the_route, R.string.around_me).withIndex()) {
-                    SegmentedButton(model.around == (i == 1), { model.chooseAround(i == 1) }, SegmentedButtonDefaults.itemShape(i, 2), Modifier.height(56.dp)) {
+                    SegmentedButton(model.pin == null && model.around == (i == 1), { model.chooseAround(i == 1) }, SegmentedButtonDefaults.itemShape(i, 2), Modifier.height(56.dp)) {
                         Text(stringResource(label), fontSize = 17.sp, maxLines = 1)
                     }
                 }
             }
         }
-        if (!model.around && !model.wasOnRoute) {
-            Text(
-                stringResource(R.string.from_start), Modifier.padding(horizontal = 16.dp),
-                fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+        val hint = when {
+            model.pin != null -> R.string.from_pin
+            model.around -> R.string.hold_map
+            !model.wasOnRoute -> R.string.from_start
+            else -> null
+        }
+        if (hint != null) {
+            val color = if (model.pin != null) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant
+            Text(stringResource(hint), Modifier.padding(horizontal = 16.dp, vertical = 2.dp), fontSize = if (model.pin != null) 17.sp else 14.sp, color = color)
         }
         val list = model.list
         val shown = model.shownM
         if (list.isEmpty()) {
             // Not known must never look like nothing there
             val text = when {
+                model.pin != null -> pinText(model)
                 model.around -> aroundText(model)
                 shown == null -> stringResource(if (model.isStuck) R.string.stuck else R.string.computing)
                 model.isToTheEnd -> stringResource(R.string.nothing_ahead)
@@ -547,10 +564,10 @@ private fun PlaceList(model: AppModel, modifier: Modifier) {
         } else {
             LazyColumn {
                 items(list) { p ->
-                    PlaceRow(p, model.around) { model.selected = p }
+                    PlaceRow(p, model.around || model.pin != null) { model.selected = p }
                     HorizontalDivider()
                 }
-                if (!model.around && shown != null && !model.isToTheEnd) item {
+                if (!model.around && model.pin == null && shown != null && !model.isToTheEnd) item {
                     Text(
                         stringResource(R.string.shown_within, distance(shown)), Modifier.padding(16.dp),
                         fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -575,6 +592,19 @@ private fun aroundText(model: AppModel): String {
     }
 }
 
+/** Why there are no places around the pin. */
+@Composable
+private fun pinText(model: AppModel): String {
+    val pinned = model.pinned
+    return when {
+        model.pinFailed -> stringResource(R.string.pin_stuck)
+        pinned == null -> stringResource(R.string.pin_measuring)
+        pinned.state == Nearby.State.NO_MAP -> stringResource(R.string.around_no_map)
+        pinned.state == Nearby.State.NO_ROAD -> stringResource(R.string.pin_no_road)
+        else -> stringResource(R.string.pin_nothing, distance(pinned.limitM))
+    }
+}
+
 /** What is known without internet. Photos, ratings and prices only exist in Google Maps, which opens on request. */
 @Composable
 private fun PlaceDetails(model: AppModel, chosen: UpcomingPlace, modifier: Modifier) {
@@ -594,16 +624,17 @@ private fun PlaceDetails(model: AppModel, chosen: UpcomingPlace, modifier: Modif
             place.town?.let { Text(it, fontSize = 17.sp) }
             val isTarget = place == model.target
             // Around the rider an old distance is wrong as soon as it does not count on
-            if (isTarget || !model.around || listed != null) {
+            if (isTarget || !model.around && model.pin == null || listed != null) {
                 Text(distance(if (isTarget) model.detourLeftM else p.aheadM), fontSize = 28.sp, fontWeight = FontWeight.Bold)
             }
             if (!isTarget) {
-                if (model.around) Text(stringResource(R.string.from_here), fontSize = 17.sp, color = MaterialTheme.colorScheme.onSurfaceVariant) else Detour(p)
+                val from = if (model.pin != null) R.string.from_pin else if (model.around) R.string.from_here else null
+                if (from != null) Text(stringResource(from), fontSize = 17.sp, color = MaterialTheme.colorScheme.onSurfaceVariant) else Detour(p)
             }
             val back = p.backM
             if (!isTarget && back != null && back >= 100) Text(stringResource(R.string.back, distance(back)), fontSize = 17.sp)
             place.openingHours?.let { Text(stringResource(R.string.opening_hours, it), fontSize = 17.sp) }
-            if (isTarget || model.around || p.detourM >= 100) {
+            if (isTarget || (if (model.pin != null) model.isInReach(place) else model.around || p.detourM >= 100)) {
                 Button({ model.routeTo(place) }, Modifier.padding(top = 8.dp).fillMaxWidth().height(60.dp), enabled = !model.searching, colors = ButtonDefaults.buttonColors(DETOUR_COLOR, Color.Black)) {
                     Text(stringResource(if (model.searching) R.string.searching else if (isTarget) R.string.route_again else R.string.route_there), fontSize = 18.sp)
                 }
@@ -677,7 +708,7 @@ private fun Corridor(model: AppModel) {
     var open by remember { mutableStateOf(false) }
     Box {
         TextButton({ open = true }, Modifier.height(48.dp)) {
-            Text(stringResource(if (model.around) R.string.up_to else R.string.corridor, distance(model.corridorM.toDouble())) + " ▾", fontSize = 17.sp)
+            Text(stringResource(if (model.around || model.pin != null) R.string.up_to else R.string.corridor, distance(model.corridorM.toDouble())) + " ▾", fontSize = 17.sp)
         }
         DropdownMenu(open, { open = false }) {
             for (m in CORRIDORS_M) {

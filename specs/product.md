@@ -21,6 +21,7 @@ A companion beside a navigation device on motorcycle tours. Android only, handed
 9. "Around me": places around the rider in all directions, sorted by road distance. A switch in the list, and also without a route.
 10. In a tunnel without GPS the arrow goes on at the last speed. Only the arrow, never the distances.
 11. Speed by GPS and the speed limit, small at the edge. Red number if too fast, no sound. An unknown limit is not shown, never guessed.
+12. Pin: holding the map shows the places around that spot. The symbols on the map always count from the rider.
 
 ## Not included
 

@@ -51,6 +51,15 @@ Looking for something to eat right now, wherever you are? Open a list and tap **
 - **Route there** starts where you are. If your route is near, the way back to it is shown too.
 - It also works without a GPX file: tap **Around me** on the first screen.
 
+## Around another place
+
+What is there in the next town, or near the hotel? **Hold** a spot on the map until the pin appears.
+
+- The pin moves to the nearest road. The list shows the places around it, measured on the road **from the pin**, not from you.
+- The three small symbols keep showing the distances from you. Tap them to see another kind of place around the pin.
+- The cross beside "Around the pin" or the **target button** brings you back.
+- **Route there** appears for places that belong to your route or are at most 30 km away from you. For others use **Google Maps**.
+
 ## Rain
 
 Tap the **lock**. Android asks whether to pin the app: tap **Got it**. Now drops cannot do anything.
