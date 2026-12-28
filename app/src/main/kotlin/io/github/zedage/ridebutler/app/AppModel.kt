@@ -4,6 +4,7 @@ import android.app.Application
 import android.content.Context
 import android.location.Location
 import android.net.Uri
+import android.os.SystemClock
 import android.provider.OpenableColumns
 import androidx.annotation.StringRes
 import androidx.compose.runtime.derivedStateOf
@@ -21,6 +22,7 @@ import io.github.zedage.ridebutler.core.DetourRide
 import io.github.zedage.ridebutler.core.Exit
 import io.github.zedage.ridebutler.core.Heading
 import io.github.zedage.ridebutler.core.LatLon
+import io.github.zedage.ridebutler.core.MapTiles
 import io.github.zedage.ridebutler.core.Nearby
 import io.github.zedage.ridebutler.core.Place
 import io.github.zedage.ridebutler.core.distanceM
@@ -29,6 +31,9 @@ import io.github.zedage.ridebutler.core.RouteProgress
 import io.github.zedage.ridebutler.core.Section
 import io.github.zedage.ridebutler.core.Surroundings
 import io.github.zedage.ridebutler.core.Track
+import io.github.zedage.ridebutler.core.Tunnel
+import io.github.zedage.ridebutler.core.TunnelRide
+import io.github.zedage.ridebutler.core.Tunnels
 import io.github.zedage.ridebutler.core.UpcomingPlace
 import io.github.zedage.ridebutler.core.upcoming
 import java.io.File
@@ -36,6 +41,7 @@ import java.io.IOException
 import kotlin.math.abs
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -53,13 +59,22 @@ private const val RETRY_M = 10_000
 /** New distances around the rider after this way. */
 private const val AROUND_STEP_M = 100.0
 
+/** Tunnels are searched so far ahead, and again when less than half of it is left. */
+private const val TUNNELS_M = 40_000.0
+
+/** What the map draws as the own position. [isGuessed] in a tunnel. */
+class Shown(val at: LatLon, val heading: Float?, val isGuessed: Boolean)
+
+/** A GPX file with several tracks, while the rider chooses one. */
+class TrackChoice(val file: File, val name: String?, val tracks: List<Track>)
+
 /** A part of the map: its centre and zoom. */
 class MapSection(val lat: Double, val lon: Double, val zoom: Double)
 
 class AppModel(private val app: Application) : AndroidViewModel(app) {
     private val prefs = app.getSharedPreferences("settings", Context.MODE_PRIVATE)
     private val store = RegionStore(app.filesDir)
-    private val gpxFile = File(app.filesDir, "route.gpx")
+    private val routeStore = RouteStore(app.filesDir)
     private var progress: RouteProgress? = null
     private var work: Job? = null
 
@@ -87,7 +102,13 @@ class AppModel(private val app: Application) : AndroidViewModel(app) {
         private set
     var computing by mutableStateOf(false)
         private set
-    var trackChoice by mutableStateOf<List<Track>?>(null)
+    var trackChoice by mutableStateOf<TrackChoice?>(null)
+        private set
+
+    /** All open GPX files. Everything is measured only for the active one. */
+    var routes by mutableStateOf<List<OpenRoute>>(emptyList())
+        private set
+    var activeRoute by mutableStateOf(prefs.getString("active", null))
         private set
     var route by mutableStateOf<RoutePlaces?>(null)
         private set
@@ -111,6 +132,18 @@ class AppModel(private val app: Application) : AndroidViewModel(app) {
 
     var location by mutableStateOf<Location?>(null)
         private set
+
+    /** Only for drawing: on the line if the rider is on it, and guessed in a tunnel. Null until there is a position. */
+    var shown by mutableStateOf<Shown?>(null)
+        private set
+    private val tunnelRide = TunnelRide()
+
+    /** The tunnels of a track, known up to a route metre. */
+    private class KnownTunnels(val track: Track, val fromM: Double, val toM: Double, val list: List<Tunnel>)
+
+    private var tunnels: KnownTunnels? = null
+    private var digging: Job? = null
+    private var ticking: Job? = null
 
     /** Direction of travel in degrees, null until known. Stays while standing, so that the map does not turn at a red light. */
     var heading by mutableStateOf<Float?>(null)
@@ -196,9 +229,7 @@ class AppModel(private val app: Application) : AndroidViewModel(app) {
     }
 
     init {
-        if (regions.isNotEmpty() && gpxFile.exists()) {
-            launchWork { computeSaved() }
-        }
+        launchWork { computeSaved() }
     }
 
     /** Opens the list of a category, or closes it if it is already open. */
@@ -450,7 +481,8 @@ class AppModel(private val app: Application) : AndroidViewModel(app) {
             importing = null
         }
         forgetAround()
-        if (gpxFile.exists()) computeSaved()
+        tunnels = null
+        computeSaved()
     }
 
     fun deleteRegion(region: Region) = launchWork {
@@ -459,48 +491,116 @@ class AppModel(private val app: Application) : AndroidViewModel(app) {
         // The map still shows the deleted files
         route = null
         forgetAround()
-        if (gpxFile.exists()) computeSaved()
+        tunnels = null
+        computeSaved()
     }
 
-    fun openGpx(uri: Uri) = launchWork {
-        val tracks = withContext(Dispatchers.IO) {
-            val part = File(app.filesDir, "route.part")
-            try {
-                (app.contentResolver.openInputStream(uri) ?: throw IOException()).use { input ->
-                    part.outputStream().use { input.copyTo(it) }
+    /** Adds the file to the open ones and makes it the active one. */
+    fun openGpx(uri: Uri) {
+        viewModelScope.launch {
+            attempt {
+                val part = withContext(Dispatchers.IO) { File.createTempFile("route", ".gpx", app.cacheDir) }
+                var isKept = false
+                try {
+                    val new = withContext(Dispatchers.IO) {
+                        (app.contentResolver.openInputStream(uri) ?: throw IOException()).use { input ->
+                            part.outputStream().use { input.copyTo(it) }
+                        }
+                        TrackChoice(part, name(uri), part.inputStream().use(Gpx::read))
+                    }
+                    isKept = true
+                    trackChoice?.file?.delete()
+                    trackChoice = new
+                    if (new.tracks.size == 1) chooseTrack(0)
+                } finally {
+                    if (!isKept) part.delete()
                 }
-                // Replaces the last route only if the new one can be read
-                part.inputStream().use(Gpx::read).also { part.renameTo(gpxFile) }
-            } finally {
-                part.delete()
             }
         }
-        if (tracks.size == 1) start(tracks, 0) else trackChoice = tracks
     }
 
     fun chooseTrack(index: Int) {
-        val tracks = trackChoice ?: return
+        val choice = trackChoice ?: return
         trackChoice = null
-        launchWork { start(tracks, index) }
+        launchWork(isUrgent = true) {
+            val id = withContext(Dispatchers.IO) { routeStore.add(choice.file, choice.name, index) }
+            readRoutes()
+            start(id)
+        }
     }
 
-    private suspend fun start(tracks: List<Track>, index: Int) {
-        prefs.edit { putInt("track", index) }
+    fun chooseRoute(value: OpenRoute) {
+        if (value.id == activeRoute && value === shownRoute()) {
+            // Nothing to measure again
+            chooseAround(false)
+            return
+        }
+        launchWork(isUrgent = true) { start(value.id) }
+    }
+
+    /** Only the copy inside the app is deleted. */
+    fun closeRoute(value: OpenRoute) = launchWork(isUrgent = true) {
+        withContext(Dispatchers.IO) { routeStore.delete(value) }
+        routes -= value
+        if (value.id != activeRoute) {
+            // Closing may have interrupted the measuring of the active one
+            if (route == null || shownRoute()?.id != activeRoute) computeSaved()
+            return@launchWork
+        }
+        activate(null)
         endDetour()
+        progress = null
+        route = null
         view = null
+        selected = null
+        failedAtM = null
+        positionM = 0.0
+        onRoute = false
+        wasOnRoute = false
+        tunnels = null
+        tunnelRide.reset()
+        draw()
+        if (around) startFollowing() else listOpen = false
+    }
+
+    /** The one on the screen. Not yet the active one while that is being measured. */
+    private fun shownRoute() = route?.let { r -> routes.find { it.track === r.track } }
+
+    private fun activate(id: String?) {
+        activeRoute = id
+        prefs.edit { if (id == null) remove("active") else putString("active", id) }
+    }
+
+    private suspend fun readRoutes() {
+        val known = routes
+        routes = withContext(Dispatchers.IO) { routeStore.load(known) }
+    }
+
+    private suspend fun start(id: String) {
+        val new = routes.find { it.id == id } ?: return
+        // Without a map file for the new one the earlier one stays, if it is still open
+        val old = shownRoute()?.id
+        activate(id)
+        endDetour()
+        listOpen = false
         around = false
         forgetAround()
-        compute(tracks[index])
+        if (!compute(new.track, isNew = true) && old != null) {
+            activate(old)
+            loadAhead()
+        }
     }
 
-    /** The last route again, with the regions there are now. */
+    /** The active route again, with the regions there are now. */
     private suspend fun computeSaved() {
-        val tracks = withContext(Dispatchers.IO) { gpxFile.inputStream().use(Gpx::read) }
-        compute(tracks[prefs.getInt("track", 0).coerceIn(tracks.indices)])
+        withContext(Dispatchers.IO) { routeStore.takeOver(prefs.getInt("track", 0)) }?.let(::activate)
+        readRoutes()
+        routes.find { it.id == activeRoute }?.let { compute(it.track) }
     }
 
-    private suspend fun compute(track: Track) {
-        if (regions.isEmpty()) return
+    /** False if there is no map file for this track. A new one is shown as a whole, otherwise the map stays where it was. */
+    private suspend fun compute(track: Track, isNew: Boolean = false): Boolean {
+        if (regions.isEmpty()) return false
         computing = true
         selected = null
         try {
@@ -511,7 +611,7 @@ class AppModel(private val app: Application) : AndroidViewModel(app) {
             val result = firstSection(track, saved?.let { maxOf(0.0, it - RoutePlaces.MAX_DETOUR_M) } ?: new.positionM)
             if (result.unknownM > track.lengthM * 0.95) {
                 error = R.string.error_no_road
-                return
+                return false
             }
             progress = new
             positionM = 0.0
@@ -519,6 +619,11 @@ class AppModel(private val app: Application) : AndroidViewModel(app) {
             wasOnRoute = false
             follow = locked
             movedByHand = false
+            // Only now: until here the map still moved with the earlier route
+            if (isNew) {
+                view = null
+                saveView()
+            }
             route = result
             ride = null
             isOnWayBack = false
@@ -528,6 +633,7 @@ class AppModel(private val app: Application) : AndroidViewModel(app) {
             computing = false
         }
         loadAhead()
+        return true
     }
 
     /** Looks less far ahead if the memory is too small: a part of the places is better than none. */
@@ -594,13 +700,82 @@ class AppModel(private val app: Application) : AndroidViewModel(app) {
         }
     }
 
+    /** GPS is on only while the app is visible. Time without it says nothing about tunnels. */
+    fun setVisible(value: Boolean) {
+        ticking?.cancel()
+        tunnelRide.reset()
+        if (value) ticking = viewModelScope.launch {
+            while (true) {
+                delay(1000)
+                drawGuess()
+            }
+        }
+    }
+
+    /** The line the rider is on, the detour first. */
+    private fun line(): RouteProgress? = ride?.line ?: progress?.takeIf { it.onRoute }
+
+    private fun tunnelsOf(track: Track) = tunnels?.takeIf { it.track === track }?.list.orEmpty()
+
+    /** Moves the own position on the map. Nothing else may use it: distances count only from measured positions. */
+    private fun draw() {
+        val here = location ?: return
+        val at = LatLon(here.latitude, here.longitude)
+        shown = Shown(line()?.onLine(at, bearing(here)) ?: at, heading, false)
+    }
+
+    /** Without GPS in a tunnel. Otherwise the arrow stays where it is. */
+    private fun drawGuess() {
+        val on = line() ?: return
+        val m = tunnelRide.guess(on.track, tunnelsOf(on.track), SystemClock.elapsedRealtime()) ?: return
+        val at = on.track.at(m)
+        if (shown?.isGuessed != true || shown?.at != at) shown = Shown(at, on.track.direction(m).toFloat(), true)
+    }
+
+    /** Looks for the tunnels ahead in the map files, beside everything else. */
+    private fun findTunnels() {
+        val on = line() ?: return
+        val end = minOf(on.track.lengthM, on.positionM + TUNNELS_M / 2)
+        if (digging?.isActive == true || tunnels?.let { it.track === on.track && it.fromM <= on.positionM && it.toM >= end } == true) return
+        // Some metres back: the position can jump, or be in a tunnel already
+        val fromM = maxOf(0.0, on.positionM - 2_000)
+        val toM = minOf(on.track.lengthM, on.positionM + TUNNELS_M)
+        val maps = regions
+        digging = viewModelScope.launch {
+            val list = withContext(Dispatchers.Default) {
+                try {
+                    MapTiles(maps.map { it.map }).use { Tunnels(it::tile).along(on.track, fromM, toM) }
+                } catch (_: IOException) {
+                    emptyList() // Without them the arrow waits, as without a map
+                }
+            }
+            if (regions == maps) tunnels = KnownTunnels(on.track, fromM, toM, list)
+        }
+    }
+
+    private fun bearing(of: Location) = if (of.hasBearing() && of.hasSpeed() && of.speed > 3) of.bearing.toDouble() else null
+
     fun locate(new: Location) {
+        val on = line()
+        val timeMs = new.elapsedRealtimeNanos / 1_000_000
+        if (on != null && tunnelRide.isTooVague(on.track, tunnelsOf(on.track), new.accuracy.toDouble(), timeMs)) {
+            drawGuess()
+            return
+        }
+        measure(new)
+        val now = line()
+        if (now == null) tunnelRide.reset() else tunnelRide.measured(now.track, now.positionM, if (new.hasSpeed()) new.speed.toDouble() else null, timeMs)
+        findTunnels()
+        draw()
+    }
+
+    private fun measure(new: Location) {
         turn(new)
         followAgain(new)
         location = new
         lookAround()
         val p = progress
-        val bearing = if (new.hasBearing() && new.hasSpeed() && new.speed > 3) new.bearing.toDouble() else null
+        val bearing = bearing(new)
         if (p == null) {
             ride?.let {
                 it.update(LatLon(new.latitude, new.longitude), new.elapsedRealtimeNanos / 1_000_000, bearing, 0.0, false)
@@ -636,33 +811,47 @@ class AppModel(private val app: Application) : AndroidViewModel(app) {
         heading = direction.degrees?.toFloat()
     }
 
+    private fun name(uri: Uri): String? = app.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
+        ?.use { if (it.moveToFirst() && !it.isNull(0)) it.getString(0) else null }?.replace(Regex("\\.gpx$", RegexOption.IGNORE_CASE), "")?.ifBlank { null }
+
     private fun size(uri: Uri): Long = app.contentResolver.query(uri, arrayOf(OpenableColumns.SIZE), null, null, null)
         ?.use { if (it.moveToFirst() && !it.isNull(0)) it.getLong(0) else -1 } ?: -1
 
-    /** One job at a time. Turns failures into a message. */
-    private fun launchWork(block: suspend () -> Unit) {
-        if (work?.isActive == true) return
-        error = null
+    /**
+     * One job at a time. While one runs, others are ignored, but not an [isUrgent] one: opening a file must never do nothing. It
+     * stops the measuring of the earlier route and waits for everything else, such as copying a map.
+     */
+    private fun launchWork(isUrgent: Boolean = false, block: suspend () -> Unit) {
+        val old = work?.takeIf { it.isActive }
+        if (old != null && !isUrgent) return
+        if (computing || searching) old?.cancel()
         work = viewModelScope.launch {
-            try {
-                block()
-            } catch (e: GpxException) {
-                error = when (e.reason) {
-                    GpxException.Reason.UNREADABLE -> R.string.error_gpx
-                    GpxException.Reason.EMPTY -> R.string.error_gpx_empty
-                    GpxException.Reason.ROUTE_WITHOUT_SHAPE -> R.string.error_gpx_shape
-                }
-            } catch (_: NotTheSameRegionException) {
-                error = R.string.error_update
-            } catch (_: NotARegionException) {
-                error = R.string.error_region
-            } catch (_: IOException) {
-                error = R.string.error_storage
-            } catch (_: SecurityException) {
-                error = R.string.error_storage
-            } catch (_: OutOfMemoryError) {
-                error = R.string.error_memory
+            old?.join()
+            attempt(block)
+        }
+    }
+
+    /** Turns failures into a message. */
+    private suspend fun attempt(block: suspend () -> Unit) {
+        error = null
+        try {
+            block()
+        } catch (e: GpxException) {
+            error = when (e.reason) {
+                GpxException.Reason.UNREADABLE -> R.string.error_gpx
+                GpxException.Reason.EMPTY -> R.string.error_gpx_empty
+                GpxException.Reason.ROUTE_WITHOUT_SHAPE -> R.string.error_gpx_shape
             }
+        } catch (_: NotTheSameRegionException) {
+            error = R.string.error_update
+        } catch (_: NotARegionException) {
+            error = R.string.error_region
+        } catch (_: IOException) {
+            error = R.string.error_storage
+        } catch (_: SecurityException) {
+            error = R.string.error_storage
+        } catch (_: OutOfMemoryError) {
+            error = R.string.error_memory
         }
     }
 }

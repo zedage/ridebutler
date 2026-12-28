@@ -13,6 +13,12 @@
   landscape. Not yet automated, and not yet tested on a real phone.
 - A bug starts with a failing test on an invented network. Real tracks are only for local comparison.
 
+## Tunnels on real map data (2026-12-28)
+
+Generated ways on the Swiss map: Gotthard 16,900 m (in reality 16.9 km), Gubrist 3,360 m, eight on the Axenstrasse, and Flims. In the
+emulator with positions 5 m beside the line: GPS lost before the 1.6 km tunnel on the Axenstrasse, arrow at the end of it, distances
+unchanged, then GPS again. Not yet tested in a real tunnel.
+
 ## Comparison with OSRM (2026-12-27)
 
 OSRM 6.0.0 ran locally with the car profile and `weight_name = 'distance'`, on the same day of map data (Switzerland). 25 real

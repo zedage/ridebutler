@@ -1,8 +1,5 @@
 package io.github.zedage.ridebutler.core
 
-import kotlin.math.PI
-import kotlin.math.atan2
-import kotlin.math.cos
 import kotlin.math.max
 
 /** Direction of travel for turning the map, also at walking pace. Stays while standing, so that the map does not turn at a red light. */
@@ -23,7 +20,7 @@ class Heading {
             // Without a usable bearing: the way since the last point, long enough not to be only noise
             val enough = if (speedMs != null && speedMs > 0.7) 10.0 else 30.0
             if (distanceM(last, at) <= max(enough, 2 * accuracyM)) return
-            degrees = (atan2((at.lon - last.lon) * cos(at.lat * PI / 180), at.lat - last.lat) * 180 / PI + 360) % 360
+            degrees = bearing(last, at)
         }
         from = at
     }

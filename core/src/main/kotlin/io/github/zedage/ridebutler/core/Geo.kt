@@ -2,6 +2,7 @@ package io.github.zedage.ridebutler.core
 
 import kotlin.math.PI
 import kotlin.math.asin
+import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.hypot
 import kotlin.math.min
@@ -24,6 +25,12 @@ fun distanceM(lat1: Double, lon1: Double, lat2: Double, lon2: Double): Double {
 }
 
 fun distanceM(a: LatLon, b: LatLon) = distanceM(a.lat, a.lon, b.lat, b.lon)
+
+/** Direction from [a] to [b] in degrees, 0 is north and 90 is east. */
+fun bearing(a: LatLon, b: LatLon) = (atan2((b.lon - a.lon) * cos(a.lat * PI / 180), b.lat - a.lat) * 180 / PI + 360) % 360
+
+/** Angle between two lines in degrees, 0 to 90. It does not matter which way they are ridden. */
+fun lineAngle(a: Double, b: Double) = (a - b).mod(180.0).let { min(it, 180 - it) }
 
 /** Nearest point on a polyline: air distance to it and its position measured along the line. */
 class Projection(val distanceM: Double, val offsetM: Double)

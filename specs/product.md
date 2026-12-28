@@ -9,7 +9,7 @@ A companion beside a navigation device on motorcycle tours. Android only, handed
 
 ## Beta
 
-1. Open a GPX file, choose a track, show it on an offline map.
+1. Open GPX files, choose a track, show them on an offline map. Exactly one is active, the others are only lines.
 2. List "Up next" for one category (fuel, food, sleep): distance on the route, detour on the road.
 3. Corridor 1 / 2 / 5 / 10 / 20 km: longest one-way detour **on the road**. In the list and in the menu.
    Look ahead 50 / **100** / 200 km or the whole tour: how far on the route the list goes.
@@ -19,6 +19,7 @@ A companion beside a navigation device on motorcycle tours. Android only, handed
 7. Links from a place to Google Maps, Booking.com (places to sleep) and the phone.
 8. Way to a place and back to the route as a line, with the distance left. No instructions.
 9. "Around me": places around the rider in all directions, sorted by road distance. A switch in the list, and also without a route.
+10. In a tunnel without GPS the arrow goes on at the last speed. Only the arrow, never the distances.
 
 ## Not included
 

@@ -177,8 +177,11 @@ class DetourRide(val detour: Detour, visited: Boolean = false, routeM: Double = 
     private val there = RouteProgress(detour.there)
     private val back = detour.back?.let(::RouteProgress)
 
+    /** Position on the way there or back, null while the rider is on neither. */
+    val line: RouteProgress? get() = (if (visited) back else there)?.takeIf { it.onRoute }
+
     /** The rider is on the way there or back. */
-    val isOnWay get() = if (visited) back?.onRoute == true else there.onRoute
+    val isOnWay get() = line != null
 
     /** [routeM] and [onRoute] are the position on the route itself. */
     fun update(at: LatLon, timeMs: Long, bearing: Double?, routeM: Double, onRoute: Boolean) {

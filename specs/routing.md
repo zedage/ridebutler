@@ -63,7 +63,23 @@ Only a part of the route is calculated. The list from it is the same as from the
   150 m after that point on the route, however the rider got there.
 - Checked against OSRM (see [testing.md](testing.md)): 838 of 853 ways within 10 % or 300 m.
 
+## The drawn position
+
+The arrow is not always where GPS says. This changes no distance.
+
+- **On the line**: up to 25 m beside the route or the way of a detour, and at most 60 degrees across, the arrow is on the line. Riders keep to one
+  side of the road, and GPS is not exact. Further away, or after a wrong turn, it shows the measured position.
+- **Tunnels** (`Tunnels`): `roads.bin` does not know them, but the map tiles do (layer `roads`, `is_tunnel`, zoom 14). A point of the line
+  is in a tunnel if one for cars is within 30 m and 30 degrees, and no open road in this direction is nearer. Tunnels less than
+  150 m apart are one, because GPS needs some seconds.
+- **In a tunnel** (`TunnelRide`): 2.5 s without GPS, and a tunnel at the last position or at most 50 m and 3 s ahead. Then on along the
+  line with the mean of the last five speeds, at most to the end of the tunnel. A measured position always wins at once. Positions
+  with an error above 50 m do not count until 30 s after the expected end. After a stop nothing is guessed.
+- The distances keep the last measured position: in a traffic jam a guess would make the way to the fuel station too short.
+
 ## Known limits
+
+- GPS can be missing elsewhere, such as in galleries or gorges: the arrow stops there. Without a line it also stops in tunnels.
 
 - Turn restrictions are ignored: about 2 % of the detours are too short, mostly by less than 1 km in towns.
 - Ferries, car trains, seasonal closures and conditional access are ignored.
