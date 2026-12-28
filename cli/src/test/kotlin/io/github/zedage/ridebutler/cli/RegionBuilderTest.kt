@@ -33,6 +33,21 @@ class RegionBuilderTest {
     }
 
     @Test
+    fun `speed limits`() {
+        fun limit(vararg tags: Pair<String, String>) = Osm.speedLimit(mapOf(*tags)).let { it.forward to it.backward }
+        assertEquals(80 to 80, limit("maxspeed" to "80"))
+        assertEquals(60 to 80, limit("maxspeed" to "80", "maxspeed:forward" to "60"))
+        assertEquals(70 to 70, limit("maxspeed" to "100", "maxspeed:motorcycle" to "70"))
+        assertEquals(listOf(80, 50, 120, 30, 30), listOf("CH:rural", "FR:urban", "CH:motorway", "CH:zone30", "DE:zone:30").map { limit("maxspeed" to it).first })
+        for (unclear in listOf("signals", "none", "walk", "50;80", "FR:rural", "DE:motorway", "XX:urban", "500", "")) assertEquals(0 to 0, limit("maxspeed" to unclear), unclear)
+        assertEquals(0 to 0, limit("maxspeed" to "120", "maxspeed:variable" to "peak_traffic"))
+        assertEquals(0 to 0, limit())
+        val b = RegionBuilder()
+        b.add("w1 Thighway=primary,maxspeed=60 Nn1x8y47,n2x8.01y47")
+        assertEquals(60, b.edges().single().limit.forward)
+    }
+
+    @Test
     fun `places a motorcycle can use`() {
         assertEquals(listOf(Category.FUEL), categories("amenity" to "fuel"))
         assertEquals(listOf(Category.FUEL), categories("amenity" to "fuel", "fuel:lpg" to "yes", "fuel:octane_95" to "yes"))

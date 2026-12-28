@@ -32,6 +32,9 @@
 - The **target button** (circle with a cross) brings you back to your position at once. Without GPS it waits for it.
 - **3D** tilts the map and turns it so that your direction is always on top, also on foot after some metres. Tap it again for the flat map with north on top.
 - **+** and **-** change the zoom, or use two fingers. The app remembers it for 3D and flat, also after a restart.
+- At the edge you see your **speed** from GPS, and the **speed limit** as a small sign. The number turns red if you are more than 2 km/h
+  too fast. No sign means: not known. This is common on small roads. Road works, changing signs and limits for certain hours are
+  not known to the app. The sign at the road always counts.
 - In a **tunnel** without GPS the arrow goes on at your last speed and waits at the end for GPS. The distances do not count on
   meanwhile, because nobody knows whether you are in a traffic jam. This works on your route and on the way to a place.
 - On the route the arrow is drawn on the line, even if you ride some metres beside it. After a wrong turn it leaves the line.

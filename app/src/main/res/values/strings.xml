@@ -30,6 +30,9 @@
     <!-- 1: number, already formatted for the language -->
     <string name="kilometres">%1$s km</string>
     <string name="metres">%1$s m</string>
+    <string name="kmh">km/h</string>
+    <!-- 1: number in km/h, read aloud -->
+    <string name="speed_limit">Speed limit %1$d</string>
     <!-- 1: distance -->
     <string name="detour">+ %1$s detour</string>
     <string name="on_the_way">On the way</string>
@@ -95,7 +98,7 @@
     <string name="error_no_road">No map file for this track. Add the countries under Map files.</string>
     <string name="error_no_way">No way found to this place.</string>
     <string name="error_region">This is not a map file of this app, or it is from an older version.</string>
-    <string name="error_update">This file only updates the places. First add the full map file of the same country.</string>
+    <string name="error_update">This file only adds to a map. First add the full map file of the same country.</string>
     <string name="error_storage">Copying failed. Is there enough free space? The phone needs as much again as the file is large.</string>
     <string name="error_memory">This phone has not enough memory for the roads here.</string>
     <string name="error_look_ahead">Not enough memory for this setting. A smaller one is used.</string>

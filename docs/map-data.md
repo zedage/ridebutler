@@ -11,6 +11,7 @@ data/map.sh switzerland     # map picture, and everything packed into one file
 - The file for the phone is `data/out/switzerland.zip`.
 - Large countries need a lot of memory. The limit is 32 GB, change it with `BUILD_MEMORY=24g data/build.sh france`.
 - `data/out/switzerland-places.zip` has only the places. Phones that have the map need only this one.
+- `data/out/switzerland-speeds.zip` has only the speed limits, for phones with a map from before version 0.10.
 
 ## Another region
 

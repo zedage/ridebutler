@@ -1,6 +1,7 @@
 package io.github.zedage.ridebutler.cli
 
 import io.github.zedage.ridebutler.core.Category
+import io.github.zedage.ridebutler.core.Limit
 import io.github.zedage.ridebutler.core.RoadEdge
 
 /** Rules that turn OpenStreetMap tags into roads and places. Described in specs/data-package.md. */
@@ -37,6 +38,33 @@ object Osm {
         }
         val motorway = highway == "motorway" || highway == "motorway_link"
         return directions or if (motorway) RoadEdge.NO_ACCESS else 0
+    }
+
+    /** Speed limits by the kind of road, where the tag names only that. Not for France: 80 or 90 outside of towns, by department. */
+    private val RURAL = mapOf("CH" to 80, "LI" to 80, "AT" to 100, "DE" to 100, "IT" to 90, "CZ" to 90, "SK" to 90)
+    private val MOTORWAY = mapOf("CH" to 120, "AT" to 130, "FR" to 130, "IT" to 130, "CZ" to 130, "SK" to 130)
+    private val URBAN = RURAL.keys + "FR"
+
+    /** The limits in km/h. Unknown if the signs change, such as over motorways: a wrong limit is worse than none. */
+    fun speedLimit(tags: Map<String, String>): Limit {
+        if ((tags["maxspeed:variable"] ?: "no") != "no") return Limit.UNKNOWN
+        fun limit(direction: String) = listOf("maxspeed:motorcycle:$direction", "maxspeed:motorcycle", "maxspeed:$direction", "maxspeed")
+            .firstNotNullOfOrNull { tags[it] }?.let(::kmh) ?: 0
+        return Limit(limit("forward"), limit("backward"))
+    }
+
+    /** 0 if it is no clear number, such as "signals", "none" or "50;80". */
+    private fun kmh(value: String): Int {
+        value.toIntOrNull()?.let { return if (it in 5..140) it else 0 }
+        val country = value.substringBefore(':').uppercase()
+        val kind = value.substringAfter(':', "")
+        return when {
+            country !in URBAN -> 0
+            kind == "urban" -> 50
+            kind == "rural" -> RURAL[country] ?: 0
+            kind == "motorway" -> MOTORWAY[country] ?: 0
+            else -> Regex("(zone:?)?([2-6]0)").matchEntire(kind)?.groupValues?.get(2)?.toInt() ?: 0
+        }
     }
 
     /** True if a barrier on a node stops a motorcycle. An untagged gate counts as open. */
