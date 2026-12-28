@@ -21,16 +21,22 @@ import kotlin.math.floor
 object RegionPackage {
     const val ROADS = "roads.bin"
     const val PLACES = "places.tsv"
+
+    /** Optional: older regions do not have it. */
+    const val SPEEDS = "speeds.bin"
     private const val MAGIC = 0x52435244 // RCRD
     private const val VERSION = 2
+    private const val SPEEDS_MAGIC = 0x52435350 // RCSP
+    private const val SPEEDS_VERSION = 1
     private const val TILES_PER_DEGREE = 10
     private const val COLUMNS = 360 * TILES_PER_DEGREE
 
     private fun index(degrees: Double, base: Int) = floor((degrees + base) * TILES_PER_DEGREE).toInt()
 
+    private fun tiles(edges: List<RoadEdge>) = edges.groupBy { index(it.lats[0] / E7, 90) * COLUMNS + index(it.lons[0] / E7, 180) }.toSortedMap()
+
     fun writeRoads(file: File, edges: List<RoadEdge>) {
-        val tiles = edges.groupBy { index(it.lats[0] / E7, 90) * COLUMNS + index(it.lons[0] / E7, 180) }.toSortedMap()
-        val bodies = tiles.mapValues { (_, list) ->
+        val bodies = tiles(edges).mapValues { (_, list) ->
             val bytes = ByteArrayOutputStream()
             DeflaterOutputStream(bytes).use { out ->
                 out.varint(list.size)
@@ -53,9 +59,37 @@ object RegionPackage {
             }
             bytes.toByteArray()
         }
+        writeTiles(file, MAGIC, VERSION, bodies)
+    }
+
+    /**
+     * The speed limits of the same roads. A road is found again by its two junctions, so the file fits to roads of another day too.
+     * If two roads connect the same junctions, both must have the same limits.
+     */
+    fun writeSpeeds(file: File, edges: List<RoadEdge>) {
+        val bodies = tiles(edges).mapValues { (_, list) ->
+            val known = list.groupBy { it.from to it.to }.values.mapNotNull { same -> same[0].takeIf { e -> e.limit != Limit.UNKNOWN && same.all { it.limit == e.limit } } }
+            val bytes = ByteArrayOutputStream()
+            DeflaterOutputStream(bytes).use { out ->
+                out.varint(known.size)
+                var from = 0L
+                for (e in known.sortedBy { it.from }) {
+                    out.varlong(zigzag(e.from - from))
+                    out.varlong(zigzag(e.to - e.from))
+                    from = e.from
+                    out.varint(e.limit.forward)
+                    out.varint(e.limit.backward)
+                }
+            }
+            bytes.toByteArray()
+        }
+        writeTiles(file, SPEEDS_MAGIC, SPEEDS_VERSION, bodies)
+    }
+
+    private fun writeTiles(file: File, magic: Int, version: Int, bodies: Map<Int, ByteArray>) {
         DataOutputStream(BufferedOutputStream(file.outputStream())).use { out ->
-            out.writeInt(MAGIC)
-            out.writeInt(VERSION)
+            out.writeInt(magic)
+            out.writeInt(version)
             out.writeInt(bodies.size)
             var offset = 12L + bodies.size * 16L
             for ((key, body) in bodies) {
@@ -78,17 +112,66 @@ object RegionPackage {
         for (file in files) RandomAccessFile(file, "r").use { f ->
             for (t in readIndex(f)) {
                 if (t.key !in wanted) continue
-                val body = ByteArray(t.size)
-                f.seek(t.offset)
-                f.readFully(body)
                 val edges = ArrayList<RoadEdge>()
-                readTile(InflaterInputStream(ByteArrayInputStream(body)).buffered(), edges)
+                readTile(body(f, t), edges)
                 val known = tiles.putIfAbsent(t.key, edges) ?: continue
                 val seen = known.mapTo(HashSet(), ::Piece)
                 edges.filterTo(known) { Piece(it) !in seen }
             }
         }
         return RoadGraph(tiles.values.flatten())
+    }
+
+    private fun body(f: RandomAccessFile, t: Tile): InputStream {
+        val body = ByteArray(t.size)
+        f.seek(t.offset)
+        f.readFully(body)
+        return InflaterInputStream(ByteArrayInputStream(body)).buffered()
+    }
+
+    /**
+     * All roads with a point within [radiusM] of a position, with their speed limits. Reads one tile after the other and keeps
+     * only what is near: this runs beside a large road network. [regions] are folders.
+     */
+    fun readLimits(regions: List<File>, at: LatLon, radiusM: Double): List<RoadEdge> {
+        val y = index(at.lat, 90)
+        val x = index(at.lon, 180)
+        val wanted = (-1..1).flatMapTo(HashSet()) { j -> (-1..1).map { i -> (y + j) * COLUMNS + x + i } }
+        val dLat = (radiusM / METERS_PER_DEGREE * E7).toInt()
+        val dLon = (dLat / cos(at.lat * PI / 180)).toInt()
+        val lat = (at.lat * E7).toInt()
+        val lon = (at.lon * E7).toInt()
+        val result = LinkedHashMap<Piece, RoadEdge>()
+        for (region in regions) {
+            val limits = HashMap<Pair<Long, Long>, Limit>()
+            val speeds = File(region, SPEEDS)
+            if (speeds.isFile) RandomAccessFile(speeds, "r").use { f ->
+                for (t in readIndex(f, SPEEDS_MAGIC, SPEEDS_VERSION)) if (t.key in wanted) readSpeeds(body(f, t), limits)
+            }
+            RandomAccessFile(File(region, ROADS), "r").use { f ->
+                for (t in readIndex(f)) {
+                    if (t.key !in wanted) continue
+                    val edges = ArrayList<RoadEdge>()
+                    readTile(body(f, t), edges)
+                    for (e in edges) {
+                        if (e.lats.min() > lat + dLat || e.lats.max() < lat - dLat || e.lons.min() > lon + dLon || e.lons.max() < lon - dLon) continue
+                        val limit = limits[e.from to e.to]
+                        // At a border the neighbour may know the limit
+                        if (limit != null || Piece(e) !in result) result[Piece(e)] = RoadEdge(e.from, e.to, e.flags, e.lats, e.lons, limit ?: Limit.UNKNOWN)
+                    }
+                }
+            }
+        }
+        return result.values.toList()
+    }
+
+    private fun readSpeeds(input: InputStream, limits: MutableMap<Pair<Long, Long>, Limit>) {
+        var from = 0L
+        repeat(input.varint()) {
+            from += unzigzag(input.varlong())
+            val to = from + unzigzag(input.varlong())
+            limits[from to to] = Limit(input.varint(), input.varint())
+        }
     }
 
     /**
@@ -119,8 +202,8 @@ object RegionPackage {
         constructor(e: RoadEdge) : this(e.from, e.to, e.lats.contentHashCode(), e.lons.contentHashCode())
     }
 
-    private fun readIndex(f: RandomAccessFile): List<Tile> {
-        if (f.readInt() != MAGIC || f.readInt() != VERSION) throw IOException("Not a road file of version $VERSION")
+    private fun readIndex(f: RandomAccessFile, magic: Int = MAGIC, version: Int = VERSION): List<Tile> {
+        if (f.readInt() != magic || f.readInt() != version) throw IOException("Not a file of version $version")
         val header = ByteArray(f.readInt() * 16)
         f.readFully(header)
         val index = DataInputStream(ByteArrayInputStream(header))

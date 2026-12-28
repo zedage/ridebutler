@@ -10,8 +10,8 @@ android {
         applicationId = "io.github.zedage.ridebutler"
         minSdk = 29
         targetSdk = 37
-        versionCode = 13
-        versionName = "0.9.0"
+        versionCode = 14
+        versionName = "0.10.0"
         // Phones, and the emulator for tests
         ndk { abiFilters += listOf("arm64-v8a", "x86_64") }
     }

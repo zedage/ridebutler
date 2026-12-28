@@ -12,6 +12,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.layout.Spacer
@@ -33,11 +34,14 @@ import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -165,18 +169,30 @@ private fun Main(
         if (wide) {
             Row {
                 map(dark, true, Modifier.weight(1f).fillMaxHeight())
-                val side = Modifier.width(380.dp).fillMaxHeight().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Vertical + WindowInsetsSides.End))
+                val side = Modifier.width(380.dp).fillMaxHeight().edges(WindowInsetsSides.Vertical + WindowInsetsSides.End)
                 if (selected != null) PlaceDetails(model, selected, side) else if (model.listOpen) PlaceList(model, side)
             }
         } else {
             val half = this.maxHeight / 2
             Column {
                 map(dark, false, Modifier.weight(1f).fillMaxWidth())
-                val below = Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom))
+                val below = Modifier.fillMaxWidth().edges(WindowInsetsSides.Bottom)
                 if (selected != null) PlaceDetails(model, selected, Modifier.heightIn(max = half).then(below))
                 else if (model.listOpen) PlaceList(model, Modifier.height(half).then(below))
             }
         }
+    }
+}
+
+/** Like windowInsetsPadding, which keeps the edges of the other direction when the phone is turned. */
+@Composable
+private fun Modifier.edges(sides: WindowInsetsSides): Modifier {
+    val insets = WindowInsets.safeDrawing.only(sides)
+    val direction = LocalLayoutDirection.current
+    return with(LocalDensity.current) {
+        absolutePadding(
+            insets.getLeft(this, direction).toDp(), insets.getTop(this).toDp(), insets.getRight(this, direction).toDp(), insets.getBottom(this).toDp(),
+        )
     }
 }
 
@@ -203,7 +219,7 @@ private fun MapArea(
         var sides = WindowInsetsSides.Top + WindowInsetsSides.Start
         if (!panel || wide) sides += WindowInsetsSides.Bottom
         if (!panel || !wide) sides += WindowInsetsSides.End
-        Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(sides)).padding(12.dp)) {
+        Box(Modifier.fillMaxSize().edges(sides).padding(12.dp)) {
             if (!model.locked) {
                 Box {
                     RoundButton(R.drawable.ic_menu, R.string.menu) { menu = true }
@@ -265,6 +281,13 @@ private fun MapArea(
                     Attribution()
                 }
             }
+            // Upright with an open panel the buttons need all of the right side
+            val speedAt = when {
+                wide -> Modifier.align(Alignment.TopEnd).padding(end = 84.dp) // beside the categories
+                panel -> Modifier.align(Alignment.TopStart).padding(top = 72.dp)
+                else -> Modifier.align(Alignment.TopEnd)
+            }
+            model.speedKmh?.let { Speed(it, model.limitKmh, wide, speedAt) }
             val gaps = model.route?.unknownM ?: 0.0
             Column(Modifier.align(Alignment.TopCenter).padding(horizontal = 64.dp), Arrangement.spacedBy(6.dp), Alignment.CenterHorizontally) {
                 if (model.locked) Banner(stringResource(R.string.locked))
@@ -410,6 +433,37 @@ private fun DetourBanner(model: AppModel, place: Place) = Surface(shape = Rounde
         }
     }
 }
+
+/** The speed measured by GPS, and the limit as a small sign if it is known. Only the colour tells that it is too fast. */
+@Composable
+private fun Speed(kmh: Int, limit: Int?, wide: Boolean, modifier: Modifier) {
+    val colors = MaterialTheme.colorScheme
+    val isTooFast = limit != null && kmh > limit + SPEED_TOLERANCE_KMH
+    val sign = @Composable {
+        if (limit != null) {
+            val description = stringResource(R.string.speed_limit, limit)
+            Box(
+                Modifier.size(40.dp).background(Color.White, CircleShape).border(5.dp, Color(0xFFC62828), CircleShape).clearAndSetSemantics { contentDescription = description },
+                Alignment.Center,
+            ) { Text(number(limit), fontSize = if (limit < 100) 17.sp else 14.sp, fontWeight = FontWeight.Bold, color = Color.Black, maxLines = 1) }
+        }
+    }
+    val speed = @Composable {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(number(kmh), fontSize = 24.sp, lineHeight = 26.sp, fontWeight = FontWeight.Bold, color = if (isTooFast) colors.error else colors.onSurface, maxLines = 1)
+            Text(stringResource(R.string.kmh), fontSize = 12.sp, lineHeight = 14.sp, color = colors.onSurfaceVariant, maxLines = 1)
+        }
+    }
+    Surface(modifier, RoundedCornerShape(14.dp), colors.surface.copy(alpha = 0.85f), colors.onSurface) {
+        if (wide) Row(Modifier.padding(horizontal = 10.dp, vertical = 4.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) { speed(); sign() }
+        else Column(Modifier.width(60.dp).padding(vertical = 6.dp), Arrangement.spacedBy(6.dp), Alignment.CenterHorizontally) { sign(); speed() }
+    }
+}
+
+private fun number(value: Int) = NumberFormat.getIntegerInstance().format(value)
+
+/** GPS is not that exact, and the colour must not flicker at the limit. */
+private const val SPEED_TOLERANCE_KMH = 2
 
 /** 60 dp: can be hit with gloves. */
 @Composable

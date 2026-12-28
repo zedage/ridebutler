@@ -29,6 +29,7 @@ import io.github.zedage.ridebutler.core.distanceM
 import io.github.zedage.ridebutler.core.RoutePlaces
 import io.github.zedage.ridebutler.core.RouteProgress
 import io.github.zedage.ridebutler.core.Section
+import io.github.zedage.ridebutler.core.SpeedLimits
 import io.github.zedage.ridebutler.core.Surroundings
 import io.github.zedage.ridebutler.core.Track
 import io.github.zedage.ridebutler.core.Tunnel
@@ -61,6 +62,13 @@ private const val AROUND_STEP_M = 100.0
 
 /** Tunnels are searched so far ahead, and again when less than half of it is left. */
 private const val TUNNELS_M = 40_000.0
+
+/** An older speed is not shown any more, such as in a tunnel. */
+private const val SPEED_VALID_MS = 3_000L
+
+/** Slower than this GPS does not know the direction, or reports noise while standing. */
+private const val STANDING_MS = 1.0
+private const val SLOW_MS = 3.0
 
 /** What the map draws as the own position. [isGuessed] in a tunnel. */
 class Shown(val at: LatLon, val heading: Float?, val isGuessed: Boolean)
@@ -137,6 +145,16 @@ class AppModel(private val app: Application) : AndroidViewModel(app) {
     var shown by mutableStateOf<Shown?>(null)
         private set
     private val tunnelRide = TunnelRide()
+
+    /** Measured by GPS, in km/h. Null while it is not known. */
+    var speedKmh by mutableStateOf<Int?>(null)
+        private set
+
+    /** The speed limit here, null if it is not known. */
+    var limitKmh by mutableStateOf<Int?>(null)
+        private set
+    private var limits: Pair<List<Region>, SpeedLimits>? = null
+    private var readingLimits: Job? = null
 
     /** The tunnels of a track, known up to a route metre. */
     private class KnownTunnels(val track: Track, val fromM: Double, val toM: Double, val list: List<Tunnel>)
@@ -708,7 +726,48 @@ class AppModel(private val app: Application) : AndroidViewModel(app) {
             while (true) {
                 delay(1000)
                 drawGuess()
+                val age = SystemClock.elapsedRealtime() - (location?.elapsedRealtimeNanos ?: 0) / 1_000_000
+                if (age > SPEED_VALID_MS) {
+                    speedKmh = null
+                    limitKmh = null
+                }
             }
+        }
+    }
+
+    private fun showSpeed(new: Location) {
+        if (!new.hasSpeed()) {
+            speedKmh = null
+            limitKmh = null
+            return
+        }
+        speedKmh = if (new.speed < STANDING_MS) 0 else Math.round(new.speed * 3.6f)
+        val at = LatLon(new.latitude, new.longitude)
+        val known = limits?.takeIf { it.first === regions }?.second
+        // While standing the limit stays: the direction is not known
+        if (new.speed >= SLOW_MS || known == null) {
+            limitKmh = if (known != null && new.hasBearing() && new.accuracy <= 30) known.at(at, new.bearing.toDouble(), limitKmh) else null
+        }
+        if (known?.covers(at) != true) readLimits(at)
+    }
+
+    /** Only the roads near the rider, beside everything else. */
+    private fun readLimits(at: LatLon) {
+        val maps = regions
+        if (readingLimits?.isActive == true || maps.none { File(it.dir, Region.SPEEDS).isFile }) return
+        readingLimits = viewModelScope.launch {
+            val new = withContext(Dispatchers.Default) {
+                // Without them nothing is shown, and the next try is some kilometres further on
+                val none = SpeedLimits(emptyList(), at)
+                try {
+                    SpeedLimits.load(maps.map { it.dir }, at)
+                } catch (_: IOException) {
+                    none
+                } catch (_: OutOfMemoryError) {
+                    none
+                }
+            }
+            if (regions === maps) limits = maps to new
         }
     }
 
@@ -763,6 +822,7 @@ class AppModel(private val app: Application) : AndroidViewModel(app) {
             return
         }
         measure(new)
+        showSpeed(new)
         val now = line()
         if (now == null) tunnelRide.reset() else tunnelRide.measured(now.track, now.positionM, if (new.hasSpeed()) new.speed.toDouble() else null, timeMs)
         findTunnels()

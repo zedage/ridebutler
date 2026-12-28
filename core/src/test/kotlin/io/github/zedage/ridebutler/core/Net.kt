@@ -12,14 +12,14 @@ class Net {
     fun node(name: String, x: Number, y: Number) = apply { nodes[name] = x.toDouble() to y.toDouble() }
 
     /** A road through the named nodes. */
-    fun road(vararg names: String, oneway: Boolean = false, motorway: Boolean = false) = apply {
+    fun road(vararg names: String, oneway: Boolean = false, motorway: Boolean = false, limit: Limit = Limit.UNKNOWN) = apply {
         val flags = RoadEdge.FORWARD or (if (oneway) 0 else RoadEdge.BACKWARD) or (if (motorway) RoadEdge.NO_ACCESS else 0)
         for ((a, b) in names.toList().zipWithNext()) {
             val points = listOf(at(a), at(b))
             edges.add(
                 RoadEdge(
                     nodes.keys.indexOf(a).toLong(), nodes.keys.indexOf(b).toLong(), flags,
-                    IntArray(2) { Math.round(points[it].lat * E7).toInt() }, IntArray(2) { Math.round(points[it].lon * E7).toInt() },
+                    IntArray(2) { Math.round(points[it].lat * E7).toInt() }, IntArray(2) { Math.round(points[it].lon * E7).toInt() }, limit,
                 ),
             )
         }

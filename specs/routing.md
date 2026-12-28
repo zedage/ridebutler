@@ -77,6 +77,14 @@ The arrow is not always where GPS says. This changes no distance.
   with an error above 50 m do not count until 30 s after the expected end. After a stop nothing is guessed.
 - The distances keep the last measured position: in a traffic jam a guess would make the way to the fuel station too short.
 
+## The speed limit (`SpeedLimits`)
+
+- Compared are all roads within 25 m and 35 degrees that may be ridden in this direction, also those without a known limit. Otherwise a road
+  would get the limit of the one beside it.
+- The nearest road counts. Others at most 6 m further are equally near: if their limits differ, the shown one stays if it is one of them,
+  otherwise none is shown.
+- Not known is never replaced by a guess from the kind of road.
+
 ## Known limits
 
 - GPS can be missing elsewhere, such as in galleries or gorges: the arrow stops there. Without a line it also stops in tunnels.

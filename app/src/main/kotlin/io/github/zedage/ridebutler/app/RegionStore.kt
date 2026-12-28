@@ -18,6 +18,9 @@ class Region(val dir: File, val id: String, val name: String, val date: String) 
         const val INFO = "region.properties"
         val FILES = setOf(MAP, INFO, RegionPackage.ROADS, RegionPackage.PLACES)
 
+        /** Also in new files, but regions of earlier versions do not have it. */
+        const val SPEEDS = RegionPackage.SPEEDS
+
         /** Null if this is not a region this version can read. */
         fun read(dir: File): Region? {
             val file = File(dir, INFO)
@@ -66,7 +69,7 @@ class RegionStore(private val filesDir: File) {
                     // Only known names: a path in the file cannot write anywhere else. The map comes in pieces.
                     val isMap = entry.name == "${Region.MAP}.%02d".format(java.util.Locale.ROOT, mapParts)
                     // A map in one piece is from an older version: stop now and not after copying all of it
-                    if (isMap) mapParts++ else if (entry.name !in Region.FILES - Region.MAP) throw NotARegionException()
+                    if (isMap) mapParts++ else if (entry.name !in Region.FILES - Region.MAP + Region.SPEEDS) throw NotARegionException()
                     FileOutputStream(File(part, if (isMap) Region.MAP else entry.name), isMap).use { out ->
                         while (true) {
                             val n = zip.read(buffer)
@@ -85,7 +88,12 @@ class RegionStore(private val filesDir: File) {
                     val target = old?.dir ?: throw NotTheSameRegionException()
                     for (name in listOf(RegionPackage.PLACES, Region.INFO)) move(File(part, name), File(target, name))
                 }
-                Region.FILES -> {
+                SPEEDS -> {
+                    // The date stays the one of the map and the roads
+                    val target = old?.dir ?: throw NotTheSameRegionException()
+                    move(File(part, Region.SPEEDS), File(target, Region.SPEEDS))
+                }
+                Region.FILES, Region.FILES + Region.SPEEDS -> {
                     dir.mkdirs()
                     // A new folder every time: MapLibre remembers what it read from a path
                     move(part, File(dir, "${region.id}.${System.currentTimeMillis()}"))
@@ -105,5 +113,8 @@ class RegionStore(private val filesDir: File) {
     private companion object {
         /** A small file with only the places, for a region that is already here. */
         val UPDATE = setOf(Region.INFO, RegionPackage.PLACES)
+
+        /** A small file with the speed limits, for a region that is already here. */
+        val SPEEDS = setOf(Region.INFO, Region.SPEEDS)
     }
 }

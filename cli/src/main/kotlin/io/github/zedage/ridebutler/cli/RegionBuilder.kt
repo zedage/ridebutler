@@ -1,6 +1,7 @@
 package io.github.zedage.ridebutler.cli
 
 import io.github.zedage.ridebutler.core.E7
+import io.github.zedage.ridebutler.core.Limit
 import io.github.zedage.ridebutler.core.Place
 import io.github.zedage.ridebutler.core.RegionPackage
 import io.github.zedage.ridebutler.core.RoadEdge
@@ -10,7 +11,7 @@ import java.io.File
 
 /** Builds the road network and the places of a region from OPL lines (nodes, then ways, then relations). */
 class RegionBuilder {
-    private class Way(val id: Long, val nodes: OplNodes, val flags: Int)
+    private class Way(val id: Long, val nodes: OplNodes, val flags: Int, val limit: Limit)
 
     private val ways = ArrayList<Way>()
     private val blocked = HashSet<Long>()
@@ -33,7 +34,7 @@ class RegionBuilder {
                 val nodes = o.nodes ?: return
                 if (nodes.ids.isEmpty()) return
                 val flags = Osm.roadFlags(o.tags)
-                if (flags != 0 && nodes.ids.size >= 2) ways.add(Way(o.id, nodes, flags))
+                if (flags != 0 && nodes.ids.size >= 2) ways.add(Way(o.id, nodes, flags, Osm.speedLimit(o.tags)))
                 if (o.tags["highway"] == null) {
                     val lat = (nodes.lats.min() / E7 + nodes.lats.max() / E7) / 2
                     val lon = (nodes.lons.min() / E7 + nodes.lons.max() / E7) / 2
@@ -61,6 +62,7 @@ class RegionBuilder {
         dir.mkdirs()
         val edges = removeIslands(edges())
         RegionPackage.writeRoads(File(dir, RegionPackage.ROADS), edges)
+        RegionPackage.writeSpeeds(File(dir, RegionPackage.SPEEDS), edges)
         val unique = uniquePlaces().map { if (it.town != null) it else it.copy(town = towns.nearest(it.lat, it.lon)) }
         RegionPackage.writePlaces(File(dir, RegionPackage.PLACES), unique)
         println("${edges.size} road pieces, ${unique.groupingBy { it.category }.eachCount()}")
@@ -95,7 +97,7 @@ class RegionBuilder {
                 val id = nodes.ids[i]
                 if (i < nodes.ids.size - 1 && id !in blocked && !isShared(id)) continue
                 val to = number(w, i, false)
-                result.add(RoadEdge(from, to, w.flags, nodes.lats.copyOfRange(start, i + 1), nodes.lons.copyOfRange(start, i + 1)))
+                result.add(RoadEdge(from, to, w.flags, nodes.lats.copyOfRange(start, i + 1), nodes.lons.copyOfRange(start, i + 1), w.limit))
                 start = i
                 from = number(w, i, true)
             }

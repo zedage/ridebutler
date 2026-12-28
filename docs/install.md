@@ -4,7 +4,7 @@ You need the app and one map file for each country you ride through:
 
 | File | What it is |
 |---|---|
-| `ridebutler-0.9.0.apk` | the app |
+| `ridebutler-0.10.0.apk` | the app |
 | `switzerland.zip`, `france.zip`, ... | map, roads and places of a country |
 
 The Swiss file also covers at least 25 km around Switzerland.
@@ -28,6 +28,8 @@ While copying, the phone needs the space twice. With little space, copy one coun
 - **From 0.3 or older:** the old map file does not work any more. Add the new one.
 - **A country:** add the new file, it replaces the old one.
 - **Places only:** a file such as `switzerland-places.zip` is small. Add it like a map file. The map stays.
+- **Speed limits:** maps from before version 0.10 do not have them. Add the small file, such as `switzerland-speeds.zip`, like a map
+  file. The map stays.
 
 ## From routecompanion to RideButler
 

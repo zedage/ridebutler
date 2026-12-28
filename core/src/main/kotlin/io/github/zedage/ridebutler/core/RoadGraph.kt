@@ -4,8 +4,15 @@ import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.floor
 
+/** Speed limits in km/h in both directions of a road, 0 if not known. */
+data class Limit(val forward: Int, val backward: Int) {
+    companion object {
+        val UNKNOWN = Limit(0, 0)
+    }
+}
+
 /** One piece of road between two junctions. The shape includes both ends. Junctions have the same number in all regions. */
-class RoadEdge(val from: Long, val to: Long, val flags: Int, val lats: IntArray, val lons: IntArray) {
+class RoadEdge(val from: Long, val to: Long, val flags: Int, val lats: IntArray, val lons: IntArray, val limit: Limit = Limit.UNKNOWN) {
     companion object {
         /** May be ridden from [from] to [to]. */
         const val FORWARD = 1

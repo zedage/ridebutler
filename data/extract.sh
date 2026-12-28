@@ -14,10 +14,13 @@ cd "$work"
 one() {
   file=${1//\//_}
   raw="$sources/$file.osm.pbf"
-  # -z: download only if the server has a newer file
-  curl -sSfL --retry 3 -R -z "$raw" -o "$raw.new" "https://download.geofabrik.de/europe/$1-latest.osm.pbf"
-  if [ -s "$raw.new" ]; then mv "$raw.new" "$raw"; else rm -f "$raw.new"; fi
-  [ -s "$sources/$file.poly" ] || curl -sSfL --retry 3 -o "$sources/$file.poly" "https://download.geofabrik.de/europe/$1.poly"
+  # OFFLINE=1: the sources of the last run, so that the result fits to an earlier build
+  if [ -z "${OFFLINE:-}" ]; then
+    # -z: download only if the server has a newer file
+    curl -sSfL --retry 3 -R -z "$raw" -o "$raw.new" "https://download.geofabrik.de/europe/$1-latest.osm.pbf"
+    if [ -s "$raw.new" ]; then mv "$raw.new" "$raw"; else rm -f "$raw.new"; fi
+    [ -s "$sources/$file.poly" ] || curl -sSfL --retry 3 -o "$sources/$file.poly" "https://download.geofabrik.de/europe/$1.poly"
+  fi
   if [ ! -s "$file.small.pbf" ] || [ "$raw" -nt "$file.small.pbf" ]; then
     from=$raw
     if [ -n "$BBOX" ]; then

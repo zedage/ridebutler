@@ -12,11 +12,11 @@ import io.github.zedage.ridebutler.core.Category
 // Strong contrast: read in the sun, through a visor
 private val light = lightColorScheme(
     primary = Color(0xFF0B4F6C), onPrimary = Color.White, primaryContainer = Color(0xFFCDE7F5), onPrimaryContainer = Color(0xFF001E2C),
-    background = Color.White, onBackground = Color.Black, surface = Color.White, onSurface = Color.Black, surfaceVariant = Color(0xFFE3E9EC), onSurfaceVariant = Color(0xFF333B40),
+    background = Color.White, onBackground = Color.Black, surface = Color.White, onSurface = Color.Black, surfaceVariant = Color(0xFFE3E9EC), onSurfaceVariant = Color(0xFF333B40), error = Color(0xFFC62828),
 )
 private val dark = darkColorScheme(
     primary = Color(0xFF8CCFF0), onPrimary = Color(0xFF00344A), primaryContainer = Color(0xFF0B4F6C), onPrimaryContainer = Color(0xFFCDE7F5),
-    background = Color.Black, onBackground = Color.White, surface = Color(0xFF101416), onSurface = Color.White, surfaceVariant = Color(0xFF2A3236), onSurfaceVariant = Color(0xFFCDD5DA),
+    background = Color.Black, onBackground = Color.White, surface = Color(0xFF101416), onSurface = Color.White, surfaceVariant = Color(0xFF2A3236), onSurfaceVariant = Color(0xFFCDD5DA), error = Color(0xFFFF8A80),
 )
 
 /** Colours of the app and the map. Light first: the dark map is hard to read in the sun. */

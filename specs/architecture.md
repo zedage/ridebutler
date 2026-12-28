@@ -53,6 +53,10 @@ is kept. The list moves in steps of 100 m.
 distances use only that. `core/Tunnels` reads the tunnels ahead from the map tiles (40 km, again after 20 km), `core/TunnelRide`
 guesses the position, once a second while the app is visible.
 
+**Speed** (`AppModel.speedKmh`, `limitKmh`): from positions with a speed, gone after 3 s without one, so also in tunnels. `core/SpeedLimits`
+keeps the roads within 3 km, read again after 2 km. Below 3 m/s the limit stays, because the direction is not known. Red above the
+limit + 2 km/h. Upright with an open panel it moves from the upper right to below the menu.
+
 **Follow** (`AppModel.follow`): starts when a route sees the position on it for the first time, and with the rain lock. Ends when the map
 is moved by hand, and starts again after 20 s in motion without a touch (`followAgain`), or with the target button, which also
 works before the first position. A chosen place pauses it until the place is closed.

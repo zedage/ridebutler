@@ -37,3 +37,6 @@
 | 2026-12-28 | In a tunnel only the arrow goes on, not the distances | A traffic jam would make them too short, and riders plan their fuel with them |
 | 2026-12-28 | Tunnels from the map tiles, not from `roads.bin` | Nobody has to copy the map files again |
 | 2026-12-28 | Several GPX files, all visible, one active | One file per day is usual; distances over several files would be hard to understand |
+| 2026-12-28 | Unknown speed limits are not shown | A guess such as 80 would be dangerously wrong in towns |
+| 2026-12-28 | Speed limits as a small file of their own | Nobody has to copy the large maps again |
+| 2026-12-28 | Too fast: only a red number | Wish of the operator: discreet, no sound |
