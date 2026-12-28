@@ -46,10 +46,17 @@ Only a part of the route is calculated. The list from it is the same as from the
 - `RegionPackage.missing` finds parts of the whole track without a map file from the index of the tiles. It also looks at the tiles
   around, so up to about 10 km after a border are only noticed when their section is calculated.
 
+## Around the rider (`Surroundings`)
+
+- One Dijkstra from the nearest road within 200 m of the rider (`RoadGraph.start`, the same as for the drawn way), up to the corridor.
+- Distance: on the road, plus the air distance from the road to the place. Turning round at the start is allowed, one-way streets count.
+- No map file and no road near are states of their own (`Nearby.State`), never an empty list.
+
 ## The way to a place (`Detour`)
 
 - Only on demand, in the roads around the place (detour + 8 km), again from the files: the network of the whole route is not kept.
 - There: from the exit with the rating of the list, or from the rider if beside the route or past the exit (at most 30 km away).
+- Around the rider it always starts at the rider. Without a route, or far from it, there is no way back.
 - Back: Dijkstra to all junctions of the route up to 5 km after the exit (`MAX_MISSED_M`). Cheapest `way - 0.9 * missed route`,
   so leaving out some of the route must save more than a little.
 - `DetourRide`: arrived within 40 m of the place or 30 m of the end of the road. Then back, until the end of the way back or

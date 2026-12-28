@@ -31,3 +31,5 @@
 | 2026-12-28 | Only the section ahead is calculated, 100 km by default | Opening a long tour took long, and in dense road networks the memory was too small |
 | 2026-12-28 | "Whole tour" stays as a choice | Planning at home, for example where to sleep |
 | 2026-12-28 | `main` only by pull request, merged by the operator | Wish of the operator |
+| 2026-12-28 | "Around me" as a switch in the list, also without a route | Something to eat right now, anywhere; nothing changes by itself while riding |
+| 2026-12-28 | Google Maps with name and town, and "Exact spot" as a pin | The name alone found too many. Streets are missing in OpenStreetMap for 30 to 90 % of the places |

@@ -42,6 +42,7 @@
     <string name="stuck">Not enough memory for the roads from here on. Places are not shown. Choose less under Menu, Look ahead.</string>
     <string name="opening_hours">Open: %1$s</string>
     <string name="google_maps" translatable="false">Google Maps</string>
+    <string name="exact_spot">Exact spot</string>
     <string name="booking" translatable="false">Booking.com</string>
     <string name="needs_internet">For photos, ratings and prices. Needs internet.</string>
     <string name="call">Call</string>
@@ -50,6 +51,17 @@
     <string name="off_route">Beside the route. Distances count from where you left it.</string>
     <string name="from_start">Distances count from the start.</string>
     <string name="gaps">For %1$s of this track no road is known. Nothing is shown from there.</string>
+
+    <string name="on_the_route">On the route</string>
+    <string name="around_me">Around me</string>
+    <string name="around_hint">Around you in all directions, not only ahead.</string>
+    <string name="from_here">On the road from here</string>
+    <!-- 1: distance -->
+    <string name="up_to">Up to %1$s</string>
+    <string name="around_nothing">Nothing within %1$s on the road from here.</string>
+    <string name="around_no_map">No map file for this place. Add the country under Map files.</string>
+    <string name="around_no_road">No known road near you, so nothing can be measured.</string>
+    <string name="around_stuck">Not enough memory for the roads around you. Choose a shorter distance above.</string>
 
     <string name="route_there">Route there</string>
     <string name="route_again">New route from here</string>

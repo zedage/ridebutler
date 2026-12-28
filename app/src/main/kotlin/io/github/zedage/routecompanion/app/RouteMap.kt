@@ -133,7 +133,7 @@ fun RouteMap(model: AppModel, dark: Boolean, zoomer: Zoomer, modifier: Modifier 
         // Every zoom that the app did not make itself is the choice of the rider
         val idle = MapLibreMap.OnCameraIdleListener {
             val at = map?.cameraPosition ?: return@OnCameraIdleListener
-            if (model.selected != null || shown == null) {
+            if (model.selected != null || shown == null && (model.route != null || model.location == null)) {
                 zoomer.last = at.zoom
                 return@OnCameraIdleListener
             }
