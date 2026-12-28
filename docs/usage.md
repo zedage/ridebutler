@@ -3,7 +3,7 @@
 ## Before the tour
 
 1. Save your tour as a GPX **track** on the phone. A route with only a few waypoints does not say which roads you take.
-2. Open routecompanion, tap **Open GPX file** and choose it. With several tracks you choose the day.
+2. Open RideButler, tap **Open GPX file** and choose it. With several tracks you choose the day.
 
 ## On the road
 
@@ -67,7 +67,7 @@ The map is light, because that is easier to read in the sun. For the night choos
 The same calculation, with Docker:
 
 ```bash
-./routecompanion.sh list --region data/out/switzerland,data/out/france --gpx ~/tour.gpx --category fuel --corridor 5
+./ridebutler.sh list --region data/out/switzerland,data/out/france --gpx ~/tour.gpx --category fuel --corridor 5
 ```
 
 `--from KM` is your position, `--ahead KM` limits how far ahead is searched (otherwise the whole track), `--track N` chooses a track, `--csv FILE` writes the list to a file, in metres. `--ways FILE` writes the ways to all listed

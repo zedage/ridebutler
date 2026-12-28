@@ -4,14 +4,14 @@ plugins {
 }
 
 android {
-    namespace = "io.github.zedage.routecompanion.app"
+    namespace = "io.github.zedage.ridebutler.app"
     compileSdk { version = release(37) { minorApiLevel = 2 } }
     defaultConfig {
-        applicationId = "io.github.zedage.routecompanion"
+        applicationId = "io.github.zedage.ridebutler"
         minSdk = 29
         targetSdk = 37
-        versionCode = 11
-        versionName = "0.7.1"
+        versionCode = 12
+        versionName = "0.8.0"
         // Phones, and the emulator for tests
         ndk { abiFilters += listOf("arm64-v8a", "x86_64") }
     }

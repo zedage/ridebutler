@@ -1,8 +1,13 @@
-# routecompanion
+# RideButler
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/logo-dark.svg">
+  <img src="docs/images/logo-light.svg" alt="RideButler" width="420">
+</picture>
 
 **How far is the next fuel station on our route, and how long is the detour?**
 
-An Android app for long motorcycle tours. Your navigation device shows the way. routecompanion shows the big picture of
+An Android app for long motorcycle tours. Your navigation device shows the way. RideButler shows the big picture of
 your GPX route on an offline map, with fuel stations, food and places to sleep:
 
 > Fuel station X · 34 km on route · + 2.8 km detour

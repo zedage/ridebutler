@@ -11,4 +11,4 @@ dependencies {
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 }
 tasks.test { useJUnitPlatform() }
-application { mainClass = "io.github.zedage.routecompanion.cli.MainKt"; applicationName = "routecompanion" }
+application { mainClass = "io.github.zedage.ridebutler.cli.MainKt"; applicationName = "ridebutler" }
