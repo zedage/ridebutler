@@ -35,9 +35,13 @@ class ReachablePlace(val place: Place, val exits: List<Exit>, val backM: Double?
 /** An entry of the list "Up next". */
 class UpcomingPlace(val place: Place, val aheadM: Double, val detourM: Double, val backM: Double?)
 
-fun upcoming(places: List<ReachablePlace>, category: Category, positionM: Double, corridorM: Double): List<UpcomingPlace> =
+/** The places whose best exit is at most [aheadM] ahead. */
+fun upcoming(
+    places: List<ReachablePlace>, category: Category, positionM: Double, corridorM: Double, aheadM: Double = Double.POSITIVE_INFINITY,
+): List<UpcomingPlace> =
     places.filter { it.place.category == category }
         .mapNotNull { p -> p.nextExit(positionM, corridorM)?.let { UpcomingPlace(p.place, it.routeM - positionM, it.detourM, p.backM) } }
+        .filter { it.aheadM <= aheadM }
         .sortedWith(compareBy({ it.aheadM }, { it.detourM }))
 
 private const val SAME_PLACE_M = 60.0

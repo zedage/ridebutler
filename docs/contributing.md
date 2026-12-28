@@ -11,5 +11,6 @@ scripts/release.sh                    # signed app, creates a key outside of the
 ```
 
 - Everything in this repository is in English. The app can get more languages: [specs/i18n.md](../specs/i18n.md).
+- Work on a branch and open a pull request. Nobody pushes to `main`, only the owner merges.
 - Never commit GPX files, keys or map data. Tests use invented roads only.
 - How the calculation works: [specs/routing.md](../specs/routing.md).

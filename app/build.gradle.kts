@@ -10,8 +10,8 @@ android {
         applicationId = "io.github.zedage.routecompanion"
         minSdk = 29
         targetSdk = 37
-        versionCode = 8
-        versionName = "0.5.1"
+        versionCode = 9
+        versionName = "0.6.0"
         // Phones, and the emulator for tests
         ndk { abiFilters += listOf("arm64-v8a", "x86_64") }
     }

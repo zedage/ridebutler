@@ -15,13 +15,19 @@
     GPX -> Track -> RegionPackage.readRoads (tiles around the track) -> MapMatcher -> DetourSearch -> ReachablePlace
                                                                                     position + corridor -> upcoming()
 
-The calculation runs once per track with the largest corridor. Position, corridor and category only filter the result.
+The calculation runs for a `Section` of the track, always with the largest corridor. Position, corridor and category only filter the
+result. All route metres count from the start of the track.
 
 `core` has no dependencies. Large structures are flat arrays, because the graph has to fit into the memory of a phone.
 
 ## App
 
 - `AppModel`: all state. One job at a time (import, open, compute); failures become a text for people.
+- **Look ahead** (`AppModel.loadAhead`): when the section gets too short for position, corridor and look ahead, the next one is loaded in
+  a job of its own, so that buttons still work. Only `route` changes: camera, list, details and detour stay. A `Mutex` allows one road
+  network at a time. Too little memory: a new setting is taken back, opening a tour tries the next smaller look ahead, and while
+  riding the known places stay (next try after 10 km).
+- `RoutePlaces.reachM` is how far the list is complete. Null means unknown and is shown as "measuring", never as "nothing ahead".
 - `RegionStore`: imports each zip into its own folder in `files/regions`, known file names only, replaces the same region when complete.
   A new folder name each time, because MapLibre caches by path.
 - `MapSource`: all regions on the phone as one map source. An OkHttp interceptor answers the tile requests of MapLibre from the files (`MapTiles` in `core`), the first region with the tile wins. One source per region drew shared tiles up to seven times.

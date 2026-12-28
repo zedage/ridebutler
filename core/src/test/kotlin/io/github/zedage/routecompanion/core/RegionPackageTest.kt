@@ -33,8 +33,18 @@ class RegionPackageTest {
             val graph = RegionPackage.readRoads(listOf(west, east), track, 5_000.0)
             assertEquals(3 to 4, graph.edgeCount to graph.nodeCount)
             assertEquals(emptyList(), MapMatcher(graph).match(track).gaps)
-            assertEquals(true to false, RegionPackage.covers(east, track) to RegionPackage.covers(east, net.track("far", "farther")))
+            assertEquals(emptyList(), RegionPackage.missing(listOf(west, east), track))
         }
+    }
+
+    @Test
+    fun `missing country far ahead is known from the start`() = withFile { file ->
+        val long = Net().node("a", 0, 0).node("b", 50_000, 0).node("c", 200_000, 0).road("a", "b", "c")
+        RegionPackage.writeRoads(file, long.edges().take(1))
+        // Only the tile at the start has a road here, a real region has roads everywhere
+        val gap = RegionPackage.missing(listOf(file), long.track("a", "b", "c")).single()
+        assertEquals(true, gap.fromM < 30_000)
+        assertEquals(200_000.0, gap.toM, 100.0)
     }
 
     @Test

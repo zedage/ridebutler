@@ -169,6 +169,8 @@ private fun MapArea(
 ) {
     val zoomer = remember { Zoomer(model) }
     var menu by remember { mutableStateOf(false) }
+    var corridor by remember { mutableStateOf(false) }
+    var ahead by remember { mutableStateOf(false) }
     var colors by remember { mutableStateOf(false) }
     var maps by remember { mutableStateOf(false) }
     var about by remember { mutableStateOf(false) }
@@ -186,6 +188,8 @@ private fun MapArea(
                     DropdownMenu(menu, { menu = false }) {
                         MenuItem(R.string.open_gpx) { menu = false; openGpx() }
                         MenuItem(R.string.maps) { menu = false; maps = true }
+                        MenuItem(R.string.longest_detour) { menu = false; corridor = true }
+                        MenuItem(R.string.look_ahead) { menu = false; ahead = true }
                         MenuItem(R.string.colors) { menu = false; colors = true }
                         MenuItem(R.string.about) { menu = false; about = true }
                     }
@@ -231,11 +235,11 @@ private fun MapArea(
                     Attribution()
                 }
             }
-            val gaps = model.route?.gaps.orEmpty().sumOf { it.toM - it.fromM }
+            val gaps = model.route?.unknownM ?: 0.0
             Column(Modifier.align(Alignment.TopCenter).padding(horizontal = 64.dp), Arrangement.spacedBy(6.dp), Alignment.CenterHorizontally) {
                 if (model.locked) Banner(stringResource(R.string.locked))
                 if (model.follow && model.location == null) Banner(stringResource(R.string.no_position))
-                if (model.computing) Banner(stringResource(R.string.computing))
+                if (model.computing || model.shownM == null) Banner(stringResource(if (model.isStuck) R.string.stuck else R.string.computing))
                 model.importing?.let { Banner(stringResource(R.string.importing, NumberFormat.getPercentInstance().format(it))) }
                 model.ride?.let { DetourBanner(model, it.detour.place) }
                 if (model.ride == null && model.wasOnRoute && !model.onRoute) Banner(stringResource(R.string.off_route))
@@ -243,25 +247,15 @@ private fun MapArea(
             }
         }
     }
+    if (corridor) {
+        ChoiceDialog(R.string.longest_detour, CORRIDORS_M, model.corridorM, { distance(it.toDouble()) }, model::chooseCorridor) { corridor = false }
+    }
+    if (ahead) {
+        val label = @Composable { m: Int -> if (m == WHOLE_TOUR) stringResource(R.string.whole_tour) else distance(m.toDouble()) }
+        ChoiceDialog(R.string.look_ahead, LOOK_AHEADS_M, model.lookAheadM, label, model::chooseLookAhead) { ahead = false }
+    }
     if (colors) {
-        AlertDialog(
-            onDismissRequest = { colors = false },
-            confirmButton = { TextButton({ colors = false }) { Text(stringResource(R.string.close)) } },
-            title = { Text(stringResource(R.string.colors)) },
-            text = {
-                Column {
-                    for (mode in ColorMode.entries) {
-                        Row(
-                            Modifier.fillMaxWidth().height(60.dp).selectable(mode == model.colorMode, role = Role.RadioButton) { model.chooseColors(mode) },
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            RadioButton(mode == model.colorMode, onClick = null)
-                            Text(stringResource(mode.label), Modifier.padding(start = 16.dp), fontSize = 20.sp)
-                        }
-                    }
-                }
-            },
-        )
+        ChoiceDialog(R.string.colors, ColorMode.entries, model.colorMode, { stringResource(it.label) }, model::chooseColors) { colors = false }
     }
     if (maps) MapFiles(model, { maps = false }) { maps = false; openRegion() }
     if (about) {
@@ -275,6 +269,28 @@ private fun MapArea(
         )
     }
 }
+
+/** One of several values, applied at once. */
+@Composable
+private fun <T> ChoiceDialog(title: Int, values: List<T>, chosen: T, label: @Composable (T) -> String, onChoose: (T) -> Unit, onClose: () -> Unit) =
+    AlertDialog(
+        onDismissRequest = onClose,
+        confirmButton = { TextButton(onClose) { Text(stringResource(R.string.close)) } },
+        title = { Text(stringResource(title)) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                for (value in values) {
+                    Row(
+                        Modifier.fillMaxWidth().height(60.dp).selectable(value == chosen, role = Role.RadioButton) { onChoose(value) },
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        RadioButton(value == chosen, onClick = null)
+                        Text(label(value), Modifier.padding(start = 16.dp), fontSize = 20.sp)
+                    }
+                }
+            }
+        },
+    )
 
 /** The countries on this phone. */
 @Composable
@@ -393,13 +409,26 @@ private fun PlaceList(model: AppModel, modifier: Modifier) {
             )
         }
         val list = model.list
+        val shown = model.shownM
         if (list.isEmpty()) {
-            Text(stringResource(R.string.nothing_ahead), Modifier.padding(24.dp), fontSize = 20.sp)
+            // Not known must never look like nothing there
+            val text = when {
+                shown == null -> stringResource(if (model.isStuck) R.string.stuck else R.string.computing)
+                model.isToTheEnd -> stringResource(R.string.nothing_ahead)
+                else -> stringResource(R.string.nothing_within, distance(shown))
+            }
+            Text(text, Modifier.padding(24.dp), fontSize = 20.sp)
         } else {
             LazyColumn {
                 items(list) { p ->
                     PlaceRow(p) { model.selected = p }
                     HorizontalDivider()
+                }
+                if (shown != null && !model.isToTheEnd) item {
+                    Text(
+                        stringResource(R.string.shown_within, distance(shown)), Modifier.padding(16.dp),
+                        fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                 }
             }
         }
