@@ -19,9 +19,9 @@ class Detour(
 
         /**
          * [leaveM] is the exit from the list, [detourM] its detour. [rider] is given if the rider is not on the route before
-         * the exit any more: then the way starts there. Null if there is no way.
+         * the exit any more: then the way starts there. Without a [track] there is no way back. Null if there is no way.
          */
-        fun plan(regions: List<File>, track: Track, place: Place, leaveM: Double, detourM: Double, rider: LatLon? = null): Detour? {
+        fun plan(regions: List<File>, track: Track?, place: Place, leaveM: Double, detourM: Double, rider: LatLon? = null): Detour? {
             val center = LatLon(place.lat, place.lon)
             val radius = maxOf(detourM, rider?.let { distanceM(it, center) } ?: 0.0) + MARGIN_M
             val graph = RegionPackage.readRoads(regions.map { File(it, RegionPackage.ROADS) }, Track(null, listOf(center)), radius)
@@ -37,15 +37,13 @@ class DetourPlanner(private val graph: RoadGraph) {
 
     private class Way(val points: List<LatLon>, val start: End, val end: End)
 
-    fun plan(track: Track, place: Place, leaveM: Double, rider: LatLon? = null): Detour? {
+    fun plan(track: Track?, place: Place, leaveM: Double, rider: LatLon? = null): Detour? {
         val access = graph.access(place.lat, place.lon)
-        val visits = visits(track, leaveM - 1000, leaveM + Detour.MAX_MISSED_M + 1000)
+        val visits = track?.let { visits(it, leaveM - 1000, leaveM + Detour.MAX_MISSED_M + 1000) }.orEmpty()
         val doors = access.map { End(-1, it.edge, it.offsetM, it.distanceM, 0.0) }
 
         val there = if (rider != null) {
-            val near = graph.near(rider.lat, rider.lon, MAX_RIDER_M)
-            val nearest = near.firstOrNull() ?: return null
-            find(near.filter { it.distanceM <= nearest.distanceM + 5 }.map { End(-1, it.edge, it.offsetM, 0.0, leaveM) }, doors)
+            find(graph.start(rider).map { End(-1, it.edge, it.offsetM, 0.0, leaveM) }, doors)
         } else {
             // The same rating as in the list, so that both choose the same exit
             val exits = visits.filter { it.routeM in leaveM - EXIT_M..leaveM + EXIT_M }
@@ -155,7 +153,6 @@ class DetourPlanner(private val graph: RoadGraph) {
     }
 
     private companion object {
-        const val MAX_RIDER_M = 200.0
         const val EXIT_M = 500.0
         const val ROUTE_VALUE = 0.9
     }

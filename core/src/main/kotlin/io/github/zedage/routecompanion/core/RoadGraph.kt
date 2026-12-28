@@ -134,6 +134,13 @@ class RoadGraph(edges: List<RoadEdge>) {
         return near.takeWhile { it.distanceM <= nearest.distanceM + SNAP_TOLERANCE_M }
     }
 
+    /** Where a rider starts: like [access], but also from a motorway. Empty if no road is near. */
+    fun start(at: LatLon): List<EdgePoint> {
+        val near = near(at.lat, at.lon, MAX_SNAP_M)
+        val nearest = near.firstOrNull() ?: return emptyList()
+        return near.takeWhile { it.distanceM <= nearest.distanceM + SNAP_TOLERANCE_M }
+    }
+
     /** The line of an edge between two positions on it, backwards if [toM] is before [fromM]. */
     fun shape(edge: Int, fromM: Double, toM: Double): List<LatLon> {
         if (fromM > toM) return shape(edge, toM, fromM).asReversed()

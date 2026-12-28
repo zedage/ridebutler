@@ -23,12 +23,23 @@
   - Signs come first: the app knows one-way streets, but no turn restrictions, no road works and no winter closures.
 - **Google Maps** and **Booking.com** in the details search for the place there, with photos, ratings and prices. This needs
   internet. Check the name: a small guest house may not be on Booking.com, and then others are shown.
+- **Exact spot** shows a pin in Google Maps where the place is on our map. Use it if the search finds another one or several.
 - The map follows you as soon as you are on the route. Move it by hand and it stops. It starts again after 20 seconds of riding
   without a touch. Standing still does not count, and details of a place stay open.
 - The **target button** (circle with a cross) brings you back to your position at once. Without GPS it waits for it.
 - **3D** tilts the map and turns it so that your direction is always on top, also on foot after some metres. Tap it again for the flat map with north on top.
 - **+** and **-** change the zoom, or use two fingers. The app remembers it for 3D and flat, also after a restart.
 - Without a position, distances count from the start.
+
+## Around me
+
+Looking for something to eat right now, wherever you are? Open a list and tap **Around me**.
+
+- It shows the places around you in all directions, the nearest on the road first. **On the route** brings you back to the places ahead.
+- **Up to** sets how far away they may be. It is the same setting as the detour.
+- The distances start at your position and count on while you move. Turning round is allowed.
+- **Route there** starts where you are. If your route is near, the way back to it is shown too.
+- It also works without a GPX file: tap **Around me** on the first screen.
 
 ## Rain
 

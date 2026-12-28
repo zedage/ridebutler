@@ -41,6 +41,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.net.toUri
 import io.github.zedage.routecompanion.core.Category
+import io.github.zedage.routecompanion.core.Nearby
 import io.github.zedage.routecompanion.core.Place
 import io.github.zedage.routecompanion.core.UpcomingPlace
 import java.text.NumberFormat
@@ -67,7 +68,7 @@ fun AppScreen(model: AppModel, dark: Boolean, onLock: () -> Unit) {
     val openRegion = { pickRegion.launch(arrayOf("application/zip", "application/octet-stream")) }
 
     Surface(Modifier.fillMaxSize()) {
-        if (model.regions.isEmpty() || model.route == null) {
+        if (model.regions.isEmpty() || model.route == null && !model.around) {
             Welcome(model, openRegion, openGpx)
         } else {
             Main(model, dark, openRegion, openGpx, onLock)
@@ -119,6 +120,7 @@ private fun Welcome(model: AppModel, openRegion: () -> Unit, openGpx: () -> Unit
             else -> {
                 var maps by remember { mutableStateOf(false) }
                 Step(R.string.need_route, R.string.open_gpx, openGpx)
+                Button({ model.chooseAround(true) }, Modifier.fillMaxWidth().padding(top = 16.dp).height(64.dp)) { Text(stringResource(R.string.around_me), fontSize = 20.sp) }
                 OutlinedButton({ maps = true }, Modifier.fillMaxWidth().padding(top = 16.dp).height(64.dp)) { Text(stringResource(R.string.maps), fontSize = 20.sp) }
                 if (maps) MapFiles(model, { maps = false }) { maps = false; openRegion() }
             }
@@ -189,7 +191,7 @@ private fun MapArea(
                         MenuItem(R.string.open_gpx) { menu = false; openGpx() }
                         MenuItem(R.string.maps) { menu = false; maps = true }
                         MenuItem(R.string.longest_detour) { menu = false; corridor = true }
-                        MenuItem(R.string.look_ahead) { menu = false; ahead = true }
+                        if (model.route != null) MenuItem(R.string.look_ahead) { menu = false; ahead = true }
                         MenuItem(R.string.colors) { menu = false; colors = true }
                         MenuItem(R.string.about) { menu = false; about = true }
                     }
@@ -239,11 +241,13 @@ private fun MapArea(
             Column(Modifier.align(Alignment.TopCenter).padding(horizontal = 64.dp), Arrangement.spacedBy(6.dp), Alignment.CenterHorizontally) {
                 if (model.locked) Banner(stringResource(R.string.locked))
                 if (model.follow && model.location == null) Banner(stringResource(R.string.no_position))
-                if (model.computing || model.shownM == null) Banner(stringResource(if (model.isStuck) R.string.stuck else R.string.computing))
+                val isMeasuring = if (model.around) model.location != null && model.nearby == null && model.aroundFailed == null else model.shownM == null
+                if (model.around && model.route != null && model.ride == null) Banner(stringResource(R.string.around_hint))
+                if (model.computing || isMeasuring) Banner(stringResource(if (model.isStuck && !model.around) R.string.stuck else R.string.computing))
                 model.importing?.let { Banner(stringResource(R.string.importing, NumberFormat.getPercentInstance().format(it))) }
                 model.ride?.let { DetourBanner(model, it.detour.place) }
-                if (model.ride == null && model.wasOnRoute && !model.onRoute) Banner(stringResource(R.string.off_route))
-                if (model.ride == null && !model.wasOnRoute && gaps > 0) Banner(stringResource(R.string.gaps, distance(gaps)))
+                if (!model.around && model.ride == null && model.wasOnRoute && !model.onRoute) Banner(stringResource(R.string.off_route))
+                if (!model.around && model.ride == null && !model.wasOnRoute && gaps > 0) Banner(stringResource(R.string.gaps, distance(gaps)))
             }
         }
     }
@@ -402,7 +406,16 @@ private fun PlaceList(model: AppModel, modifier: Modifier) {
             Corridor(model)
             CloseButton { model.listOpen = false }
         }
-        if (!model.wasOnRoute) {
+        if (model.route != null) {
+            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+                for ((i, label) in listOf(R.string.on_the_route, R.string.around_me).withIndex()) {
+                    SegmentedButton(model.around == (i == 1), { model.chooseAround(i == 1) }, SegmentedButtonDefaults.itemShape(i, 2), Modifier.height(56.dp)) {
+                        Text(stringResource(label), fontSize = 17.sp, maxLines = 1)
+                    }
+                }
+            }
+        }
+        if (!model.around && !model.wasOnRoute) {
             Text(
                 stringResource(R.string.from_start), Modifier.padding(horizontal = 16.dp),
                 fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -413,6 +426,7 @@ private fun PlaceList(model: AppModel, modifier: Modifier) {
         if (list.isEmpty()) {
             // Not known must never look like nothing there
             val text = when {
+                model.around -> aroundText(model)
                 shown == null -> stringResource(if (model.isStuck) R.string.stuck else R.string.computing)
                 model.isToTheEnd -> stringResource(R.string.nothing_ahead)
                 else -> stringResource(R.string.nothing_within, distance(shown))
@@ -421,10 +435,10 @@ private fun PlaceList(model: AppModel, modifier: Modifier) {
         } else {
             LazyColumn {
                 items(list) { p ->
-                    PlaceRow(p) { model.selected = p }
+                    PlaceRow(p, model.around) { model.selected = p }
                     HorizontalDivider()
                 }
-                if (shown != null && !model.isToTheEnd) item {
+                if (!model.around && shown != null && !model.isToTheEnd) item {
                     Text(
                         stringResource(R.string.shown_within, distance(shown)), Modifier.padding(16.dp),
                         fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -435,13 +449,28 @@ private fun PlaceList(model: AppModel, modifier: Modifier) {
     }
 }
 
+/** Why there are no places around the rider. */
+@Composable
+private fun aroundText(model: AppModel): String {
+    val nearby = model.nearby
+    return when {
+        model.location == null -> stringResource(R.string.no_position)
+        model.aroundFailed != null -> stringResource(R.string.around_stuck)
+        nearby == null -> stringResource(R.string.computing)
+        nearby.state == Nearby.State.NO_MAP -> stringResource(R.string.around_no_map)
+        nearby.state == Nearby.State.NO_ROAD -> stringResource(R.string.around_no_road)
+        else -> stringResource(R.string.around_nothing, distance(nearby.limitM))
+    }
+}
+
 /** What is known without internet. Photos, ratings and prices only exist in Google Maps, which opens on request. */
 @Composable
 private fun PlaceDetails(model: AppModel, chosen: UpcomingPlace, modifier: Modifier) {
     val context = LocalContext.current
     val place = chosen.place
     // Counts on while riding
-    val p = model.list.find { it.place == place } ?: chosen
+    val listed = model.list.find { it.place == place }
+    val p = listed ?: chosen
     val name = place.name ?: stringResource(R.string.unnamed)
     Column(modifier.verticalScroll(rememberScrollState()).padding(start = 16.dp, bottom = 12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -452,12 +481,17 @@ private fun PlaceDetails(model: AppModel, chosen: UpcomingPlace, modifier: Modif
         Column(Modifier.padding(end = 16.dp), Arrangement.spacedBy(4.dp)) {
             place.town?.let { Text(it, fontSize = 17.sp) }
             val isTarget = place == model.target
-            Text(distance(if (isTarget) model.detourLeftM else p.aheadM), fontSize = 28.sp, fontWeight = FontWeight.Bold)
-            if (!isTarget) Detour(p)
+            // Around the rider an old distance is wrong as soon as it does not count on
+            if (isTarget || !model.around || listed != null) {
+                Text(distance(if (isTarget) model.detourLeftM else p.aheadM), fontSize = 28.sp, fontWeight = FontWeight.Bold)
+            }
+            if (!isTarget) {
+                if (model.around) Text(stringResource(R.string.from_here), fontSize = 17.sp, color = MaterialTheme.colorScheme.onSurfaceVariant) else Detour(p)
+            }
             val back = p.backM
             if (!isTarget && back != null && back >= 100) Text(stringResource(R.string.back, distance(back)), fontSize = 17.sp)
             place.openingHours?.let { Text(stringResource(R.string.opening_hours, it), fontSize = 17.sp) }
-            if (isTarget || p.detourM >= 100) {
+            if (isTarget || model.around || p.detourM >= 100) {
                 Button({ model.routeTo(place) }, Modifier.padding(top = 8.dp).fillMaxWidth().height(60.dp), enabled = !model.searching, colors = ButtonDefaults.buttonColors(DETOUR_COLOR, Color.Black)) {
                     Text(stringResource(if (model.searching) R.string.searching else if (isTarget) R.string.route_again else R.string.route_there), fontSize = 18.sp)
                 }
@@ -470,7 +504,13 @@ private fun PlaceDetails(model: AppModel, chosen: UpcomingPlace, modifier: Modif
                     }
                 }
             }
-            Row {
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                // Without a name the other button already shows the spot
+                if (place.name != null) {
+                    OutlinedButton({ openSpot(context, place) }, Modifier.weight(1f).height(60.dp), contentPadding = PaddingValues(8.dp)) {
+                        Text(stringResource(R.string.exact_spot), fontSize = 18.sp)
+                    }
+                }
                 place.phone?.substringBefore(';')?.trim()?.takeIf { it.isNotEmpty() }?.let { phone ->
                     OutlinedButton({ start(context, Intent(Intent.ACTION_DIAL, Uri.fromParts("tel", phone, null))) }, Modifier.weight(1f).height(60.dp)) {
                         Text(stringResource(R.string.call), fontSize = 18.sp)
@@ -482,10 +522,24 @@ private fun PlaceDetails(model: AppModel, chosen: UpcomingPlace, modifier: Modif
     }
 }
 
-/** Searches the name around the place: a bare coordinate would show a pin without any details. */
+/**
+ * Searches name and town, close around the place, so that Google shows its details. The name alone gives a list of everything
+ * that is called like that. A bare coordinate would show a pin without any details.
+ */
 private fun openInGoogleMaps(context: Context, place: Place) {
-    val at = "${place.lat},${place.lon}"
-    val intent = Intent(Intent.ACTION_VIEW, "geo:$at?z=17&q=${Uri.encode(place.name ?: at)}".toUri())
+    if (place.name == null) return openSpot(context, place)
+    openMap(context, place, listOfNotNull(place.name, place.town).joinToString(", "))
+}
+
+/** A pin at the coordinates: always the right spot, but without details. */
+private fun openSpot(context: Context, place: Place) {
+    // Brackets end the label
+    val label = place.name?.replace(Regex("[()]"), " ")?.let { "($it)" }.orEmpty()
+    openMap(context, place, "${place.lat},${place.lon}$label")
+}
+
+private fun openMap(context: Context, place: Place, query: String) {
+    val intent = Intent(Intent.ACTION_VIEW, "geo:${place.lat},${place.lon}?z=19&q=${Uri.encode(query)}".toUri())
     // Another map app if Google Maps is missing
     if (!start(context, Intent(intent).setPackage("com.google.android.apps.maps"))) start(context, intent)
 }
@@ -511,7 +565,7 @@ private fun Corridor(model: AppModel) {
     var open by remember { mutableStateOf(false) }
     Box {
         TextButton({ open = true }, Modifier.height(48.dp)) {
-            Text(stringResource(R.string.corridor, distance(model.corridorM.toDouble())) + " ▾", fontSize = 17.sp)
+            Text(stringResource(if (model.around) R.string.up_to else R.string.corridor, distance(model.corridorM.toDouble())) + " ▾", fontSize = 17.sp)
         }
         DropdownMenu(open, { open = false }) {
             for (m in CORRIDORS_M) {
@@ -528,12 +582,12 @@ private fun Detour(p: UpcomingPlace) = Text(
 )
 
 @Composable
-private fun PlaceRow(p: UpcomingPlace, onClick: () -> Unit) {
+private fun PlaceRow(p: UpcomingPlace, around: Boolean, onClick: () -> Unit) {
     Row(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(distance(p.aheadM), Modifier.width(112.dp), fontSize = 28.sp, fontWeight = FontWeight.Bold, maxLines = 1)
         Column(Modifier.weight(1f)) {
             Text(p.place.name ?: stringResource(R.string.unnamed), fontSize = 19.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Detour(p)
+            if (around) p.place.town?.let { Text(it, fontSize = 17.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1) } else Detour(p)
         }
     }
 }

@@ -34,3 +34,8 @@ differ, all of one place, by about 20 m on the route, because the matching start
 
 Time on a computer with 512 MB of memory and two cores, corridor 20 km: Alps 2.8 s on average (at most 3.6 s), Rhine 4.3 s (at most
 6.8 s). The whole Rhine tour does not fit into 512 MB. Not yet measured on a phone.
+
+## Around the rider (2026-12-28)
+
+22 random positions on the two generated tours, up to 20 km: the distance in the list and the length of the drawn way agree for all 132
+places compared. With 512 MB of memory on a computer: 1.2 to 1.4 s on average to load, at most 45 ms for new distances.

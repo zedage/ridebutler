@@ -28,6 +28,9 @@ result. All route metres count from the start of the track.
   network at a time. Too little memory: a new setting is taken back, opening a tour tries the next smaller look ahead, and while
   riding the known places stay (next try after 10 km).
 - `RoutePlaces.reachM` is how far the list is complete. Null means unknown and is shown as "measuring", never as "nothing ahead".
+- **Around me** (`AppModel.around`): `core/Surroundings` keeps the roads around the rider. New distances every 100 m of riding, files are read
+  again after 3 km. The list, the symbols and the map show these places, and `loadAhead` waits, so that only one road network is in the
+  memory. Not kept after a restart. A way without a route is not saved either.
 - `RegionStore`: imports each zip into its own folder in `files/regions`, known file names only, replaces the same region when complete.
   A new folder name each time, because MapLibre caches by path.
 - `MapSource`: all regions on the phone as one map source. An OkHttp interceptor answers the tile requests of MapLibre from the files (`MapTiles` in `core`), the first region with the tile wins. One source per region drew shared tiles up to seven times.
@@ -66,5 +69,6 @@ of a hotel.
 one panel below or beside the map; details win. Closing the details returns to the earlier view. A tap on the map takes the nearest place
 of the shown category within 30 dp.
 
-**Google Maps**: `geo:` intent with the name as search text, so that Google shows its details and not only a pin. No Google data inside
+**Google Maps**: `geo:` intent with name and town as search text and the position as centre, so that Google shows its details and not only a
+pin. There is no way to a certain entry without the place ID of Google, so "Exact spot" shows a pin at the coordinates. No Google data inside
 the app: it needs internet and a paid key.

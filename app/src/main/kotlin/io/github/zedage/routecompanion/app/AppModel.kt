@@ -21,11 +21,13 @@ import io.github.zedage.routecompanion.core.DetourRide
 import io.github.zedage.routecompanion.core.Exit
 import io.github.zedage.routecompanion.core.Heading
 import io.github.zedage.routecompanion.core.LatLon
+import io.github.zedage.routecompanion.core.Nearby
 import io.github.zedage.routecompanion.core.Place
 import io.github.zedage.routecompanion.core.distanceM
 import io.github.zedage.routecompanion.core.RoutePlaces
 import io.github.zedage.routecompanion.core.RouteProgress
 import io.github.zedage.routecompanion.core.Section
+import io.github.zedage.routecompanion.core.Surroundings
 import io.github.zedage.routecompanion.core.Track
 import io.github.zedage.routecompanion.core.UpcomingPlace
 import io.github.zedage.routecompanion.core.upcoming
@@ -48,6 +50,9 @@ const val WHOLE_TOUR = Int.MAX_VALUE
 val LOOK_AHEADS_M = listOf(50_000, 100_000, 200_000, WHOLE_TOUR)
 private const val RETRY_M = 10_000
 
+/** New distances around the rider after this way. */
+private const val AROUND_STEP_M = 100.0
+
 /** A part of the map: its centre and zoom. */
 class MapSection(val lat: Double, val lon: Double, val zoom: Double)
 
@@ -69,6 +74,10 @@ class AppModel(private val app: Application) : AndroidViewModel(app) {
 
     /** Corridor and look ahead before a choice that still has to be loaded. */
     private var before: Pair<Int, Int>? = null
+
+    /** The roads around the rider, only while [around]. */
+    private var surroundings: Surroundings? = null
+    private var looking: Job? = null
 
     var regions by mutableStateOf(store.load())
         private set
@@ -154,6 +163,16 @@ class AppModel(private val app: Application) : AndroidViewModel(app) {
     /** The place the rider is on the way to. */
     val target: Place? by derivedStateOf { ride?.detour?.place?.takeIf { !isOnWayBack } }
 
+    /** The list shows the places around the rider in all directions, and not those ahead on the route. Needs no route. */
+    var around by mutableStateOf(false)
+        private set
+    var nearby by mutableStateOf<Nearby?>(null)
+        private set
+
+    /** Where the memory was too small for the roads around the rider, and with which distance. */
+    var aroundFailed by mutableStateOf<Pair<LatLon, Int>?>(null)
+        private set
+
     /** How far ahead the list is complete: the chosen distance, less while the next section is missing. Null if nothing is known. */
     val shownM: Double? by derivedStateOf { route?.reachM(positionM, corridorM.toDouble())?.coerceAtMost(lookAheadM.toDouble()) }
 
@@ -166,6 +185,7 @@ class AppModel(private val app: Application) : AndroidViewModel(app) {
     val list: List<UpcomingPlace> by derivedStateOf { upcoming(category) }
 
     private fun upcoming(category: Category): List<UpcomingPlace> {
+        if (around) return nearby?.list(category).orEmpty()
         val r = route ?: return emptyList()
         return upcoming(r.places, category, positionM, corridorM.toDouble(), shownM ?: return emptyList())
     }
@@ -201,12 +221,70 @@ class AppModel(private val app: Application) : AndroidViewModel(app) {
         failedAtM = null
         before = old.takeIf { !isLoaded() }
         loadAhead()
+        lookAround()
     }
 
     private fun keep(corridor: Int, ahead: Int) {
         corridorM = corridor
         lookAheadM = ahead
         prefs.edit { putInt("corridor", corridor).putInt("ahead", ahead) }
+    }
+
+    fun chooseAround(value: Boolean) {
+        if (value == around) return
+        around = value
+        selected = null
+        surroundings = null
+        nearby = null
+        aroundFailed = null
+        // Without a route nothing else would bring the map to the rider
+        if (value && route == null) startFollowing()
+        lookAround()
+        loadAhead()
+    }
+
+    private fun here() = location?.let { LatLon(it.latitude, it.longitude) }
+
+    private fun isAroundKnown(at: LatLon): Boolean {
+        aroundFailed?.let { (where, limit) -> if (limit == corridorM && distanceM(where, at) < RETRY_M) return true }
+        return nearby?.let { it.limitM == corridorM.toDouble() && distanceM(it.at, at) < AROUND_STEP_M } == true
+    }
+
+    /** Measures again from the position of the rider. Files are read only after some kilometres. */
+    private fun lookAround() {
+        if (!around || looking?.isActive == true) return
+        looking = viewModelScope.launch {
+            while (around) {
+                val at = here() ?: return@launch
+                if (isAroundKnown(at)) return@launch
+                val limit = corridorM
+                val maps = regions
+                // Distances from too far away are worse than none
+                if (nearby?.let { distanceM(it.at, at) > 5 * AROUND_STEP_M } == true) nearby = null
+                val known = surroundings?.takeIf { it.covers(at, limit.toDouble()) }
+                if (known == null) surroundings = null
+                val result = try {
+                    val s = known ?: roads.withLock { withContext(Dispatchers.Default) { Surroundings.load(maps.map { it.dir }, at, limit.toDouble()) } }
+                    s to withContext(Dispatchers.Default) { s.from(at, limit.toDouble()) }
+                } catch (_: OutOfMemoryError) {
+                    null
+                } catch (_: IOException) {
+                    null
+                }
+                if (!around || regions != maps) continue
+                surroundings = result?.first
+                nearby = result?.second
+                aroundFailed = if (result == null) at to limit else null
+            }
+        }
+    }
+
+    /** Other map files: what was read from the old ones does not count any more. */
+    private fun forgetAround() {
+        surroundings = null
+        nearby = null
+        aroundFailed = null
+        lookAround()
     }
 
     fun chooseColors(mode: ColorMode) {
@@ -261,6 +339,10 @@ class AppModel(private val app: Application) : AndroidViewModel(app) {
 
     /** The way to a place and back to the route. Again for the same place: a new way from here. */
     fun routeTo(place: Place) = launchWork {
+        if (around) {
+            routeFromHere(place)
+            return@launchWork
+        }
         val r = route ?: return@launchWork
         val p = progress ?: return@launchWork
         // The place of a long detour may not be in the section any more
@@ -271,31 +353,44 @@ class AppModel(private val app: Application) : AndroidViewModel(app) {
             error = R.string.error_no_way
             return@launchWork
         }
-        val here = location?.let { LatLon(it.latitude, it.longitude) }
+        val here = here()
         val leaveM = current?.leaveM ?: exit.routeM
         // Before the exit the way starts there. Far away, such as at home, too.
         val isBeside = if (p.onRoute) p.positionM > leaveM + 50 else leaveM - p.positionM <= Detour.MAX_MISSED_M
         val rider = here?.takeIf { isBeside && distanceM(it, LatLon(place.lat, place.lon)) <= MAX_FROM_RIDER_M }
-        val detour = plan(r, place, if (rider != null) maxOf(leaveM, p.positionM) else leaveM, exit.detourM, rider)
+        val detour = plan(r.track, place, if (rider != null) maxOf(leaveM, p.positionM) else leaveM, exit.detourM, rider)
         if (detour == null) {
             error = R.string.error_no_way
             return@launchWork
         }
+        show(detour, p.positionM)
+    }
+
+    /** From the rider to a place around, and back to the route if it is near. */
+    private suspend fun routeFromHere(place: Place) {
+        val here = here()
+        val routeM = progress?.positionM ?: 0.0
+        val roadM = nearby?.list(place.category)?.find { it.place == place }?.aheadM ?: corridorM.toDouble()
+        val detour = here?.let { plan(route?.track, place, routeM, roadM, it) }
+        if (detour == null) error = R.string.error_no_way else show(detour, routeM)
+    }
+
+    private fun show(detour: Detour, routeM: Double) {
         isDetourNew = true
         selected = null
         listOpen = false
-        start(DetourRide(detour, routeM = p.positionM))
+        start(DetourRide(detour, routeM = routeM))
         location?.let(::locate)
     }
 
-    private suspend fun plan(r: RoutePlaces, place: Place, leaveM: Double, detourM: Double, rider: LatLon?): Detour? {
+    private suspend fun plan(track: Track?, place: Place, leaveM: Double, detourM: Double, rider: LatLon?): Detour? {
         searching = true
         try {
             val dirs = regions.map { it.dir }
             return roads.withLock {
                 withContext(Dispatchers.Default) {
-                    Detour.plan(dirs, r.track, place, leaveM, detourM, rider)
-                        ?: rider?.let { Detour.plan(dirs, r.track, place, leaveM, detourM) }
+                    Detour.plan(dirs, track, place, leaveM, detourM, rider)
+                        ?: rider?.takeIf { !around }?.let { Detour.plan(dirs, track, place, leaveM, detourM) }
                 }
             }
         } finally {
@@ -319,7 +414,8 @@ class AppModel(private val app: Application) : AndroidViewModel(app) {
         val isNew = isOnWayBack != value.visited || value.detour.key() != prefs.getString("detour", null)?.substringBeforeLast(' ')
         isOnWayBack = value.visited
         detourLeftM = Math.ceil(value.remainingM / 50) * 50
-        if (isNew) prefs.edit { putString("detour", "${value.detour.key()} ${value.visited}") }
+        // Without a route there is nothing to restore it with
+        if (isNew && route != null) prefs.edit { putString("detour", "${value.detour.key()} ${value.visited}") }
     }
 
     private fun Detour.key() = "${place.lat} ${place.lon} $leaveM"
@@ -327,7 +423,7 @@ class AppModel(private val app: Application) : AndroidViewModel(app) {
     private suspend fun restoreDetour(r: RoutePlaces) {
         val saved = prefs.getString("detour", null)?.split(' ')?.takeIf { it.size == 4 } ?: return
         val reachable = r.places.find { it.place.lat.toString() == saved[0] && it.place.lon.toString() == saved[1] }
-        val detour = reachable?.let { plan(r, it.place, saved[2].toDouble(), it.exits.maxOf(Exit::detourM), null) }
+        val detour = reachable?.let { plan(r.track, it.place, saved[2].toDouble(), it.exits.maxOf(Exit::detourM), null) }
         val isBack = saved[3].toBoolean()
         if (detour == null || isBack && detour.back == null) endDetour() else start(DetourRide(detour, isBack, routeM = 0.0))
     }
@@ -353,6 +449,7 @@ class AppModel(private val app: Application) : AndroidViewModel(app) {
         } finally {
             importing = null
         }
+        forgetAround()
         if (gpxFile.exists()) computeSaved()
     }
 
@@ -361,6 +458,7 @@ class AppModel(private val app: Application) : AndroidViewModel(app) {
         regions -= region
         // The map still shows the deleted files
         route = null
+        forgetAround()
         if (gpxFile.exists()) computeSaved()
     }
 
@@ -390,6 +488,8 @@ class AppModel(private val app: Application) : AndroidViewModel(app) {
         prefs.edit { putInt("track", index) }
         endDetour()
         view = null
+        around = false
+        forgetAround()
         compute(tracks[index])
     }
 
@@ -458,10 +558,11 @@ class AppModel(private val app: Application) : AndroidViewModel(app) {
 
     /** Loads the roads further on, in time before the list gets shorter. Only the places change, nothing else on the screen. */
     private fun loadAhead() {
-        if (computing || loading?.isActive == true || isLoaded()) return
+        // Around the rider the route waits: one road network less in the memory
+        if (around || computing || loading?.isActive == true || isLoaded()) return
         failedAtM?.let { if (abs(positionM - it) < RETRY_M) return }
         loading = viewModelScope.launch {
-            while (!isLoaded()) {
+            while (!around && !isLoaded()) {
                 val r = route ?: return@launch
                 val maps = regions
                 val atM = positionM
@@ -497,8 +598,16 @@ class AppModel(private val app: Application) : AndroidViewModel(app) {
         turn(new)
         followAgain(new)
         location = new
-        val p = progress ?: return
+        lookAround()
+        val p = progress
         val bearing = if (new.hasBearing() && new.hasSpeed() && new.speed > 3) new.bearing.toDouble() else null
+        if (p == null) {
+            ride?.let {
+                it.update(LatLon(new.latitude, new.longitude), new.elapsedRealtimeNanos / 1_000_000, bearing, 0.0, false)
+                if (it.isDone) endDetour() else showDetour(it)
+            }
+            return
+        }
         p.update(new.latitude, new.longitude, new.elapsedRealtimeNanos / 1_000_000, bearing)
         onRoute = p.onRoute
         if (p.onRoute) {
