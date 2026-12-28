@@ -6,5 +6,5 @@
 - GPX files are untrusted: a DTD is refused, so no entity expansion and no outside files.
 - The app has no INTERNET permission: the manifest removes the one MapLibre asks for. Never add it without asking.
 - Backups are off, because tracks are private.
-- The signing key is in `~/.config/routecompanion-signing`, never in the repository.
+- The signing key is in `~/.config/ridebutler-signing`, never in the repository.
 - Dependencies: as few as possible, fixed versions. New ones only after asking.

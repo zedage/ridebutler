@@ -33,3 +33,4 @@
 | 2026-12-28 | `main` only by pull request, merged by the operator | Wish of the operator |
 | 2026-12-28 | "Around me" as a switch in the list, also without a route | Something to eat right now, anywhere; nothing changes by itself while riding |
 | 2026-12-28 | Google Maps with name and town, and "Exact spot" as a pin | The name alone found too many. Streets are missing in OpenStreetMap for 30 to 90 % of the places |
+| 2026-12-28 | routecompanion is now RideButler, also the application id and the signing key | "Route Companion" exists and does nearly the same. Before the release few phones have to install again |

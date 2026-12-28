@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- For themed icons: Android uses one colour and only looks at what is transparent, so the gaps are real holes. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <group android:pivotX="256" android:pivotY="281" android:scaleX="0.154" android:scaleY="0.154" android:translateX="-202" android:translateY="-227">
+        <path android:fillColor="#FFFFFFFF" android:fillType="evenOdd" android:pathData="M151,270a105,105 0,1 1,210 0a105,105 0,1 1,-210 0Z M170,270a86,86 0,1 1,172 0a86,86 0,1 1,-172 0Z M298,210L278,286L214,330L234,254Z M245,270a11,11 0,1 1,22 0a11,11 0,1 1,-22 0Z" />
+        <group>
+            <clip-path android:pathData="M0,100H512V520H0Z M137,270a119,119 0,1 0,238 0a119,119 0,1 0,-238 0Z M199.6,408.9L240.6,428.9L245.4,419.1L204.4,399.1Z M307.6,399.1L266.6,419.1L271.4,428.9L312.4,408.9Z M199.6,442.9L240.6,462.9L245.4,453.1L204.4,433.1Z M307.6,433.1L266.6,453.1L271.4,462.9L312.4,442.9Z" />
+            <path android:fillColor="#FFFFFFFF" android:pathData="M208,340h96v114a38,38 0,0 1,-38 38h-20a38,38 0,0 1,-38 -38Z" />
+            <path android:strokeColor="#FFFFFFFF" android:strokeWidth="30" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M62,236L132,214Q256,180 380,214L450,236" />
+        </group>
+    </group>
+</vector>
