@@ -8,6 +8,7 @@ scripts/check.sh                      # compile and test
 ./gradle.sh :core:test                # any Gradle task
 ./gradle.sh :app:assembleDebug        # app for tests
 scripts/release.sh                    # signed app, creates a key outside of the repository on the first run
+scripts/publish.sh                    # only the owner: a new version on GitHub
 ```
 
 - Everything in this repository is in English. The app can get more languages: [specs/i18n.md](../specs/i18n.md).

@@ -4,7 +4,11 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 region=${1:?Usage: data/pack.sh REGION}
+day=$(cat "data/work/$region/date")
 cd "data/out/$region"
+# The places can be newer than the map
+sed -i '/^places=/d' region.properties
+echo "places=$day" >> region.properties
 python3 - "../$region" "${2:-}" <<'END'
 import sys, zipfile
 

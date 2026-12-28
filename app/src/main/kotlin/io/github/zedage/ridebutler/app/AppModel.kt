@@ -15,17 +15,21 @@ import androidx.core.content.edit
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.zedage.ridebutler.core.Category
-import io.github.zedage.ridebutler.core.Gpx
-import io.github.zedage.ridebutler.core.GpxException
 import io.github.zedage.ridebutler.core.Detour
 import io.github.zedage.ridebutler.core.DetourRide
 import io.github.zedage.ridebutler.core.Exit
+import io.github.zedage.ridebutler.core.Gpx
+import io.github.zedage.ridebutler.core.GpxException
 import io.github.zedage.ridebutler.core.Heading
 import io.github.zedage.ridebutler.core.LatLon
 import io.github.zedage.ridebutler.core.MapTiles
 import io.github.zedage.ridebutler.core.Nearby
+import io.github.zedage.ridebutler.core.NotARegionException
+import io.github.zedage.ridebutler.core.NotTheSameRegionException
+import io.github.zedage.ridebutler.core.Offer
 import io.github.zedage.ridebutler.core.Place
-import io.github.zedage.ridebutler.core.distanceM
+import io.github.zedage.ridebutler.core.Region
+import io.github.zedage.ridebutler.core.RegionStore
 import io.github.zedage.ridebutler.core.RoutePlaces
 import io.github.zedage.ridebutler.core.RouteProgress
 import io.github.zedage.ridebutler.core.Section
@@ -36,10 +40,15 @@ import io.github.zedage.ridebutler.core.Tunnel
 import io.github.zedage.ridebutler.core.TunnelRide
 import io.github.zedage.ridebutler.core.Tunnels
 import io.github.zedage.ridebutler.core.UpcomingPlace
+import io.github.zedage.ridebutler.core.distanceM
 import io.github.zedage.ridebutler.core.upcoming
 import java.io.File
 import java.io.IOException
+import java.io.InputStream
+import java.io.SequenceInputStream
+import java.util.Collections
 import kotlin.math.abs
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -76,6 +85,9 @@ class Shown(val at: LatLon, val heading: Float?, val isGuessed: Boolean)
 /** A GPX file with several tracks, while the rider chooses one. */
 class TrackChoice(val file: File, val name: String?, val tracks: List<Track>)
 
+/** A loaded file is not the one that was published. */
+private class DamagedException : IOException()
+
 /** A part of the map: its centre and zoom. */
 class MapSection(val lat: Double, val lon: Double, val zoom: Double)
 
@@ -108,6 +120,10 @@ class AppModel(private val app: Application) : AndroidViewModel(app) {
     /** Copied part of the map file, null if nothing is copied. */
     var importing by mutableStateOf<Float?>(null)
         private set
+    val updates = Updates(app, prefs, viewModelScope, { regions }, { error = it }, ::installMap) {
+        // Not while a route is open: the list must not change on the way
+        if (route == null && !around) launchWork { installWaiting() }
+    }
     var computing by mutableStateOf(false)
         private set
     var trackChoice by mutableStateOf<TrackChoice?>(null)
@@ -263,7 +279,10 @@ class AppModel(private val app: Application) : AndroidViewModel(app) {
     }
 
     init {
-        launchWork { computeSaved() }
+        launchWork {
+            installWaiting()
+            computeSaved()
+        }
     }
 
     /** Opens the list of a category, or closes it if it is already open. */
@@ -550,11 +569,36 @@ class AppModel(private val app: Application) : AndroidViewModel(app) {
     }
 
     fun importRegion(uri: Uri) = launchWork {
+        copy { size(uri) to (app.contentResolver.openInputStream(uri) ?: throw IOException()) }
+        useRegions()
+    }
+
+    /** A map from the internet, in one or more files. */
+    private fun installMap(offer: Offer, files: List<File>) {
+        launchWork(isUrgent = true) {
+            try {
+                copy {
+                    if (!offer.parts.zip(files).all { (part, file) -> part.matches(file) }) throw DamagedException()
+                    offer.bytes to SequenceInputStream(Collections.enumeration(files.map { it.inputStream() }))
+                }
+            } catch (e: CancellationException) {
+                // The app was closed: the files are still there the next time
+                throw e
+            } catch (e: Exception) {
+                updates.forget(offer.id)
+                throw e
+            }
+            updates.forget(offer.id)
+            useRegions()
+        }
+    }
+
+    /** Adds a map file. [open] gives its size and content. */
+    private suspend fun copy(open: () -> Pair<Long, InputStream>) {
         importing = 0f
         try {
             withContext(Dispatchers.IO) {
-                val size = size(uri)
-                val input = app.contentResolver.openInputStream(uri) ?: throw IOException()
+                val (size, input) = open()
                 input.use {
                     var shown = 0L
                     store.import(it) { copied ->
@@ -566,13 +610,37 @@ class AppModel(private val app: Application) : AndroidViewModel(app) {
                     }
                 }
             }
-            regions = withContext(Dispatchers.IO) { store.load() }
         } finally {
             importing = null
         }
+    }
+
+    private suspend fun useRegions() {
+        regions = withContext(Dispatchers.IO) { store.load() }
         forgetAround()
         tunnels = null
         computeSaved()
+    }
+
+    /** Places that were loaded the last time. A file that does not fit is only forgotten, the older places stay. */
+    private suspend fun installWaiting() {
+        regions = withContext(Dispatchers.IO) {
+            val files = updates.waiting()
+            if (files.isEmpty()) return@withContext null
+            for (file in files) {
+                val (id, date) = file.name.split('.')
+                try {
+                    // A map that came later has newer places
+                    if (store.load().any { it.id == id && it.placesDate < date }) file.inputStream().use { store.import(it) {} }
+                } catch (_: NotTheSameRegionException) {
+                } catch (_: NotARegionException) {
+                } catch (_: IOException) {
+                } finally {
+                    file.delete()
+                }
+            }
+            store.load()
+        } ?: return
     }
 
     fun deleteRegion(region: Region) = launchWork {
@@ -796,9 +864,11 @@ class AppModel(private val app: Application) : AndroidViewModel(app) {
     fun setVisible(value: Boolean) {
         ticking?.cancel()
         tunnelRide.reset()
+        if (value) updates.check()
         if (value) ticking = viewModelScope.launch {
             while (true) {
                 delay(1000)
+                updates.poll()
                 drawGuess()
                 val age = SystemClock.elapsedRealtime() - (location?.elapsedRealtimeNanos ?: 0) / 1_000_000
                 if (age > SPEED_VALID_MS) {
@@ -980,6 +1050,8 @@ class AppModel(private val app: Application) : AndroidViewModel(app) {
             error = R.string.error_update
         } catch (_: NotARegionException) {
             error = R.string.error_region
+        } catch (_: DamagedException) {
+            error = R.string.error_download
         } catch (_: IOException) {
             error = R.string.error_storage
         } catch (_: SecurityException) {

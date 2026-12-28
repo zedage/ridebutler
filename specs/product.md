@@ -5,7 +5,7 @@
 **Simple first.** Every feature must be understood without a manual, while standing at the roadside with gloves. Existing apps can do
 more; that is not the goal.
 
-A companion beside a navigation device on motorcycle tours. Android only, handed out as an APK, no store, no accounts.
+A companion beside a navigation device on motorcycle tours. Android only, an APK from GitHub, no store, no accounts.
 
 ## Beta
 
@@ -22,6 +22,7 @@ A companion beside a navigation device on motorcycle tours. Android only, handed
 10. In a tunnel without GPS the arrow goes on at the last speed. Only the arrow, never the distances.
 11. Speed by GPS and the speed limit, small at the edge. Red number if too fast, no sound. An unknown limit is not shown, never guessed.
 12. Pin: holding the map shows the places around that spot. The symbols on the map always count from the rider.
+13. Loads maps, newer places and the number of the newest version from GitHub. Maps only on a tap, places by themselves if it costs nothing.
 
 ## Not included
 

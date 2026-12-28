@@ -1,15 +1,15 @@
-package io.github.zedage.ridebutler.app
+package io.github.zedage.ridebutler.core
 
-import io.github.zedage.ridebutler.core.RegionPackage
 import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
 import java.io.InputStream
+import java.util.Locale
 import java.util.Properties
 import java.util.zip.ZipInputStream
 
-/** Imported map data of one country or area. Format: specs/data-package.md */
-class Region(val dir: File, val id: String, val name: String, val date: String) {
+/** Imported map data of one country or area. [date] is the day of the map, [placesDate] of the places. Format: specs/data-package.md */
+class Region(val dir: File, val id: String, val name: String, val date: String, val placesDate: String) {
     val map get() = File(dir, MAP)
     val bytes get() = dir.listFiles().orEmpty().sumOf { it.length() }
 
@@ -25,11 +25,18 @@ class Region(val dir: File, val id: String, val name: String, val date: String) 
         fun read(dir: File): Region? {
             val file = File(dir, INFO)
             if (!file.isFile) return null
-            val info = Properties().apply { file.reader().use(::load) }
+            val info = properties(file)
             val id = info.getProperty("id", "")
             if (info.getProperty("format") != "2" || !id.matches(Regex("[a-z0-9-]+"))) return null
-            return Region(dir, id, info.getProperty("name", id), info.getProperty("date", ""))
+            return Region(dir, id, info.getProperty("name", id), info.getProperty("date", ""), info.placesDate())
         }
+
+        internal fun properties(file: File) = Properties().apply { file.reader().use(::load) }
+
+        /** Files from before version 0.12 have one day for everything. */
+        internal fun Properties.placesDate(): String = getProperty(PLACES_DATE) ?: getProperty("date", "")
+
+        internal const val PLACES_DATE = "places"
     }
 }
 
@@ -67,7 +74,7 @@ class RegionStore(private val filesDir: File) {
                 while (true) {
                     val entry = zip.nextEntry ?: break
                     // Only known names: a path in the file cannot write anywhere else. The map comes in pieces.
-                    val isMap = entry.name == "${Region.MAP}.%02d".format(java.util.Locale.ROOT, mapParts)
+                    val isMap = entry.name == "${Region.MAP}.%02d".format(Locale.ROOT, mapParts)
                     // A map in one piece is from an older version: stop now and not after copying all of it
                     if (isMap) mapParts++ else if (entry.name !in Region.FILES - Region.MAP + Region.SPEEDS) throw NotARegionException()
                     FileOutputStream(File(part, if (isMap) Region.MAP else entry.name), isMap).use { out ->
@@ -86,6 +93,7 @@ class RegionStore(private val filesDir: File) {
             when (part.list().orEmpty().toSet()) {
                 UPDATE -> {
                     val target = old?.dir ?: throw NotTheSameRegionException()
+                    keepMapDate(File(target, Region.INFO), File(part, Region.INFO))
                     for (name in listOf(RegionPackage.PLACES, Region.INFO)) move(File(part, name), File(target, name))
                 }
                 SPEEDS -> {
@@ -104,6 +112,13 @@ class RegionStore(private val filesDir: File) {
         } finally {
             part.deleteRecursively()
         }
+    }
+
+    /** New places do not make the map newer. */
+    private fun keepMapDate(old: File, new: File) {
+        val info = Region.properties(old)
+        info.setProperty(Region.PLACES_DATE, with(Region) { Region.properties(new).placesDate() })
+        new.writer().use { info.store(it, null) }
     }
 
     private fun move(from: File, to: File) {

@@ -74,8 +74,8 @@ The map is light, because that is easier to read in the sun. For the night choos
 
 ## Good to know
 
-- Everything works without internet.
-- Tours over a border need the map files of both countries. **Menu**, **Map files** shows what is on the phone, and deletes it.
+- On the way everything works without internet. Only loading maps and updates needs it.
+- Tours over a border need the maps of both countries. **Menu**, **Map files** loads, updates and deletes them.
 - A place you have passed disappears from the list, unless the route comes back to it.
 - Detours can be a little longer than shown: turn restrictions are not known to the app.
 - Roads that need a permit count as closed. "No road is known" means that nothing is shown from that part.

@@ -11,14 +11,30 @@ work=/src/data/work/$region
 mkdir -p "$work" "$sources"
 cd "$work"
 
+# Brings a source up to date with the daily changes. Fails if there is no source yet or the changes do not reach back that far.
+changes() {
+  [ -s "$1" ] || return 1
+  for _ in 1 2 3 4 5 6 7 8; do
+    local result=0
+    pyosmium-up-to-date --size 500 --socket-timeout 60 "$1" || result=$?
+    # 1: there is more to fetch
+    [ "$result" = 1 ] || return "$result"
+  done
+  return 1
+}
+export -f changes
+
 one() {
   file=${1//\//_}
   raw="$sources/$file.osm.pbf"
   # OFFLINE=1: the sources of the last run, so that the result fits to an earlier build
   if [ -z "${OFFLINE:-}" ]; then
-    # -z: download only if the server has a newer file
-    curl -sSfL --retry 3 -R -z "$raw" -o "$raw.new" "https://download.geofabrik.de/europe/$1-latest.osm.pbf"
-    if [ -s "$raw.new" ]; then mv "$raw.new" "$raw"; else rm -f "$raw.new"; fi
+    # Only the changes since the last run, friendly to the server. FRESH=1 downloads everything again.
+    if [ -n "${FRESH:-}" ] || ! changes "$raw"; then
+      # -z: download only if the server has a newer file
+      curl -sSfL --retry 3 -R -z "$raw" -o "$raw.new" "https://download.geofabrik.de/europe/$1-latest.osm.pbf"
+      if [ -s "$raw.new" ]; then mv "$raw.new" "$raw"; else rm -f "$raw.new"; fi
+    fi
     [ -s "$sources/$file.poly" ] || curl -sSfL --retry 3 -o "$sources/$file.poly" "https://download.geofabrik.de/europe/$1.poly"
   fi
   if [ ! -s "$file.small.pbf" ] || [ "$raw" -nt "$file.small.pbf" ]; then
@@ -41,3 +57,9 @@ osmium merge --no-progress -O -o merged.pbf ./*.small.pbf
 osmium add-locations-to-ways --no-progress -O -o located.pbf merged.pbf
 osmium cat --no-progress -O -f opl,add_metadata=false,locations_on_ways=true -o region.opl located.pbf
 rm merged.pbf located.pbf
+
+# Day of the oldest source: the places are at least from this day
+for s in $SOURCES; do
+  osmium fileinfo -g header.option.osmosis_replication_timestamp "$sources/${s//\//_}.osm.pbf"
+done | sort | head -1 | cut -c1-10 > date
+grep -qxE '[0-9]{4}-[0-9]{2}-[0-9]{2}' date

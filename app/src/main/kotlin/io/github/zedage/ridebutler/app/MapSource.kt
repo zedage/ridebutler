@@ -13,8 +13,7 @@ import okhttp3.ResponseBody.Companion.toResponseBody
  * Hands the tiles of all regions to MapLibre as one map. With one source per region, everything that
  * neighbours share would be drawn again for each of them, up to seven times when zoomed out.
  *
- * MapLibre asks for tiles by HTTP only. The requests end here and never reach the network,
- * for which the app has no permission.
+ * MapLibre asks for tiles by HTTP only. The requests end here and never reach the network.
  */
 object MapSource {
     private class Current(val files: List<File>, val url: String, val tiles: MapTiles)
