@@ -62,9 +62,12 @@ import org.maplibre.geojson.FeatureCollection
 import org.maplibre.geojson.LineString
 import org.maplibre.geojson.Point
 
-/** Offline map with the route, the places of the list and the own position. */
+/**
+ * Offline map with the route, the places of the list and the own position. In 3D the position is [clearPx] above the lower
+ * edge, so that as much as possible of what comes is visible.
+ */
 @Composable
-fun RouteMap(model: AppModel, dark: Boolean, zoomer: Zoomer, modifier: Modifier = Modifier) {
+fun RouteMap(model: AppModel, dark: Boolean, zoomer: Zoomer, clearPx: Int, modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val resources = LocalResources.current
     var map by remember { mutableStateOf<MapLibreMap?>(null) }
@@ -176,6 +179,12 @@ fun RouteMap(model: AppModel, dark: Boolean, zoomer: Zoomer, modifier: Modifier 
         }
     }
 
+    val others = model.routes.filter { it.track !== route }.map { it.track }
+    LaunchedEffect(style, others) {
+        val s = style ?: return@LaunchedEffect
+        s.source(OTHERS).setGeoJson(FeatureCollection.fromFeatures(others.map { t -> Feature.fromGeometry(LineString.fromLngLats(t.points.map { Point.fromLngLat(it.lon, it.lat) })) }))
+    }
+
     val list = model.list
     val selected = model.selected
     val target = model.targetEntry()
@@ -221,27 +230,27 @@ fun RouteMap(model: AppModel, dark: Boolean, zoomer: Zoomer, modifier: Modifier 
     }
 
     val location = model.location
-    val heading = model.heading
-    LaunchedEffect(style, location) {
-        val here = location ?: return@LaunchedEffect
+    val drawn = model.shown
+    LaunchedEffect(style, drawn) {
+        val here = drawn ?: return@LaunchedEffect
+        val heading = here.heading
         val component = map?.takeIf { style != null }?.locationComponent ?: return@LaunchedEffect
         component.renderMode = if (heading == null) RenderMode.NORMAL else RenderMode.GPS
-        component.forceLocationUpdate(Location(here).apply { bearing = heading ?: 0f })
+        component.forceLocationUpdate(Location("").apply { latitude = here.at.lat; longitude = here.at.lon; bearing = heading ?: 0f })
     }
 
     // A chosen place stays in view until it is closed
     val follow = model.follow && selected == null && location != null
     val view3d = model.view3d
-    LaunchedEffect(style, route, follow, view3d, height) {
+    LaunchedEffect(style, route, follow, view3d, height, clearPx) {
         val m = map?.takeIf { style != null } ?: return@LaunchedEffect
         if (!follow) {
             m.locationComponent.cameraMode = CameraMode.NONE
             return@LaunchedEffect
         }
-        // In 3D the own position is in the lower part, to see more of what comes
         zoomer.isMovingFor(FOLLOW_MS)
         zoomer.isApp = true
-        m.moveCamera(CameraUpdateFactory.paddingTo(0.0, if (view3d) height * 0.4 else 0.0, 0.0, 0.0))
+        m.moveCamera(CameraUpdateFactory.paddingTo(0.0, if (view3d) maxOf(0.0, height - 2.0 * clearPx) else 0.0, 0.0, 0.0))
         m.locationComponent.setCameraMode(
             if (view3d) CameraMode.TRACKING_GPS else CameraMode.TRACKING_GPS_NORTH, FOLLOW_MS, model.zoom, null, if (view3d) TILT_3D else 0.0, null,
         )
@@ -313,6 +322,7 @@ private fun showPosition(context: Context, map: MapLibreMap, style: Style) {
 }
 
 private const val ROUTE = "route"
+private const val OTHERS = "routes-other"
 val DETOUR_COLOR = androidx.compose.ui.graphics.Color(0xFFFF7A00)
 private const val DETOUR = "detour"
 private const val DETOUR_BACK = "detour-back"
@@ -336,13 +346,14 @@ private fun addLayers(context: Context, style: Style, dark: Boolean) {
         style.addImage(c.name, badge(context, c, (34 * density).toInt()))
         style.addImage(c.name + "-big", badge(context, c, (52 * density).toInt()))
     }
-    for (id in listOf(ROUTE, DETOUR, DETOUR_BACK, PLACES, SELECTED)) style.addSource(GeoJsonSource(id))
+    for (id in listOf(OTHERS, ROUTE, DETOUR, DETOUR_BACK, PLACES, SELECTED)) style.addSource(GeoJsonSource(id))
     val halo = if (dark) "#000000" else "#ffffff"
     val ink = if (dark) "#ffffff" else "#000000"
     // With new colours MapLibre has already put the own position back: it has to stay on top. The layers still have their old names.
     val position = style.layers.firstOrNull { it.id.startsWith("mapbox-location") }?.id
     fun add(layer: Layer) = if (position == null) style.addLayer(layer) else style.addLayerBelow(layer, position)
     val round = arrayOf(lineCap(Property.LINE_CAP_ROUND), lineJoin(Property.LINE_JOIN_ROUND))
+    add(LineLayer("routes-other-line", OTHERS).withProperties(lineColor(if (dark) "#a8a8a8" else "#6b6b6b"), lineWidth(3.5f), lineOpacity(0.8f), *round))
     add(LineLayer("route-edge", ROUTE).withProperties(lineColor("#ffffff"), lineWidth(9f), *round))
     add(LineLayer("route-line", ROUTE).withProperties(lineColor("#0057ff"), lineWidth(5.5f), *round))
     add(LineLayer("detour-back", DETOUR_BACK).withProperties(lineColor(DETOUR_COLOR.toArgb()), lineWidth(5.5f), lineDasharray(arrayOf(1.6f, 1.2f))))

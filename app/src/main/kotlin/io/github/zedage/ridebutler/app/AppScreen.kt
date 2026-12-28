@@ -32,6 +32,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.painterResource
@@ -70,14 +71,19 @@ fun AppScreen(model: AppModel, dark: Boolean, onLock: () -> Unit) {
     val openGpx = { pickGpx.launch(arrayOf("*/*")) }
     val openRegion = { pickRegion.launch(arrayOf("application/zip", "application/octet-stream")) }
 
+    var routes by remember { mutableStateOf(false) }
+
     Surface(Modifier.fillMaxSize()) {
         if (model.regions.isEmpty() || model.route == null && !model.around) {
-            Welcome(model, openRegion, openGpx)
+            Welcome(model, openRegion, openGpx) { routes = true }
         } else {
-            Main(model, dark, openRegion, openGpx, onLock)
+            Main(model, dark, openRegion, openGpx, { routes = true }, onLock)
         }
     }
-    model.trackChoice?.let { tracks ->
+    // After closing the last one there is nothing to choose
+    LaunchedEffect(model.routes.isEmpty()) { if (model.routes.isEmpty()) routes = false }
+    if (routes) Routes(model, { routes = false }) { routes = false; openGpx() }
+    model.trackChoice?.tracks?.let { tracks ->
         AlertDialog(
             onDismissRequest = {},
             confirmButton = {},
@@ -105,7 +111,7 @@ fun AppScreen(model: AppModel, dark: Boolean, onLock: () -> Unit) {
 }
 
 @Composable
-private fun Welcome(model: AppModel, openRegion: () -> Unit, openGpx: () -> Unit) {
+private fun Welcome(model: AppModel, openRegion: () -> Unit, openGpx: () -> Unit, openRoutes: () -> Unit) {
     Column(Modifier.fillMaxSize().safeDrawingPadding().padding(32.dp), Arrangement.Center, Alignment.CenterHorizontally) {
         // The name below says the same
         Image(painterResource(R.drawable.ic_launcher_foreground), null, Modifier.size(112.dp).clip(RoundedCornerShape(28.dp)).background(colorResource(R.color.launcher)))
@@ -125,6 +131,9 @@ private fun Welcome(model: AppModel, openRegion: () -> Unit, openGpx: () -> Unit
             else -> {
                 var maps by remember { mutableStateOf(false) }
                 Step(R.string.need_route, R.string.open_gpx, openGpx)
+                if (model.routes.isNotEmpty()) {
+                    Button(openRoutes, Modifier.fillMaxWidth().padding(top = 16.dp).height(64.dp)) { Text(stringResource(R.string.my_routes), fontSize = 20.sp) }
+                }
                 Button({ model.chooseAround(true) }, Modifier.fillMaxWidth().padding(top = 16.dp).height(64.dp)) { Text(stringResource(R.string.around_me), fontSize = 20.sp) }
                 OutlinedButton({ maps = true }, Modifier.fillMaxWidth().padding(top = 16.dp).height(64.dp)) { Text(stringResource(R.string.maps), fontSize = 20.sp) }
                 if (maps) MapFiles(model, { maps = false }) { maps = false; openRegion() }
@@ -140,13 +149,15 @@ private fun Step(text: Int, button: Int, onClick: () -> Unit) {
 }
 
 @Composable
-private fun Main(model: AppModel, dark: Boolean, openRegion: () -> Unit, openGpx: () -> Unit, onLock: () -> Unit) {
+private fun Main(
+    model: AppModel, dark: Boolean, openRegion: () -> Unit, openGpx: () -> Unit, openRoutes: () -> Unit, onLock: () -> Unit,
+) {
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val wide = maxWidth > maxHeight
         // The map stays the same one when the phone is turned
         val map = remember {
             movableContentOf { isDark: Boolean, isWide: Boolean, modifier: Modifier ->
-                MapArea(model, isDark, isWide, openRegion, openGpx, onLock, modifier)
+                MapArea(model, isDark, isWide, openRegion, openGpx, openRoutes, onLock, modifier)
             }
         }
         val selected = model.selected
@@ -171,7 +182,7 @@ private fun Main(model: AppModel, dark: Boolean, openRegion: () -> Unit, openGpx
 
 @Composable
 private fun MapArea(
-    model: AppModel, dark: Boolean, wide: Boolean, openRegion: () -> Unit, openGpx: () -> Unit, onLock: () -> Unit,
+    model: AppModel, dark: Boolean, wide: Boolean, openRegion: () -> Unit, openGpx: () -> Unit, openRoutes: () -> Unit, onLock: () -> Unit,
     modifier: Modifier,
 ) {
     val zoomer = remember { Zoomer(model) }
@@ -182,9 +193,13 @@ private fun MapArea(
     var maps by remember { mutableStateOf(false) }
     var about by remember { mutableStateOf(false) }
     Box(modifier) {
-        RouteMap(model, dark, zoomer, Modifier.fillMaxSize())
         // The edges of the phone, except where the list or the details follow
         val panel = model.listOpen || model.selected != null
+        // Upright the arrow stays above the symbols, in landscape nothing is in its way
+        val clear = with(LocalDensity.current) {
+            (if (wide) 56.dp else 140.dp).roundToPx() + if (panel && !wide) 0 else WindowInsets.safeDrawing.getBottom(this)
+        }
+        RouteMap(model, dark, zoomer, clear, Modifier.fillMaxSize())
         var sides = WindowInsetsSides.Top + WindowInsetsSides.Start
         if (!panel || wide) sides += WindowInsetsSides.Bottom
         if (!panel || !wide) sides += WindowInsetsSides.End
@@ -194,6 +209,14 @@ private fun MapArea(
                     RoundButton(R.drawable.ic_menu, R.string.menu) { menu = true }
                     DropdownMenu(menu, { menu = false }) {
                         MenuItem(R.string.open_gpx) { menu = false; openGpx() }
+                        if (model.routes.isNotEmpty()) MenuItem(R.string.my_routes) { menu = false; openRoutes() }
+                        model.routes.find { it.id == model.activeRoute }?.let { active ->
+                            MenuItem(R.string.close_gpx) {
+                                menu = false
+                                if (model.routes.size > 1) openRoutes()
+                                model.closeRoute(active)
+                            }
+                        }
                         MenuItem(R.string.maps) { menu = false; maps = true }
                         MenuItem(R.string.longest_detour) { menu = false; corridor = true }
                         if (model.route != null) MenuItem(R.string.look_ahead) { menu = false; ahead = true }
@@ -246,6 +269,7 @@ private fun MapArea(
             Column(Modifier.align(Alignment.TopCenter).padding(horizontal = 64.dp), Arrangement.spacedBy(6.dp), Alignment.CenterHorizontally) {
                 if (model.locked) Banner(stringResource(R.string.locked))
                 if (model.follow && model.location == null) Banner(stringResource(R.string.no_position))
+                if (model.shown?.isGuessed == true) Banner(stringResource(R.string.tunnel))
                 val isMeasuring = if (model.around) model.location != null && model.nearby == null && model.aroundFailed == null else model.shownM == null
                 if (model.around && model.route != null && model.ride == null) Banner(stringResource(R.string.around_hint))
                 if (model.computing || isMeasuring) Banner(stringResource(if (model.isStuck && !model.around) R.string.stuck else R.string.computing))
@@ -300,6 +324,35 @@ private fun <T> ChoiceDialog(title: Int, values: List<T>, chosen: T, label: @Com
             }
         },
     )
+
+/** The open GPX files. A tap makes one the active one. */
+@Composable
+private fun Routes(model: AppModel, onClose: () -> Unit, onAdd: () -> Unit) = AlertDialog(
+    onDismissRequest = onClose,
+    title = { Text(stringResource(R.string.my_routes)) },
+    confirmButton = { TextButton(onAdd) { Text(stringResource(R.string.open_gpx), fontSize = 18.sp) } },
+    dismissButton = { TextButton(onClose) { Text(stringResource(R.string.close), fontSize = 18.sp) } },
+    text = {
+        LazyColumn {
+            items(model.routes, { it.id }) { r ->
+                val isActive = r.id == model.activeRoute
+                Row(
+                    Modifier.fillMaxWidth().heightIn(min = 60.dp).selectable(isActive, role = Role.RadioButton) { onClose(); model.chooseRoute(r) },
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    RadioButton(isActive, onClick = null)
+                    Column(Modifier.weight(1f).padding(horizontal = 12.dp, vertical = 8.dp)) {
+                        Text(r.name ?: stringResource(R.string.unnamed), fontSize = 18.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        Text(distance(r.track.lengthM), fontSize = 15.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    IconButton({ model.closeRoute(r) }, Modifier.size(60.dp)) {
+                        Icon(painterResource(R.drawable.ic_close), stringResource(R.string.close_gpx), Modifier.size(28.dp))
+                    }
+                }
+            }
+        }
+    },
+)
 
 /** The countries on this phone. */
 @Composable

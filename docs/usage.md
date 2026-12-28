@@ -4,6 +4,9 @@
 
 1. Save your tour as a GPX **track** on the phone. A route with only a few waypoints does not say which roads you take.
 2. Open RideButler, tap **Open GPX file** and choose it. With several tracks you choose the day.
+3. Open more files the same way, for example one for each day. All of them are on the map: the active one in blue, the others in grey.
+   Distances and places are always those of the active one. **Menu**, **My routes** changes it.
+4. **Menu**, **Close GPX file** removes the active one from the app. The file on your phone stays.
 
 ## On the road
 
@@ -29,13 +32,17 @@
 - The **target button** (circle with a cross) brings you back to your position at once. Without GPS it waits for it.
 - **3D** tilts the map and turns it so that your direction is always on top, also on foot after some metres. Tap it again for the flat map with north on top.
 - **+** and **-** change the zoom, or use two fingers. The app remembers it for 3D and flat, also after a restart.
+- In a **tunnel** without GPS the arrow goes on at your last speed and waits at the end for GPS. The distances do not count on
+  meanwhile, because nobody knows whether you are in a traffic jam. This works on your route and on the way to a place.
+- On the route the arrow is drawn on the line, even if you ride some metres beside it. After a wrong turn it leaves the line.
 - Without a position, distances count from the start.
 
 ## Around me
 
 Looking for something to eat right now, wherever you are? Open a list and tap **Around me**.
 
-- It shows the places around you in all directions, the nearest on the road first. **On the route** brings you back to the places ahead.
+- It shows the places around you in all directions, the nearest on the road first. **On the route** brings you back to the places ahead,
+  and so does opening a GPX file.
 - **Up to** sets how far away they may be. It is the same setting as the detour.
 - The distances start at your position and count on while you move. Turning round is allowed.
 - **Route there** starts where you are. If your route is near, the way back to it is shown too.

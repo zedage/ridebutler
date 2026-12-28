@@ -20,6 +20,9 @@
     <string name="importing">Copying the map: %1$s</string>
     <string name="need_route">Now open your tour as a GPX file.</string>
     <string name="open_gpx">Open GPX file</string>
+    <string name="close_gpx">Close GPX file</string>
+    <string name="my_routes">My routes</string>
+    <string name="tunnel">Tunnel: position estimated</string>
     <string name="computing">Measuring the roads around your route…</string>
     <string name="choose_track">Which track?</string>
     <string name="track_unnamed">Track %1$d</string>

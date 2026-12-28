@@ -15,6 +15,22 @@ class Track(val name: String?, val points: List<LatLon>) {
     }
     val lengthM: Double get() = distances.lastOrNull() ?: 0.0
 
+    /** Number of the point before a route metre, never the last one. */
+    private fun before(m: Double) = distances.binarySearch(m).let { if (it >= 0) it else -it - 2 }.coerceIn(0, maxOf(0, points.size - 2))
+
+    /** The point at a route metre. */
+    fun at(m: Double): LatLon {
+        val i = before(m)
+        val a = points[i]
+        val b = points.getOrElse(i + 1) { a }
+        val length = distances.getOrElse(i + 1) { 0.0 } - distances[i]
+        val t = if (length > 0) ((m - distances[i]) / length).coerceIn(0.0, 1.0) else 0.0
+        return LatLon(a.lat + (b.lat - a.lat) * t, a.lon + (b.lon - a.lon) * t)
+    }
+
+    /** Direction of travel at a route metre, in degrees. */
+    fun direction(m: Double): Double = before(m).let { bearing(points[it], points.getOrElse(it + 1) { _ -> points[it] }) }
+
     /** The part that includes both route metres. */
     fun part(fromM: Double, toM: Double): TrackPart {
         val first = distances.indexOfLast { it <= fromM }.coerceAtLeast(0)

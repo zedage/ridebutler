@@ -90,9 +90,11 @@ class MainActivity : ComponentActivity() {
         super.onResume()
         registerReceiver(switched, IntentFilter(LocationManager.MODE_CHANGED_ACTION))
         startLocation()
+        model.setVisible(true)
     }
 
     override fun onPause() {
+        model.setVisible(false)
         unregisterReceiver(switched)
         locations.removeUpdates(listener)
         model.saveView()

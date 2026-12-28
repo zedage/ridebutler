@@ -36,7 +36,11 @@ result. All route metres count from the start of the track.
 - `MapSource`: all regions on the phone as one map source. An OkHttp interceptor answers the tile requests of MapLibre from the files (`MapTiles` in `core`), the first region with the tile wins. One source per region drew shared tiles up to seven times.
 - `RouteMap`: MapLibre with the style from the assets (`data/style/generate.mjs`), glyphs and sprites from the assets.
 - `MainActivity`: GPS while visible, screen stays on, rain lock.
-- The last GPX file is kept as `files/route.gpx` and computed again at the start (a few seconds).
+- `RouteStore`: a copy of each open GPX file in `files/routes/ID`, with name and track number. The same track of a file with the same
+  name replaces the old one. The active one is computed again at the start (a few seconds). `files/route.gpx` of older versions is
+  taken over.
+- Opening, changing and closing a route are urgent jobs (`launchWork`): they stop the measuring of an earlier route and wait for
+  everything else. All other jobs are ignored while one runs. A route without a map file does not replace the one on the screen.
 
 **Rain lock**: a layer on top consumes all touches, system bars are hidden, lock task mode (pinning) stops system gestures.
 Android asks for the pinning every time; a "No" still leaves the touch layer. Unlock: volume up held for 1 s, measured on key repeats.
@@ -44,6 +48,10 @@ If the rider unlocks while Android still asks, the app would stay pinned: the ne
 
 **Position**: `core/RouteProgress` searches near the last position first, then the whole track. Beside the route (60 m) the last position
 is kept. The list moves in steps of 100 m.
+
+**Drawn position** (`AppModel.shown`): only for the map, see [routing.md](routing.md). `location` is always the measured one, and all
+distances use only that. `core/Tunnels` reads the tunnels ahead from the map tiles (40 km, again after 20 km), `core/TunnelRide`
+guesses the position, once a second while the app is visible.
 
 **Follow** (`AppModel.follow`): starts when a route sees the position on it for the first time, and with the rain lock. Ends when the map
 is moved by hand, and starts again after 20 s in motion without a touch (`followAgain`), or with the target button, which also
@@ -56,7 +64,7 @@ it. The list keeps counting from where the route was left.
 must not move the camera.
 
 **Position and following on the map**: `LocationComponent` of MapLibre, fed by the app (no location engine). 3D is `TRACKING_GPS` with tilt and
-padding, flat is `TRACKING_GPS_NORTH`. `AppModel.heading` comes from `core/Heading`: bearing of the GPS above 2 m/s, from
+padding: the arrow is a fixed distance above the lower edge, upright just above the symbols, in landscape lower. Flat is `TRACKING_GPS_NORTH`. `AppModel.heading` comes from `core/Heading`: bearing of the GPS above 2 m/s, from
 0.7 m/s if its error is below 30 degrees, else the way since the last point. It stays while standing. MapLibre also ends tracking when the app itself moves the camera: wrap such moves in `Zoomer.isApp`.
 
 **Zoom** (`Zoomer`): one remembered value for 3D, one for flat. Only zooms by the rider count, not those of the app. The last section of

@@ -34,3 +34,6 @@
 | 2026-12-28 | "Around me" as a switch in the list, also without a route | Something to eat right now, anywhere; nothing changes by itself while riding |
 | 2026-12-28 | Google Maps with name and town, and "Exact spot" as a pin | The name alone found too many. Streets are missing in OpenStreetMap for 30 to 90 % of the places |
 | 2026-12-28 | routecompanion is now RideButler, also the application id and the signing key | "Route Companion" exists and does nearly the same. Before the release few phones have to install again |
+| 2026-12-28 | In a tunnel only the arrow goes on, not the distances | A traffic jam would make them too short, and riders plan their fuel with them |
+| 2026-12-28 | Tunnels from the map tiles, not from `roads.bin` | Nobody has to copy the map files again |
+| 2026-12-28 | Several GPX files, all visible, one active | One file per day is usual; distances over several files would be hard to understand |

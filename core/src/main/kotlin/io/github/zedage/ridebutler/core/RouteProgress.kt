@@ -11,7 +11,7 @@ import kotlin.math.max
  * twice it would jump. So the search first looks a little ahead of the last position, and at the whole track only if
  * nothing is there.
  */
-class RouteProgress(private val track: Track) {
+class RouteProgress(val track: Track) {
     /** Last known position on the route. Kept while the rider is beside it. */
     var positionM = 0.0
         private set
@@ -34,6 +34,15 @@ class RouteProgress(private val track: Track) {
         if (any != null) return accept(any, timeMs)
         onRoute = false
         // The time stays: after a detour the window has grown with the time away
+    }
+
+    /**
+     * The point on the line to draw for a rider at [at]: riders keep to one side of the road and GPS is not exact. Null if the
+     * rider is too far away or rides in another direction, such as after a wrong turn: that must be visible.
+     */
+    fun onLine(at: LatLon, bearing: Double?): LatLon? {
+        if (!onRoute || bearing != null && lineAngle(bearing, track.direction(positionM)) > MAX_TURN) return null
+        return track.at(positionM).takeIf { distanceM(it, at) <= MAX_DRAWN_BESIDE_M }
     }
 
     private fun accept(m: Double, timeMs: Long) {
@@ -80,6 +89,8 @@ class RouteProgress(private val track: Track) {
 
     private companion object {
         const val MAX_BESIDE_M = 60.0
+        const val MAX_DRAWN_BESIDE_M = 25.0
+        const val MAX_TURN = 60.0
         const val BACK_M = 300.0
         const val AHEAD_M = 500.0
         const val MAX_SPEED_MS = 50.0

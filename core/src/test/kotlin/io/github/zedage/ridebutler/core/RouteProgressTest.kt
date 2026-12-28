@@ -3,6 +3,7 @@ package io.github.zedage.ridebutler.core
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class RouteProgressTest {
@@ -57,5 +58,27 @@ class RouteProgressTest {
         val p = RouteProgress(round)
         p.at(5.0, 5.0, 0)
         assertTrue(p.positionM < 50)
+    }
+
+    @Test
+    fun `drawn on the line beside it, but not after a wrong turn`() {
+        val p = RouteProgress(net.track("a", "b", noise = 0.0))
+        fun drawn(x: Double, y: Double, bearing: Double?): LatLon? {
+            p.at(x, y, 0, bearing)
+            return p.onLine(Net.position(x, y), bearing)
+        }
+        for (bearing in listOf(null, 90.0, 270.0, 120.0)) assertEquals(0.0, distanceM(Net.position(1000.0, 0.0), drawn(1000.0, -6.0, bearing)!!), 0.5)
+        assertNull(drawn(1000.0, -6.0, 180.0))
+        assertNull(drawn(1000.0, -40.0, 90.0))
+        assertNull(drawn(1000.0, -400.0, 90.0))
+    }
+
+    @Test
+    fun `point and direction at a route metre`() {
+        val track = net.track("a", "b", "c", noise = 0.0)
+        assertEquals(0.0, distanceM(Net.position(1234.0, 0.0), track.at(1234.0)), 0.5)
+        assertEquals(net.at("a") to net.at("c"), track.at(-5.0) to track.at(1e9))
+        assertEquals(90.0, track.direction(100.0), 0.1)
+        assertEquals(0.0, lineAngle(0.0, track.direction(track.lengthM)), 0.1)
     }
 }
