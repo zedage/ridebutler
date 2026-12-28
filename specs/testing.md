@@ -8,6 +8,7 @@
   actions are fixed to a commit.
 - `core`: road networks are invented with `Net` (metres around a point in the sea). Every rule in
   [routing.md](routing.md) has a case: bridge, river, motorway exit, other carriageway, one way, round trip, out and back.
+- `data`: checks before publishing, cutting and index (`data/test_publish.py`).
 - `cli`: OSM rules, cutting ways, the OPL format.
 - `app`: checked by hand in an emulator (API 36), offline: import, GPX, simulated GPS, rain lock with the real key events, dark,
   landscape. Not yet automated, and not yet tested on a real phone.
@@ -45,3 +46,11 @@ Time on a computer with 512 MB of memory and two cores, corridor 20 km: Alps 2.8
 
 22 random positions on the two generated tours, up to 20 km: the distance in the list and the length of the drawn way agree for all 132
 places compared. With 512 MB of memory on a computer: 1.2 to 1.4 s on average to load, at most 45 ms for new distances.
+
+## Loading maps (2026-12-28)
+
+In the emulator, from the real release: Slovakia and France (two parts), the files on the phone equal the built ones. Goes on after the
+app was closed and after flight mode. Cancel, full storage, no connection and a damaged file leave the old map as it was. Questions with
+a metered network. New places wait while a route is open. Packets of the app counted with `iptables`: none while riding, moving the map
+and using the pin, and none with **Check for updates** switched off. The notice about a new version was tested with an invented number.
+Not yet tested on a real phone.

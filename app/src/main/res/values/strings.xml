@@ -7,8 +7,8 @@
     <string name="sleep">Sleep</string>
 
     <string name="welcome">How far is the next fuel station on our route?</string>
-    <string name="need_region">First choose the map file (.zip) of a country. More can follow in the menu.</string>
-    <string name="choose_region">Choose map file</string>
+    <string name="need_region">First load the map of a country. More can follow in the menu.</string>
+    <string name="choose_region">Choose a map</string>
     <string name="no_position">Waiting for GPS. Is the location switched on and allowed?</string>
     <string name="maps">Map files</string>
     <string name="add_region">Add a file</string>
@@ -16,7 +16,26 @@
     <string name="cancel">Cancel</string>
     <!-- 1: name of a country -->
     <string name="delete_question">Delete %1$s?</string>
-    <string name="delete_hint">You need the file again to get it back.</string>
+    <string name="delete_hint">To get it back you have to load the map again.</string>
+    <string name="show_maps">Show maps to download</string>
+    <string name="download">Download</string>
+    <string name="update">Update</string>
+    <!-- 1: percentage -->
+    <string name="loading">%1$s loaded. You can close the app.</string>
+    <string name="installing">Adding the map. Keep the app open.</string>
+    <!-- 1: date of the map, 2: date of the places -->
+    <string name="map_and_places">Map %1$s, places %2$s</string>
+    <string name="check_updates">Check for updates</string>
+    <string name="check_updates_hint">Once a day. New places load by themselves if it costs no mobile data.</string>
+    <!-- 1: name of a country, 2: size, such as 814 MB -->
+    <string name="mobile_question">Load %1$s with %2$s of mobile data? This can be expensive, above all abroad.</string>
+    <!-- 1: size -->
+    <string name="places_question">There are newer fuel stations, restaurants and hotels. Load them with %1$s of mobile data?</string>
+    <!-- 1: version, such as 0.4.2 -->
+    <string name="version_question">Version %1$s of RideButler is ready. Open the download page?</string>
+    <string name="new_version">New version %1$s</string>
+    <string name="show">Open</string>
+    <string name="not_now">Not now</string>
     <string name="importing">Copying the map: %1$s</string>
     <string name="need_route">Now open your tour as a GPX file.</string>
     <string name="open_gpx">Open GPX file</string>
@@ -99,7 +118,7 @@
     <string name="about">About</string>
     <!-- 1: version, such as 0.4.2 -->
     <string name="about_title">RideButler %1$s</string>
-    <string name="about_text">Map data: © OpenStreetMap contributors, ODbL. Map: Protomaps. Data: %1$s.\n\nPlaces can be closed or missing. Keep a reserve in the tank.\n\nThe app has no access to the internet. Your tours and your position stay on this phone.\n\nLibraries: MapLibre Native (BSD-2-Clause), AndroidX and Kotlin (Apache-2.0). Fonts: Noto Sans (OFL). Symbols: Material Symbols (Apache-2.0).</string>
+    <string name="about_text">Map data: © OpenStreetMap contributors, ODbL. Map: Protomaps. Data: %1$s.\n\nPlaces can be closed or missing. Keep a reserve in the tank.\n\nThe app uses the internet only to load maps, places and the number of the newest version from GitHub. Your tours and your position stay on this phone.\n\nLibraries: MapLibre Native (BSD-2-Clause), AndroidX and Kotlin (Apache-2.0). Fonts: Noto Sans (OFL). Symbols: Material Symbols (Apache-2.0).</string>
     <string name="close">Close</string>
 
     <string name="error_gpx">This is not a readable GPX file.</string>
@@ -110,6 +129,9 @@
     <string name="error_region">This is not a map file of this app, or it is from an older version.</string>
     <string name="error_update">This file only adds to a map. First add the full map file of the same country.</string>
     <string name="error_storage">Copying failed. Is there enough free space? The phone needs as much again as the file is large.</string>
+    <string name="error_space">Not enough free space. While adding a map the phone needs twice its size.</string>
+    <string name="error_download">The download failed. Please try again.</string>
+    <string name="error_no_list">The list of maps cannot be loaded. Is there a connection to the internet?</string>
     <string name="error_memory">This phone has not enough memory for the roads here.</string>
     <string name="error_look_ahead">Not enough memory for this setting. A smaller one is used.</string>
 </resources>

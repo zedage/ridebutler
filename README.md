@@ -12,11 +12,11 @@ your GPX route on an offline map, with fuel stations, food and places to sleep:
 
 > Fuel station X · 34 km on route · + 2.8 km detour
 
-Both distances are real kilometres on the road, not air distance. Everything works without internet.
+Both distances are real kilometres on the road, not air distance. On the way everything works without internet.
 
 ## Status
 
-Beta for Android 10 and newer. Not in any store. Tested in an emulator, first test tours come next.
+Beta for Android 10 and newer. Not in any store, the app loads its maps itself. Tested in an emulator, first test tours come next.
 
 ## Read on
 

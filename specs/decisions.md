@@ -42,3 +42,9 @@
 | 2026-12-28 | Too fast: only a red number | Wish of the operator: discreet, no sound |
 | 2026-12-28 | Pin by holding the map, no question before | Gloves tap by accident; a question costs one more tap every time, a cross undoes it |
 | 2026-12-28 | With a pin the symbols still count from the rider | Nobody may plan the fuel with a distance that starts somewhere else |
+| 2026-12-28 | INTERNET permission after all, only to load | Copying maps by hand is too much for a release. Replaces "No INTERNET permission" and "imported by hand" of 2026-12-27 |
+| 2026-12-28 | Maps in releases of a second repository on GitHub, no server of our own | Free, no limit for the traffic, nothing at home is open to the internet |
+| 2026-12-28 | An index with dates and checksums instead of ETags | One request for all countries, and damaged files are noticed |
+| 2026-12-28 | Loaded places are used at the next start | A list that changes while riding would confuse |
+| 2026-12-28 | Asks when the network is metered, not when it is no Wi-Fi | The hotspot of a phone is Wi-Fi too and costs data |
+| 2026-12-28 | A new version only opens the page | Installing by itself needs one more permission |

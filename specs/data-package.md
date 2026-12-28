@@ -10,7 +10,7 @@
 | `places.tsv` | One place per line: category, OSM value, lat, lon, name, opening hours, phone, town (may be missing in old files) |
 | `speeds.bin` | Speed limits of the roads (missing in regions before app version 0.10) |
 | `map.pmtiles` | Map up to zoom 14, cut from the daily Protomaps build |
-| `region.properties` | `format=2`, `id` (file name of the region), `name`, `date` |
+| `region.properties` | `format=2`, `id` (file name of the region), `name`, `date` (map), `places` (places, missing before app version 0.12: then `date`) |
 
 `data/map.sh REGION` adds the last two. `data/pack.sh REGION` packs:
 
@@ -21,6 +21,8 @@
 With `small` as the second argument it makes only the small ones. The app accepts exactly these sets of files, the full one also without
 `speeds.bin`; the small ones only if `id` is an imported region. A full import replaces the region, also its speed limits. Inside the
 zip the map is cut into entries `map.pmtiles.00`, `.01`, ... of 1 GB, so that no entry needs ZIP64.
+
+Importing `REGION-places.zip` keeps the `date` of the map on the phone and only sets `places`.
 
 With `BBOX` in the conf file a region is a box, otherwise the border of its sources at Geofabrik. Neighbours overlap at the border; the
 app takes the same road and the same place once.
@@ -44,6 +46,21 @@ The same container as `roads.bin` with the magic `RCSP`, and the same tiles. Per
 `roads.bin`, limit forward and backward in km/h, 0 if not known. A road is found by its two junctions, so the file also fits to a `roads.bin` of
 another day. Two roads between the same junctions with different limits are left out. `OFFLINE=1 data/build.sh REGION` uses
 the sources of the last run without a download.
+
+## Publishing
+
+`data/publish.sh places|maps` builds, `data/publish.py` checks and uploads to the one release `data` of `zedage/ridebutler-maps`. A
+repository of its own, so that the key for uploading cannot change the code or the app.
+
+- `index.tsv`: first line `ridebutler-index<TAB>1`, then per file: kind (`maps` or `places`), region, name, date, file, bytes, SHA-256, counts.
+  The app ignores other kinds and further columns; any other change needs a new number in the first line.
+- Packages above 1900 MiB are cut, because GitHub takes less than 2 GiB per file. The rows of a package are in the order of its parts.
+- File names contain the checksum, so a name never gets another content. The index goes last. Files of the index before stay until the
+  next run, for downloads that are running.
+- Not published: damaged or incomplete files, an older date, or less than 90 % of the last time in any count (fuel, food and sleep each,
+  size of roads, limits and map). `FORCE=1` skips only the last one.
+- Sources are updated with the daily changes (`pyosmium-up-to-date`), for maps loaded completely again. Compared for Slovakia on
+  2026-12-28: all 42 million objects equal, 1503 more just outside the border.
 
 ## Rules for OSM tags (`cli/Osm.kt`)
 

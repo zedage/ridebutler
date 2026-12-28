@@ -1,45 +1,45 @@
 # Install
 
-You need the app and one map file for each country you ride through:
+You need the app and a map for each country you ride through. The app loads the maps itself.
 
-| File | What it is |
-|---|---|
-| `ridebutler-0.11.0.apk` | the app |
-| `switzerland.zip`, `france.zip`, ... | map, roads and places of a country |
+## The app
 
-The Swiss file also covers at least 25 km around Switzerland.
+1. On the phone open the [newest version](https://github.com/zedage/ridebutler/releases/latest) and tap the file `ridebutler-0.12.0.apk`,
+   or the number that is there now.
+2. Android warns about apps from unknown sources. Allow it for your browser and install.
+3. Open RideButler and allow the location: **Precise** and **While using the app**.
 
-## With a USB cable
+## The maps
 
-1. Connect the phone to the computer. On the phone tap the USB message and choose **File transfer**.
-2. Copy the files into the folder **Download** of the phone.
-3. On the phone open the app **Files**, go to Downloads and tap the `.apk` file.
-4. Android warns about apps from unknown sources. Allow it for **Files** and install.
-5. Open RideButler and allow the location: **Precise** and **While using the app**.
-6. Tap **Choose map file** and pick a country. Keep the app open while it copies.
-7. More countries: **Menu**, **Map files**, **Add a file**.
-8. Delete the `.zip` files from Downloads now. The app has its own copy.
+1. Tap **Choose a map**, later **Menu**, **Map files**.
+2. Tap **Download** beside a country. The size is shown: from about 250 MB to 3 GB, so better do it at home. Without Wi-Fi the app asks first.
+3. You can close the app while it loads. Open it again when it is done: then the map is added, and the app has to stay open for that.
 
-While copying, the phone needs the space twice. With little space, copy one country after the other.
+While a map is added, the phone needs the space twice. The Swiss map also covers at least 25 km around Switzerland.
 
-## Update
+## Updates
 
-- **App:** install the new `.apk` over the old one. Do not remove the app first, or the maps are gone too.
-- **From 0.3 or older:** the old map file does not work any more. Add the new one.
-- **A country:** add the new file, it replaces the old one.
-- **Places only:** a file such as `switzerland-places.zip` is small. Add it like a map file. The map stays.
-- **Speed limits:** maps from before version 0.10 do not have them. Add the small file, such as `switzerland-speeds.zip`, like a map
-  file. The map stays.
+- **Fuel stations, restaurants, hotels:** new ones come every week. The app looks once a day, loads them by itself if it costs no mobile
+  data, and uses them the next time you start it. On the way nothing changes.
+- **Maps, roads and speed limits:** new every few months. **Map files** then shows **Update**. The app never loads a map by itself.
+- **The app:** it tells you when there is a new version and opens the page. Install the new file over the old one. Do not remove the app
+  first, or the maps are gone too.
+- You do not want that? Switch off **Check for updates** under **Map files**.
+
+## By hand, without internet on the phone
+
+Map files that you [build yourself](map-data.md) also work: copy the `.zip` to the phone and tap **Map files**, **Add a file**.
+
+- Keep the app open while it copies. Then delete the `.zip`, the app has its own copy.
+- `switzerland-places.zip` has only the places and `switzerland-speeds.zip` only the speed limits. They add to a map that is already there.
 
 ## From routecompanion to RideButler
 
 The app was called routecompanion before. RideButler is a new app for the phone, so it does not take over the maps and settings.
-
-1. Install RideButler, add the map files and open your GPX file. The map files are the same as before.
-2. Remove routecompanion. With little space, remove it first.
+Install RideButler, load the maps, open your GPX file, then remove routecompanion. With little space, remove it first.
 
 ## New rules from Google
 
-In 2027 Google starts to block apps of developers it does not know, step by step in all countries. For a small group there is a
-free account for up to 50 phones. Without it, each phone needs a one-time setting with a waiting time of one day.
+In 2027 Google starts to block apps of developers it does not know, step by step in all countries. The owner of RideButler plans to
+register before that, then nothing changes for you.
 Details: <https://developer.android.com/developer-verification>
