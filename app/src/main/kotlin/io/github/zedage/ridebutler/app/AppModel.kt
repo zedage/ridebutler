@@ -224,6 +224,22 @@ class AppModel(private val app: Application) : AndroidViewModel(app) {
     var aroundFailed by mutableStateOf<Pair<LatLon, Int>?>(null)
         private set
 
+    /** A spot on the map, set by holding it. The list then shows the places around it. Null most of the time. */
+    var pin by mutableStateOf<LatLon?>(null)
+        private set
+
+    /** The places around the [pin], null while they are measured. */
+    var pinned by mutableStateOf<Nearby?>(null)
+        private set
+
+    /** The memory was too small for the roads around the pin. */
+    var pinFailed by mutableStateOf(false)
+        private set
+    private var pinning: Job? = null
+
+    /** A new pin has to be shown on the map once. */
+    var isPinNew = false
+
     /** How far ahead the list is complete: the chosen distance, less while the next section is missing. Null if nothing is known. */
     val shownM: Double? by derivedStateOf { route?.reachM(positionM, corridorM.toDouble())?.coerceAtMost(lookAheadM.toDouble()) }
 
@@ -233,7 +249,7 @@ class AppModel(private val app: Application) : AndroidViewModel(app) {
     /** There was not enough memory for the roads from here on. */
     val isStuck: Boolean by derivedStateOf { shownM == null && failedAtM != null }
 
-    val list: List<UpcomingPlace> by derivedStateOf { upcoming(category) }
+    val list: List<UpcomingPlace> by derivedStateOf { if (pin != null) pinned?.list(category).orEmpty() else upcoming(category) }
 
     private fun upcoming(category: Category): List<UpcomingPlace> {
         if (around) return nearby?.list(category).orEmpty()
@@ -241,7 +257,7 @@ class AppModel(private val app: Application) : AndroidViewModel(app) {
         return upcoming(r.places, category, positionM, corridorM.toDouble(), shownM ?: return emptyList())
     }
 
-    /** The next place of each category, for the small symbols on the map. */
+    /** The next place of each category, for the small symbols on the map. Always from the rider, never from the pin. */
     val next: Map<Category, UpcomingPlace?> by derivedStateOf {
         Category.entries.associateWith { upcoming(it).firstOrNull() }
     }
@@ -270,6 +286,8 @@ class AppModel(private val app: Application) : AndroidViewModel(app) {
         failedAtM = null
         before = old.takeIf { !isLoaded() }
         loadAhead()
+        // First what the rider is waiting for
+        pin?.let(::lookAroundPin)
         lookAround()
     }
 
@@ -280,6 +298,7 @@ class AppModel(private val app: Application) : AndroidViewModel(app) {
     }
 
     fun chooseAround(value: Boolean) {
+        removePin()
         if (value == around) return
         around = value
         selected = null
@@ -290,6 +309,51 @@ class AppModel(private val app: Application) : AndroidViewModel(app) {
         if (value && route == null) startFollowing()
         lookAround()
         loadAhead()
+    }
+
+    fun placePin(at: LatLon) {
+        pin = at
+        isPinNew = true
+        selected = null
+        listOpen = true
+        pauseFollowing()
+        lookAroundPin(at)
+    }
+
+    fun removePin() {
+        if (pin == null) return
+        pinning?.cancel()
+        pin = null
+        pinned = null
+        pinFailed = false
+        selected = null
+    }
+
+    /** Measures once: a pin does not move. The roads are not kept, for the sake of the memory. */
+    private fun lookAroundPin(at: LatLon) {
+        pinning?.cancel()
+        pinned = null
+        pinFailed = false
+        surroundings = null
+        val limitM = corridorM.toDouble()
+        val dirs = regions.map { it.dir }
+        pinning = viewModelScope.launch {
+            val result = try {
+                roads.withLock {
+                    withContext(Dispatchers.Default) {
+                        val s = Surroundings.load(dirs, at, limitM)
+                        s.from(s.onRoad(at) ?: at, limitM)
+                    }
+                }
+            } catch (_: OutOfMemoryError) {
+                null
+            } catch (_: IOException) {
+                null
+            }
+            pinFailed = result == null
+            pinned = result
+            if (result != null) pin = result.at
+        }
     }
 
     private fun here() = location?.let { LatLon(it.latitude, it.longitude) }
@@ -333,6 +397,8 @@ class AppModel(private val app: Application) : AndroidViewModel(app) {
         surroundings = null
         nearby = null
         aroundFailed = null
+        // First what the rider is waiting for
+        pin?.let(::lookAroundPin)
         lookAround()
     }
 
@@ -353,8 +419,9 @@ class AppModel(private val app: Application) : AndroidViewModel(app) {
 
     fun saveView() = prefs.edit { putString("view", view?.run { "$lat $lon $zoom" }) }
 
-    /** Back to the own position, away from a chosen place. */
+    /** Back to the own position, away from a chosen place or a pin. */
     fun followPosition() {
+        removePin()
         selected = null
         startFollowing()
     }
@@ -386,9 +453,13 @@ class AppModel(private val app: Application) : AndroidViewModel(app) {
         if (untouchedMs >= FOLLOW_AGAIN_MS) startFollowing()
     }
 
+    /** Whether a way can be drawn to a place around the pin: it may be far away from the rider and the route. */
+    fun isInReach(place: Place) = !around && route?.places?.any { it.place == place } == true ||
+        here()?.let { distanceM(it, LatLon(place.lat, place.lon)) <= MAX_FROM_RIDER_M } == true
+
     /** The way to a place and back to the route. Again for the same place: a new way from here. */
     fun routeTo(place: Place) = launchWork {
-        if (around) {
+        if (around || pin != null && route?.places?.none { it.place == place } == true) {
             routeFromHere(place)
             return@launchWork
         }
@@ -420,26 +491,27 @@ class AppModel(private val app: Application) : AndroidViewModel(app) {
         val here = here()
         val routeM = progress?.positionM ?: 0.0
         val roadM = nearby?.list(place.category)?.find { it.place == place }?.aheadM ?: corridorM.toDouble()
-        val detour = here?.let { plan(route?.track, place, routeM, roadM, it) }
+        val detour = here?.let { plan(route?.track, place, routeM, roadM, it, isFromRider = true) }
         if (detour == null) error = R.string.error_no_way else show(detour, routeM)
     }
 
     private fun show(detour: Detour, routeM: Double) {
         isDetourNew = true
+        removePin()
         selected = null
         listOpen = false
         start(DetourRide(detour, routeM = routeM))
         location?.let(::locate)
     }
 
-    private suspend fun plan(track: Track?, place: Place, leaveM: Double, detourM: Double, rider: LatLon?): Detour? {
+    private suspend fun plan(track: Track?, place: Place, leaveM: Double, detourM: Double, rider: LatLon?, isFromRider: Boolean = false): Detour? {
         searching = true
         try {
             val dirs = regions.map { it.dir }
             return roads.withLock {
                 withContext(Dispatchers.Default) {
                     Detour.plan(dirs, track, place, leaveM, detourM, rider)
-                        ?: rider?.takeIf { !around }?.let { Detour.plan(dirs, track, place, leaveM, detourM) }
+                        ?: rider?.takeIf { !isFromRider }?.let { Detour.plan(dirs, track, place, leaveM, detourM) }
                 }
             }
         } finally {
@@ -567,6 +639,7 @@ class AppModel(private val app: Application) : AndroidViewModel(app) {
         }
         activate(null)
         endDetour()
+        removePin()
         progress = null
         route = null
         view = null
@@ -600,6 +673,7 @@ class AppModel(private val app: Application) : AndroidViewModel(app) {
         val old = shownRoute()?.id
         activate(id)
         endDetour()
+        removePin()
         listOpen = false
         around = false
         forgetAround()

@@ -69,6 +69,16 @@
     <string name="around_no_road">No known road near you, so nothing can be measured.</string>
     <string name="around_stuck">Not enough memory for the roads around you. Choose a shorter distance above.</string>
 
+    <string name="hold_map">Hold a spot on the map to look around it.</string>
+    <string name="pin_hint">Around the pin, not around you</string>
+    <string name="remove_pin">Remove the pin</string>
+    <string name="from_pin">On the road from the pin</string>
+    <string name="pin_measuring">Measuring the roads around the pin…</string>
+    <!-- 1: distance -->
+    <string name="pin_nothing">Nothing within %1$s on the road from the pin.</string>
+    <string name="pin_no_road">No known road within 2 km of the pin, so nothing can be measured.</string>
+    <string name="pin_stuck">Not enough memory for the roads around the pin. Choose a shorter distance above.</string>
+
     <string name="route_there">Route there</string>
     <string name="route_again">New route from here</string>
     <string name="searching">Looking for the way…</string>

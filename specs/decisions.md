@@ -40,3 +40,5 @@
 | 2026-12-28 | Unknown speed limits are not shown | A guess such as 80 would be dangerously wrong in towns |
 | 2026-12-28 | Speed limits as a small file of their own | Nobody has to copy the large maps again |
 | 2026-12-28 | Too fast: only a red number | Wish of the operator: discreet, no sound |
+| 2026-12-28 | Pin by holding the map, no question before | Gloves tap by accident; a question costs one more tap every time, a cross undoes it |
+| 2026-12-28 | With a pin the symbols still count from the rider | Nobody may plan the fuel with a distance that starts somewhere else |

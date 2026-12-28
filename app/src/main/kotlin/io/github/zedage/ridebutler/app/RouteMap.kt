@@ -7,6 +7,7 @@ import android.graphics.Canvas
 import android.graphics.Paint
 import android.location.Location
 import android.os.SystemClock
+import android.view.HapticFeedbackConstants
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -22,10 +23,12 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
+import androidx.core.graphics.drawable.toBitmap
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import io.github.zedage.ridebutler.core.Category
+import io.github.zedage.ridebutler.core.LatLon
 import io.github.zedage.ridebutler.core.UpcomingPlace
 import io.github.zedage.ridebutler.core.Track
 import java.io.File
@@ -112,7 +115,10 @@ fun RouteMap(model: AppModel, dark: Boolean, zoomer: Zoomer, clearPx: Int, modif
     var before by remember { mutableStateOf<CameraPosition?>(null) }
     DisposableEffect(map) {
         val listener = MapLibreMap.OnCameraMoveStartedListener { reason ->
-            if (reason == MapLibreMap.OnCameraMoveStartedListener.REASON_API_GESTURE) before = null
+            if (reason == MapLibreMap.OnCameraMoveStartedListener.REASON_API_GESTURE) {
+                before = null
+                zoomer.isPlaced = true
+            }
         }
         val reach = 30 * resources.displayMetrics.density
         val click = MapLibreMap.OnMapClickListener { point ->
@@ -121,6 +127,12 @@ fun RouteMap(model: AppModel, dark: Boolean, zoomer: Zoomer, clearPx: Int, modif
             fun distance(p: UpcomingPlace) = m.projection.toScreenLocation(LatLng(p.place.lat, p.place.lon)).let { hypot(it.x - finger.x, it.y - finger.y) }
             // Beside every symbol: closes the details
             model.selected = (model.list + listOfNotNull(model.targetEntry())).minByOrNull(::distance)?.takeIf { distance(it) < reach }
+            true
+        }
+        // Holding and not tapping: gloves and drops tap by accident
+        val hold = MapLibreMap.OnMapLongClickListener { point ->
+            view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+            model.placePin(LatLon(point.latitude, point.longitude))
             true
         }
         // Zooming with two fingers keeps following, moving the map ends it. A chosen place only pauses it.
@@ -133,11 +145,17 @@ fun RouteMap(model: AppModel, dark: Boolean, zoomer: Zoomer, clearPx: Int, modif
         map?.locationComponent?.addOnCameraTrackingChangedListener(tracking)
         map?.addOnCameraMoveStartedListener(listener)
         map?.addOnMapClickListener(click)
+        map?.addOnMapLongClickListener(hold)
         // Every zoom that the app did not make itself is the choice of the rider
         val idle = MapLibreMap.OnCameraIdleListener {
             val at = map?.cameraPosition ?: return@OnCameraIdleListener
             if (model.selected != null || shown == null && (model.route != null || model.location == null)) {
                 zoomer.last = at.zoom
+                return@OnCameraIdleListener
+            }
+            if (!zoomer.isPlaced) {
+                zoomer.last = at.zoom
+                zoomer.isPlaced = abs(at.zoom - model.zoom) < 0.05
                 return@OnCameraIdleListener
             }
             if (!zoomer.isMoving && abs(at.zoom - zoomer.last) > 0.05) model.keepZoom(at.zoom)
@@ -149,6 +167,7 @@ fun RouteMap(model: AppModel, dark: Boolean, zoomer: Zoomer, clearPx: Int, modif
         onDispose {
             map?.removeOnCameraMoveStartedListener(listener)
             map?.removeOnMapClickListener(click)
+            map?.removeOnMapLongClickListener(hold)
             map?.removeOnCameraIdleListener(idle)
             zoomer.map = null
             map?.locationComponent?.removeOnCameraTrackingChangedListener(tracking)
@@ -176,6 +195,7 @@ fun RouteMap(model: AppModel, dark: Boolean, zoomer: Zoomer, clearPx: Int, modif
             }
             zoomer.isApp = false
             zoomer.last = m.cameraPosition.zoom
+            zoomer.isPlaced = true
         }
     }
 
@@ -256,6 +276,19 @@ fun RouteMap(model: AppModel, dark: Boolean, zoomer: Zoomer, clearPx: Int, modif
         )
         zoomer.isApp = false
     }
+
+    // After the following, which would stop the movement to the pin
+    val pin = model.pin
+    LaunchedEffect(style, pin) {
+        val s = style ?: return@LaunchedEffect
+        s.source(PIN).setGeoJson(FeatureCollection.fromFeatures(listOfNotNull(pin?.let { Feature.fromGeometry(Point.fromLngLat(it.lon, it.lat)) })))
+        if (pin == null || !model.isPinNew) return@LaunchedEffect
+        model.isPinNew = false
+        before = null
+        val m = map ?: return@LaunchedEffect
+        // The list covers a part of the map now: the pin must not be below it
+        m.animateCamera(CameraUpdateFactory.newCameraPosition(flat(pin.lat, pin.lon, m.cameraPosition.zoom)))
+    }
 }
 
 /** The style with the maps of all regions as its one source. */
@@ -275,6 +308,9 @@ class Zoomer(private val model: AppModel) {
 
     /** MapLibre ends the following when the app moves the map, as if the rider had done it. */
     var isApp = false
+
+    /** False while the map still shows the whole world after the start: that is no choice of the rider. */
+    var isPlaced = false
     private var target = 0.0
     private var until = 0L
 
@@ -327,6 +363,8 @@ val DETOUR_COLOR = androidx.compose.ui.graphics.Color(0xFFFF7A00)
 private const val DETOUR = "detour"
 private const val DETOUR_BACK = "detour-back"
 private const val PLACES = "places-ahead"
+val PIN_COLOR = androidx.compose.ui.graphics.Color(0xFF8E24AA)
+private const val PIN = "pin"
 private const val SELECTED = "place-selected"
 
 private fun Style.source(id: String) = getSourceAs<GeoJsonSource>(id)!!
@@ -346,7 +384,7 @@ private fun addLayers(context: Context, style: Style, dark: Boolean) {
         style.addImage(c.name, badge(context, c, (34 * density).toInt()))
         style.addImage(c.name + "-big", badge(context, c, (52 * density).toInt()))
     }
-    for (id in listOf(OTHERS, ROUTE, DETOUR, DETOUR_BACK, PLACES, SELECTED)) style.addSource(GeoJsonSource(id))
+    for (id in listOf(OTHERS, ROUTE, DETOUR, DETOUR_BACK, PIN, PLACES, SELECTED)) style.addSource(GeoJsonSource(id))
     val halo = if (dark) "#000000" else "#ffffff"
     val ink = if (dark) "#ffffff" else "#000000"
     // With new colours MapLibre has already put the own position back: it has to stay on top. The layers still have their old names.
@@ -359,6 +397,8 @@ private fun addLayers(context: Context, style: Style, dark: Boolean) {
     add(LineLayer("detour-back", DETOUR_BACK).withProperties(lineColor(DETOUR_COLOR.toArgb()), lineWidth(5.5f), lineDasharray(arrayOf(1.6f, 1.2f))))
     add(LineLayer("detour-edge", DETOUR).withProperties(lineColor("#000000"), lineWidth(9f), *round))
     add(LineLayer("detour-line", DETOUR).withProperties(lineColor(DETOUR_COLOR.toArgb()), lineWidth(6f), *round))
+    val size = (48 * density).toInt()
+    style.addImage(PIN, ContextCompat.getDrawable(context, R.drawable.pin)!!.toBitmap(size, size))
     for ((id, suffix) in listOf(PLACES to "", SELECTED to "-big")) {
         val icon = org.maplibre.android.style.expressions.Expression.concat(get("icon"), org.maplibre.android.style.expressions.Expression.literal(suffix))
         add(
@@ -369,6 +409,7 @@ private fun addLayers(context: Context, style: Style, dark: Boolean) {
             ),
         )
     }
+    add(SymbolLayer("pin-symbol", PIN).withProperties(iconImage(PIN), iconAnchor(Property.ICON_ANCHOR_BOTTOM), iconAllowOverlap(true), iconIgnorePlacement(true)))
 }
 
 /** White symbol on a coloured disc. */

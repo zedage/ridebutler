@@ -32,6 +32,12 @@ class Surroundings(private val graph: RoadGraph, private val places: List<Place>
     /** Whether all roads for this search are loaded. */
     fun covers(at: LatLon, limitM: Double) = distanceM(center, at) + limitM <= radiusM
 
+    /** The nearest point on a road where one can stop: a finger on the map does not hit it exactly. Null if none is within [MAX_PIN_M]. */
+    fun onRoad(at: LatLon): LatLon? {
+        val p = graph.near(at.lat, at.lon, MAX_PIN_M).firstOrNull { !graph.isNoAccess(it.edge) } ?: return null
+        return graph.shape(p.edge, p.offsetM, p.offsetM).first()
+    }
+
     /** Road distance from [at] to every place within [limitM], in all directions. Turning round at the start is allowed. */
     fun from(at: LatLon, limitM: Double): Nearby {
         if (!isMapped) return Nearby(at, limitM, Nearby.State.NO_MAP, emptyList())
@@ -77,6 +83,7 @@ class Surroundings(private val graph: RoadGraph, private val places: List<Place>
     companion object {
         /** So far the rider can move before files are read again. */
         private const val SPARE_M = 3_000.0
+        private const val MAX_PIN_M = 2_000.0
 
         fun load(regions: List<File>, at: LatLon, limitM: Double): Surroundings {
             val point = Track(null, listOf(at))

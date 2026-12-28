@@ -50,6 +50,7 @@ Only a part of the route is calculated. The list from it is the same as from the
 
 - One Dijkstra from the nearest road within 200 m of the rider (`RoadGraph.start`, the same as for the drawn way), up to the corridor.
 - Distance: on the road, plus the air distance from the road to the place. Turning round at the start is allowed, one-way streets count.
+- A pin first moves to the nearest road within 2 km (`onRoad`), not to a motorway: on a small map nobody hits a road exactly.
 - No map file and no road near are states of their own (`Nearby.State`), never an empty list.
 
 ## The way to a place (`Detour`)

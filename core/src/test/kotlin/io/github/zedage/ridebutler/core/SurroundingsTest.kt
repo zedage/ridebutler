@@ -52,6 +52,17 @@ class SurroundingsTest {
     }
 
     @Test
+    fun `a pin beside the road moves onto it, but not onto a motorway`() {
+        val net = Net().node("a", 0, 0).node("b", 4000, 0).node("m", 0, 900).node("n", 4000, 900).road("a", "b").road("m", "n", motorway = true)
+        val around = net.around(net.fuel("east", 3000, 10))
+        val pin = assertNotNull(around.onRoad(Net.position(1000.0, 800.0)))
+        assertEquals(0.0, distanceM(Net.position(1000.0, 0.0), pin), 2.0)
+        assertEquals(2010.0, around.from(pin, 5_000.0).list(Category.FUEL).single().aheadM, 20.0)
+        assertNotNull(around.onRoad(net.at("a")))
+        assertNull(around.onRoad(Net.position(1000.0, -2500.0)))
+    }
+
+    @Test
     fun `no road and no map are not the same as nothing there`() {
         val net = Net().node("a", 0, 0).node("b", 5000, 0).road("a", "b")
         assertEquals(Nearby.State.NO_ROAD, net.around().from(Net.position(0.0, 500.0), 5_000.0).state)
