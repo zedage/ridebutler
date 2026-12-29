@@ -53,3 +53,8 @@
 | 2026-12-29 | Auto zoom only in 3D, on by default, + and - shift it | 3D is the view for riding, the flat map stays a calm overview |
 | 2026-12-29 | Auto zoom has its own zoom, separate from the fixed one, and follows the speed without steps | Easier to understand, nearer to the road, and small changes of the speed must not move the map back and forth |
 | 2026-12-29 | Auto zoom one level nearer (18.5 up to 30 km/h), zoom limit 20 | Wish of the operator after a video. The higher limit leaves room for + at low speed |
+| 2026-12-29 | A merge with a new version publishes it, on Google Play and GitHub | One way for both. Replaces `scripts/publish.sh` |
+| 2026-12-29 | Google gets a copy of our signing key | Phones with the app from GitHub update without installing again |
+| 2026-12-29 | The APK on GitHub is the one Google built and signed | The signing key never has to be on GitHub |
+| 2026-12-29 | Own script for the upload instead of an action of a third party | It would hold the access to Google Play, and the APK has to be fetched anyway |
+| 2026-12-29 | `PLAY_TRACK` decides who gets a version | Closed test first, later everybody, without a change of the code |

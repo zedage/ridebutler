@@ -24,7 +24,8 @@ Left: on the road, with the fuel stations ahead. Right: places to sleep, with th
 
 ## Status
 
-Beta for Android 10 and newer. Not in any store, the app loads its maps itself. Tested in an emulator, first test tours come next.
+Beta for Android 10 and newer. Not in any store yet, Google Play is being prepared. The app loads its maps itself. Tested in an
+emulator, first test tours come next.
 
 ## Read on
 

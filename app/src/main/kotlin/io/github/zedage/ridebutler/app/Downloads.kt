@@ -129,6 +129,9 @@ class Downloads(private val app: Application) {
 
         /** Also the page that opens in the browser. */
         const val NEWEST_APP = "https://github.com/zedage/ridebutler/releases/latest"
+
+        /** Opens in the browser. Google Play wants this link inside the app. */
+        const val PRIVACY = "https://github.com/zedage/ridebutler/blob/main/docs/privacy.md"
         private const val FOLDER = "maps"
         private const val TIMEOUT_MS = 15_000
         private const val MAX_INDEX = 1 shl 20

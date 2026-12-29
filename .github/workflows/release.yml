@@ -1,0 +1,103 @@
+name: release
+
+# A new version in app/build.gradle.kts on main goes to Google Play and becomes a release here. How it is set up: docs/release.md
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  # Runs all code of others (Gradle, libraries), so it gets no secrets
+  build:
+    if: vars.PLAY_TRACK != '' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    outputs:
+      version: ${{ steps.version.outputs.new }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: version
+        name: Is the version new?
+        run: |
+          version=$(python3 scripts/play.py version)
+          tag=$(git ls-remote --tags origin "refs/tags/v$version")
+          if [ -n "$tag" ]; then echo "$version is already published"; else echo "new=$version" >> "$GITHUB_OUTPUT"; fi
+      - if: steps.version.outputs.new
+        run: scripts/check.sh
+      - if: steps.version.outputs.new
+        run: ./gradle.sh -q :app:lintRelease :app:bundleRelease
+      - if: steps.version.outputs.new
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: bundle
+          path: app/build/outputs/bundle/release/app-release.aab
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    needs: build
+    if: needs.build.outputs.version
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    # Only main may use it, and only here are the upload key and the access to Google Play
+    environment: play
+    permissions:
+      contents: write
+      id-token: write
+    env:
+      VERSION: ${{ needs.build.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: bundle
+          path: out
+      - name: Sign with the upload key
+        env:
+          UPLOAD_KEY: ${{ secrets.UPLOAD_KEY }}
+          UPLOAD_PASSWORD: ${{ secrets.UPLOAD_PASSWORD }}
+        run: |
+          trap 'rm -f "$RUNNER_TEMP/upload.jks"' EXIT
+          (umask 077 && base64 -d <<< "$UPLOAD_KEY" > "$RUNNER_TEMP/upload.jks")
+          jarsigner -keystore "$RUNNER_TEMP/upload.jks" -storepass:env UPLOAD_PASSWORD out/app-release.aab upload > /dev/null
+          jarsigner -verify out/app-release.aab | grep '^jar verified'
+      # Google trusts this workflow for an hour, there is no lasting key
+      - id: google
+        uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3.1.0
+        with:
+          workload_identity_provider: ${{ vars.PLAY_PROVIDER }}
+          service_account: ${{ vars.PLAY_ACCOUNT }}
+          token_format: access_token
+          access_token_scopes: https://www.googleapis.com/auth/androidpublisher
+          create_credentials_file: false
+      - name: Google Play
+        env:
+          PLAY_TOKEN: ${{ steps.google.outputs.access_token }}
+          TRACK: ${{ vars.PLAY_TRACK }}
+        run: |
+          python3 scripts/play.py upload out/app-release.aab "$TRACK"
+          python3 scripts/play.py apk "out/ridebutler-$VERSION.apk"
+      - name: Check the APK of Google
+        run: |
+          tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          "$tools/apksigner" verify --print-certs "out/ridebutler-$VERSION.apk" | grep -F "$(cat play/signer.txt)"
+          "$tools/aapt2" dump badging "out/ridebutler-$VERSION.apk" | grep -F "versionName='$VERSION'"
+      - name: Release on GitHub
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd out
+          sha256sum "ridebutler-$VERSION.apk" > "ridebutler-$VERSION.apk.sha256"
+          gh release create "v$VERSION" "ridebutler-$VERSION.apk" "ridebutler-$VERSION.apk.sha256" --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" --title "RideButler $VERSION" --generate-notes

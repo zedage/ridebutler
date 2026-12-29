@@ -8,6 +8,7 @@
 | `cli/` | `build` (region from OPL) and `list` (places for a GPX file) |
 | `data/` | Download and filter of OpenStreetMap extracts, in Docker (`osmium`) |
 | `app/` | Android app: Compose, MapLibre Native, `LocationManager` (no Google services) |
+| `play/`, `scripts/play.py`, `release.yml` | Entry on Google Play, and the way of a version to Google Play and GitHub ([docs/release.md](../docs/release.md)) |
 | `docker/`, `gradle.sh` | Build environment in a container, stays warm for an hour |
 
 `RoutePlaces.compute(region, track)` is the entry point for the app and the CLI:
@@ -34,7 +35,7 @@ result. All route metres count from the start of the track.
 - `RegionStore` (in `core`): imports each zip into its own folder in `files/regions`, known file names only, replaces the same region when complete.
   A new folder name each time, because MapLibre caches by path.
 - `Downloads`: the only code with internet. Small files at once, maps through the `DownloadManager` of Android, which goes on when the app is
-  closed. `Updates`: what is offered (`core/Catalog`), running downloads (kept in the settings), and the check once a day.
+  closed. `Updates`: what is offered (`core/Catalog`), running downloads (kept in the settings), and the check once a day (without the version of the app if Google Play installed it).
   Loaded places wait in `files/waiting` and are imported at the next start, before anything is measured; at once only without a
   route. Maps are only loaded on a tap and imported when the app is visible. Questions never appear above 5 km/h or with the rain lock.
 - `MapSource`: all regions on the phone as one map source. An OkHttp interceptor answers the tile requests of MapLibre from the files (`MapTiles` in `core`), the first region with the tile wins. One source per region drew shared tiles up to seven times.
