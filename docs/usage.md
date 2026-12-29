@@ -74,6 +74,11 @@ To unlock, hold **volume up** for one second. A short press still changes the vo
 The map is light, because that is easier to read in the sun. For the night choose **Menu**, **Light or dark**. With
 **Like the phone** the app changes together with the rest of your phone.
 
+## Language
+
+RideButler follows the language of your phone: German, French or Italian, otherwise English. Names on the map stay as on the road signs.
+The names of buttons in this guide are the English ones.
+
 ## Good to know
 
 - On the way everything works without internet. Only loading maps and updates needs it.

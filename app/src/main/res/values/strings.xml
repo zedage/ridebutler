@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name" translatable="false">RideButler</string>
+    <!-- Code of the language of this file, for the names of the countries -->
+    <string name="language">en</string>
 
     <string name="fuel">Fuel</string>
     <string name="food">Food</string>

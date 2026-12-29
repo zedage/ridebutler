@@ -13,6 +13,7 @@ your GPX route on an offline map, with fuel stations, food and places to sleep:
 > Fuel station X · 34 km on route · + 2.8 km detour
 
 Both distances are real kilometres on the road, not air distance. On the way everything works without internet.
+In English, German, French and Italian, like your phone.
 
 <p>
   <img src="docs/images/fuel.png" alt="The map while riding: the route and the fuel stations ahead, each with its distance" width="270">

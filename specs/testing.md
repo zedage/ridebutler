@@ -9,7 +9,8 @@
 - `core`: road networks are invented with `Net` (metres around a point in the sea). Every rule in
   [routing.md](routing.md) has a case: bridge, river, motorway exit, other carriageway, one way, round trip, out and back.
 - `data`: checks before publishing, cutting and index (`data/test_publish.py`).
-- `scripts`: upload to Google Play against invented answers, version and release notes (`scripts/test_play.py`).
+- `scripts`: upload to Google Play against invented answers, version, release notes and the length of the texts for the store
+  (`scripts/test_play.py`).
 - `cli`: OSM rules, cutting ways, the OPL format.
 - `app`: checked by hand in an emulator (API 36), offline: import, GPX, simulated GPS, rain lock with the real key events, dark,
   landscape. Not yet automated, and not yet tested on a real phone.
@@ -82,3 +83,11 @@ a visible step, and the map moved in nearly every picture.
 In the emulator: signed update from 0.13.2 to 0.14.0. With a placeholder package as Google Play and installed by it, no notice about a version on
 GitHub, also not after the daily check, and the list of maps still loads. Installed without a store the notice appears as before. The bundle is
 signed with the upload key, the libraries are aligned to 16 KB. Not yet tested: the real upload and the APK of Google, they need the account.
+
+## Languages (2026-12-29)
+
+In the emulator, German, French and Italian: map, list, details, menu, map files, about, rain lock, upright, landscape and with a font of 1.3.
+Long words first broke the title of the list and the names of the countries, so labels shrink where needed. Signed update from 0.14.0 to 0.15.0
+keeps map and tour. Phone in German: German. Spanish, then German: German. Only Spanish: English. Changed while the app runs with a tour: the
+texts follow, the tour stays. The bundle does not split by language. Not yet read by native speakers of French and Italian.
+In landscape a notice on top no longer covers the speed and the limit.

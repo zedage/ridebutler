@@ -1,0 +1,124 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="language">fr</string>
+
+    <string name="fuel">Essence</string>
+    <string name="food">Manger</string>
+    <string name="sleep">Dormir</string>
+
+    <string name="welcome">À quelle distance est la prochaine station-service sur notre route\u00A0?</string>
+    <string name="need_region">Charge d’abord la carte d’un pays. Tu pourras en ajouter d’autres dans le menu.</string>
+    <string name="choose_region">Choisir une carte</string>
+    <string name="no_position">En attente du GPS. La localisation est-elle activée et autorisée\u00A0?</string>
+    <string name="maps">Cartes</string>
+    <string name="add_region">Ajouter un fichier</string>
+    <string name="delete">Supprimer</string>
+    <string name="cancel">Annuler</string>
+    <string name="delete_question">Supprimer la carte «\u00A0%1$s\u00A0»\u00A0?</string>
+    <string name="delete_hint">Pour la retrouver, tu devras recharger la carte.</string>
+    <string name="show_maps">Afficher les cartes disponibles</string>
+    <string name="download">Charger</string>
+    <string name="update">Mettre à jour</string>
+    <string name="loading">%1$s chargés. Tu peux fermer l’app.</string>
+    <string name="installing">Ajout de la carte en cours. Laisse l’app ouverte.</string>
+    <string name="map_and_places">Carte %1$s, lieux %2$s</string>
+    <string name="check_updates">Rechercher des mises à jour</string>
+    <string name="check_updates_hint">Une fois par jour. Les nouveaux lieux se chargent tout seuls si cela n’utilise pas de données mobiles.</string>
+    <string name="mobile_question">Charger la carte «\u00A0%1$s\u00A0» avec %2$s de données mobiles\u00A0? Cela peut coûter cher, surtout à l’étranger.</string>
+    <string name="places_question">Il y a de nouvelles données pour les stations-service, les restaurants et les hôtels. Les charger avec %1$s de données mobiles\u00A0?</string>
+    <string name="version_question">La version %1$s de RideButler est disponible. Ouvrir la page de téléchargement\u00A0?</string>
+    <string name="new_version">Nouvelle version %1$s</string>
+    <string name="show">Ouvrir</string>
+    <string name="not_now">Pas maintenant</string>
+    <string name="importing">Copie de la carte\u00A0: %1$s</string>
+    <string name="need_route">Ouvre maintenant ton itinéraire en fichier GPX.</string>
+    <string name="open_gpx">Ouvrir un fichier GPX</string>
+    <string name="close_gpx">Fermer le fichier GPX</string>
+    <string name="my_routes">Mes itinéraires</string>
+    <string name="tunnel">Tunnel\u00A0: position estimée</string>
+    <string name="computing">Mesure des routes autour de ton itinéraire…</string>
+    <string name="choose_track">Quelle trace\u00A0?</string>
+    <string name="track_unnamed">Trace %1$d</string>
+
+    <string name="kilometres">%1$s km</string>
+    <string name="metres">%1$s m</string>
+    <string name="kmh">km/h</string>
+    <string name="speed_limit">Limite de vitesse %1$d</string>
+    <string name="detour">+ %1$s de détour</string>
+    <string name="on_the_way">Sur le chemin</string>
+    <string name="back">%1$s pour revenir à l’itinéraire</string>
+    <string name="corridor">Détour max. %1$s</string>
+    <string name="longest_detour">Détour maximal</string>
+    <string name="auto_zoom">Zoom auto</string>
+    <string name="look_ahead">Distance affichée</string>
+    <string name="whole_tour">Tout l’itinéraire</string>
+    <string name="nothing_ahead">Plus rien devant toi avec ce détour.</string>
+    <string name="nothing_within">Rien dans les prochains %1$s avec ce détour.</string>
+    <string name="shown_within">Seuls les prochains %1$s sont affichés. Pour en voir plus\u00A0: Menu, Distance affichée.</string>
+    <string name="stuck">Mémoire insuffisante pour les routes à partir d’ici. Les lieux ne sont pas affichés. Choisis moins sous Menu, Distance affichée.</string>
+    <string name="opening_hours">Ouvert\u00A0: %1$s</string>
+    <string name="exact_spot">Endroit exact</string>
+    <string name="needs_internet">Pour les photos, les avis et les prix. Nécessite Internet.</string>
+    <string name="call">Appeler</string>
+    <string name="unnamed">Sans nom</string>
+
+    <string name="off_route">Hors de l’itinéraire. Les distances partent de l’endroit où tu l’as quitté.</string>
+    <string name="from_start">Les distances partent du départ.</string>
+    <string name="gaps">Aucune route n’est connue pour %1$s de cette trace. Rien n’est affiché à partir de là.</string>
+
+    <string name="on_the_route">Sur l’itinéraire</string>
+    <string name="around_me">Autour de moi</string>
+    <string name="around_hint">Autour de toi dans toutes les directions, pas seulement devant.</string>
+    <string name="from_here">Par la route depuis ici</string>
+    <string name="up_to">Max. %1$s</string>
+    <string name="around_nothing">Rien à moins de %1$s par la route depuis ici.</string>
+    <string name="around_no_map">Pas de carte pour cet endroit. Ajoute le pays sous Cartes.</string>
+    <string name="around_no_road">Aucune route connue près de toi, donc rien ne peut être mesuré.</string>
+    <string name="around_stuck">Mémoire insuffisante pour les routes autour de toi. Choisis une distance plus courte en haut.</string>
+
+    <string name="hold_map">Appuie longuement sur la carte pour chercher autour de cet endroit.</string>
+    <string name="pin_hint">Autour du repère, pas autour de toi</string>
+    <string name="remove_pin">Retirer le repère</string>
+    <string name="from_pin">Par la route depuis le repère</string>
+    <string name="pin_measuring">Mesure des routes autour du repère…</string>
+    <string name="pin_nothing">Rien à moins de %1$s par la route depuis le repère.</string>
+    <string name="pin_no_road">Aucune route connue à moins de 2 km du repère, donc rien ne peut être mesuré.</string>
+    <string name="pin_stuck">Mémoire insuffisante pour les routes autour du repère. Choisis une distance plus courte en haut.</string>
+
+    <string name="route_there">Itinéraire vers ce lieu</string>
+    <string name="route_again">Nouvel itinéraire depuis ici</string>
+    <string name="searching">Recherche du chemin…</string>
+    <string name="way_back">Retour à l’itinéraire</string>
+    <string name="end_detour">Terminer le détour</string>
+
+    <string name="menu">Menu</string>
+    <string name="my_position">Ma position</string>
+    <string name="zoom_in">Zoom avant</string>
+    <string name="zoom_out">Zoom arrière</string>
+    <string name="view_3d">3D</string>
+    <string name="lock">Verrouiller contre la pluie</string>
+    <string name="locked">Verrouillé. Maintiens «\u00A0Volume +\u00A0» pour déverrouiller.</string>
+    <string name="colors">Clair ou sombre</string>
+    <string name="light">Clair</string>
+    <string name="dark">Sombre</string>
+    <string name="like_phone">Comme le téléphone</string>
+    <string name="about">À propos</string>
+    <string name="about_title">RideButler %1$s</string>
+    <string name="about_text">Données cartographiques\u00A0: © les contributeurs d’OpenStreetMap, ODbL. Carte\u00A0: Protomaps. Données\u00A0: %1$s.\n\nDes lieux peuvent être fermés ou manquer. Garde toujours une réserve dans le réservoir.\n\nL’app utilise Internet uniquement pour charger les cartes et les lieux depuis GitHub, et pour y demander s’il existe une version plus récente si elle ne vient pas de Google Play. Tes itinéraires et ta position restent sur ce téléphone.\n\nBibliothèques\u00A0: MapLibre Native (BSD-2-Clause), AndroidX et Kotlin (Apache-2.0). Polices\u00A0: Noto Sans (OFL). Symboles\u00A0: Material Symbols (Apache-2.0).</string>
+    <string name="privacy">Confidentialité</string>
+    <string name="close">Fermer</string>
+
+    <string name="error_gpx">Ce fichier GPX n’est pas lisible.</string>
+    <string name="error_gpx_empty">Il n’y a pas de trace dans ce fichier.</string>
+    <string name="error_gpx_shape">Cet itinéraire n’a que quelques points de passage. Exporte-le comme trace.</string>
+    <string name="error_no_road">Pas de carte pour cette trace. Ajoute les pays sous Cartes.</string>
+    <string name="error_no_way">Aucun chemin trouvé vers ce lieu.</string>
+    <string name="error_region">Ce n’est pas un fichier de carte de cette app, ou il vient d’une version plus ancienne.</string>
+    <string name="error_update">Ce fichier complète seulement une carte. Ajoute d’abord la carte complète du même pays.</string>
+    <string name="error_storage">La copie a échoué. Y a-t-il assez d’espace libre\u00A0? Le téléphone a besoin d’encore autant de place que la taille du fichier.</string>
+    <string name="error_space">Pas assez d’espace libre. Pendant l’ajout, une carte prend deux fois sa taille.</string>
+    <string name="error_download">Le chargement a échoué. Réessaie.</string>
+    <string name="error_no_list">Impossible de charger la liste des cartes. As-tu une connexion Internet\u00A0?</string>
+    <string name="error_memory">Ce téléphone n’a pas assez de mémoire pour les routes d’ici.</string>
+    <string name="error_look_ahead">Mémoire insuffisante pour ce réglage. Un réglage plus petit est utilisé.</string>
+</resources>

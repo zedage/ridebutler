@@ -10,8 +10,8 @@ android {
         applicationId = "io.github.zedage.ridebutler"
         minSdk = 29
         targetSdk = 37
-        versionCode = 20
-        versionName = "0.14.0"
+        versionCode = 21
+        versionName = "0.15.0"
         // Phones, and the emulator for tests
         ndk { abiFilters += listOf("arm64-v8a", "x86_64") }
     }
@@ -29,6 +29,10 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
     buildFeatures { compose = true }
+    // Libraries bring many more. Without this a phone with Spanish and then German would get English instead of German.
+    androidResources { localeFilters += listOf("en", "de", "fr", "it") }
+    // Without internet Google Play cannot load a language after the phone was changed to it
+    bundle { language { enableSplit = false } }
     lint {
         abortOnError = true
         error += listOf("MissingTranslation", "ExtraTranslation", "HardcodedText", "UnusedResources")

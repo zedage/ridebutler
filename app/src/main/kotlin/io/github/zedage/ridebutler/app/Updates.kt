@@ -167,7 +167,7 @@ class Updates(
         if (progress(offer.id) != null) return
         try {
             if (!downloads.hasSpaceFor(running.sumOf { it.offer.bytes } + offer.bytes)) return onError(R.string.error_space)
-            running += Running(offer, offer.parts.map { downloads.enqueue(it, offer.name, isMeteredAllowed) })
+            running += Running(offer, offer.parts.map { downloads.enqueue(it, mapName(app.resources, offer.name), isMeteredAllowed) })
             save()
         } catch (_: IOException) {
             onError(R.string.error_storage)

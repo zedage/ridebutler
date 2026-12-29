@@ -1,0 +1,1 @@
+- New languages: German, French and Italian. The app follows the language of your phone.

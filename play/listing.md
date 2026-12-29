@@ -1,6 +1,7 @@
 # Entry on Google Play
 
-What stands in the Play Console. Change it here first, then there. Release notes: [whatsnew.txt](whatsnew.txt).
+What stands in the Play Console. Change it here first, then there. Release notes: [whatsnew/](whatsnew).
+Translations: [German](listing-de.md), [French](listing-fr.md), [Italian](listing-it.md).
 
 | Field | Value |
 |---|---|

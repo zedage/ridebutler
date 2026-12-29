@@ -58,3 +58,5 @@
 | 2026-12-29 | The APK on GitHub is the one Google built and signed | The signing key never has to be on GitHub |
 | 2026-12-29 | Own script for the upload instead of an action of a third party | It would hold the access to Google Play, and the APK has to be fetched anyway |
 | 2026-12-29 | `PLAY_TRACK` decides who gets a version | Closed test first, later everybody, without a change of the code |
+| 2026-12-29 | German, French and Italian, chosen by the phone, no setting in the app | Wish of the operator. Informal address, German with Swiss spelling for everybody |
+| 2026-12-29 | Release notes go to Google Play only in the languages of the entry there | It is not documented whether Google refuses others, and a missing translation must not stop a release |

@@ -19,6 +19,7 @@ ROOT = Path(__file__).resolve().parent.parent
 API = "https://androidpublisher.googleapis.com/"
 APP = "androidpublisher/v3/applications/io.github.zedage.ridebutler"
 NOTES_MAX = 500  # limit of Google
+LANGUAGES = ["en-US", "de-DE", "fr-FR", "it-IT"]
 APK_TRIES = 40
 APK_WAIT_S = 15
 
@@ -38,10 +39,15 @@ def version(root=ROOT):
 
 
 def notes(root=ROOT):
-    text = (root / "play/whatsnew.txt").read_text().strip()
-    if not 0 < len(text) <= NOTES_MAX:
-        raise Refused(f"play/whatsnew.txt has {len(text)} characters, allowed are 1 to {NOTES_MAX}")
-    return text
+    """What is new, by language."""
+    texts = {}
+    for language in LANGUAGES:
+        file = root / f"play/whatsnew/{language}.txt"
+        text = file.read_text().strip() if file.exists() else ""
+        if not 0 < len(text) <= NOTES_MAX:
+            raise Refused(f"play/whatsnew/{language}.txt has {len(text)} characters, allowed are 1 to {NOTES_MAX}")
+        texts[language] = text
+    return texts
 
 
 def signer(root=ROOT):
@@ -66,7 +72,7 @@ def request(method, path, body=None, kind="application/json"):
         raise Refused(f"No connection to Google Play: {e}") from None
 
 
-def upload(bundle, track, code, text, ask=request):
+def upload(bundle, track, code, texts, ask=request):
     """Returns False if the version was already there."""
     if not track:
         raise Refused("No track")
@@ -84,7 +90,11 @@ def upload(bundle, track, code, text, ask=request):
         got = json.loads(ask("POST", f"upload/{edit}/bundles?uploadType=media", bundle.read_bytes(), "application/octet-stream"))
         if got["versionCode"] != code:
             raise Refused(f"The bundle has the version code {got['versionCode']}, not {code}")
-    release = {"versionCodes": [str(code)], "status": "completed", "releaseNotes": [{"language": "en-US", "text": text}]}
+    # Only languages that the entry in the store has, so that a missing translation there never stops a release
+    listings = json.loads(ask("GET", f"{edit}/listings")).get("listings", [])
+    known = {entry["language"] for entry in listings}
+    news = [{"language": language, "text": text} for language, text in texts.items() if language in known]
+    release = {"versionCodes": [str(code)], "status": "completed", "releaseNotes": news}
     ask("PUT", f"{edit}/tracks/{track}", {"track": track, "releases": [release]})
     ask("POST", f"{edit}:commit")
     return True
