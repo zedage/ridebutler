@@ -8,7 +8,6 @@
 
     <string name="welcome">Quanto dista il prossimo distributore sul nostro percorso?</string>
     <string name="need_region">Carica prima la mappa di un Paese. Potrai aggiungerne altre dal menu.</string>
-    <string name="choose_region">Scegli una mappa</string>
     <string name="no_position">In attesa del GPS. La posizione è attiva e consentita?</string>
     <string name="maps">Mappe</string>
     <string name="add_region">Aggiungi un file</string>
@@ -31,7 +30,6 @@
     <string name="show">Apri</string>
     <string name="not_now">Non ora</string>
     <string name="importing">Copia della mappa: %1$s</string>
-    <string name="need_route">Ora apri il tuo giro come file GPX.</string>
     <string name="open_gpx">Apri un file GPX</string>
     <string name="close_gpx">Chiudi il file GPX</string>
     <string name="my_routes">I miei percorsi</string>
@@ -71,6 +69,7 @@
     <string name="around_hint">Intorno a te in tutte le direzioni, non solo davanti.</string>
     <string name="from_here">Su strada da qui</string>
     <string name="up_to">Max %1$s</string>
+    <string name="around_measuring">Misuro le strade intorno a te…</string>
     <string name="around_nothing">Nulla entro %1$s su strada da qui.</string>
     <string name="around_no_map">Manca la mappa di questo luogo. Aggiungi il Paese in Mappe.</string>
     <string name="around_no_road">Nessuna strada conosciuta vicino a te, quindi non si può misurare nulla.</string>

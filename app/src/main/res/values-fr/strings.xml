@@ -8,7 +8,6 @@
 
     <string name="welcome">À quelle distance est la prochaine station-service sur notre route\u00A0?</string>
     <string name="need_region">Charge d’abord la carte d’un pays. Tu pourras en ajouter d’autres dans le menu.</string>
-    <string name="choose_region">Choisir une carte</string>
     <string name="no_position">En attente du GPS. La localisation est-elle activée et autorisée\u00A0?</string>
     <string name="maps">Cartes</string>
     <string name="add_region">Ajouter un fichier</string>
@@ -31,7 +30,6 @@
     <string name="show">Ouvrir</string>
     <string name="not_now">Pas maintenant</string>
     <string name="importing">Copie de la carte\u00A0: %1$s</string>
-    <string name="need_route">Ouvre maintenant ton itinéraire en fichier GPX.</string>
     <string name="open_gpx">Ouvrir un fichier GPX</string>
     <string name="close_gpx">Fermer le fichier GPX</string>
     <string name="my_routes">Mes itinéraires</string>
@@ -71,6 +69,7 @@
     <string name="around_hint">Autour de toi dans toutes les directions, pas seulement devant.</string>
     <string name="from_here">Par la route depuis ici</string>
     <string name="up_to">Max. %1$s</string>
+    <string name="around_measuring">Mesure des routes autour de toi…</string>
     <string name="around_nothing">Rien à moins de %1$s par la route depuis ici.</string>
     <string name="around_no_map">Pas de carte pour cet endroit. Ajoute le pays sous Cartes.</string>
     <string name="around_no_road">Aucune route connue près de toi, donc rien ne peut être mesuré.</string>

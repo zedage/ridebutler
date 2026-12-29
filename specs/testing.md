@@ -91,3 +91,10 @@ Long words first broke the title of the list and the names of the countries, so 
 keeps map and tour. Phone in German: German. Spanish, then German: German. Only Spanish: English. Changed while the app runs with a tour: the
 texts follow, the tour stays. The bundle does not split by language. Not yet read by native speakers of French and Italian.
 In landscape a notice on top no longer covers the speed and the limit.
+
+## Start without a tour or a map (0.15.1, 2026-12-29)
+
+In the emulator: first start with the question for the location, the list of countries without a tap, without internet (message and button), and
+with **Check for updates** off (only the button). Slovakia loaded for real, then "Around me" by itself. Start without a tour, without GPS and
+outside of the map (a notice instead of an empty map). A tour without its map, one of two tours closed, the last one closed, the only map
+deleted. Signed update from 0.15.0 keeps map and tour.

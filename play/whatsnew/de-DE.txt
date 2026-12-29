@@ -1,1 +1,2 @@
 - Neue Sprachen: Deutsch, Französisch und Italienisch. Die App folgt der Sprache deines Handys.
+- Ohne GPX-Datei zeigt die App sofort, was in deiner Nähe ist, ohne Karte gleich die Länder zum Laden.

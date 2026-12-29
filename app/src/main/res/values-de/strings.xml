@@ -8,7 +8,6 @@
 
     <string name="welcome">Wie weit ist es bis zur nächsten Tankstelle auf unserer Route?</string>
     <string name="need_region">Lade zuerst die Karte eines Landes. Weitere kannst du später im Menü laden.</string>
-    <string name="choose_region">Karte wählen</string>
     <string name="no_position">Warte auf GPS. Ist der Standort eingeschaltet und erlaubt?</string>
     <string name="maps">Karten</string>
     <string name="add_region">Datei hinzufügen</string>
@@ -31,7 +30,6 @@
     <string name="show">Öffnen</string>
     <string name="not_now">Nicht jetzt</string>
     <string name="importing">Karte wird kopiert: %1$s</string>
-    <string name="need_route">Öffne jetzt deine Tour als GPX-Datei.</string>
     <string name="open_gpx">GPX-Datei öffnen</string>
     <string name="close_gpx">GPX-Datei schliessen</string>
     <string name="my_routes">Meine Routen</string>
@@ -71,6 +69,7 @@
     <string name="around_hint">In alle Richtungen um dich herum, nicht nur voraus.</string>
     <string name="from_here">Auf der Strasse ab hier</string>
     <string name="up_to">Bis %1$s</string>
+    <string name="around_measuring">Strassen rund um dich werden gemessen…</string>
     <string name="around_nothing">Nichts innerhalb von %1$s auf der Strasse ab hier.</string>
     <string name="around_no_map">Für diese Gegend fehlt die Karte. Füge das Land unter Karten hinzu.</string>
     <string name="around_no_road">In deiner Nähe ist keine Strasse bekannt, darum lässt sich nichts messen.</string>

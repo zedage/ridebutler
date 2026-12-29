@@ -126,7 +126,7 @@ class AppModel(private val app: Application) : AndroidViewModel(app) {
     var importing by mutableStateOf<Float?>(null)
         private set
     val updates = Updates(app, prefs, viewModelScope, { regions }, { error = it }, ::installMap) {
-        // Not while a route is open: the list must not change on the way
+        // Never while there is a list: it must not change on the way. Then the next start takes them over
         if (route == null && !around) launchWork { installWaiting() }
     }
     var computing by mutableStateOf(false)
@@ -1074,6 +1074,8 @@ class AppModel(private val app: Application) : AndroidViewModel(app) {
         work = viewModelScope.launch {
             old?.join()
             attempt(block)
+            // Without a tour there is only one thing to show
+            if (route == null && !around && regions.isNotEmpty()) chooseAround(true)
         }
     }
 

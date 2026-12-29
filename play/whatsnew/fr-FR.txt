@@ -1,1 +1,2 @@
 - Nouvelles langues : allemand, français et italien. L’app suit la langue de ton téléphone.
+- Sans fichier GPX, l’app montre tout de suite ce qu’il y a autour de toi, et sans carte les pays à charger.

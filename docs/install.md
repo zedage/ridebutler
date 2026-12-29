@@ -4,14 +4,14 @@ You need the app and a map for each country you ride through. The app loads the 
 
 ## The app
 
-1. On the phone open the [newest version](https://github.com/zedage/ridebutler/releases/latest) and tap the file `ridebutler-0.15.0.apk`,
+1. On the phone open the [newest version](https://github.com/zedage/ridebutler/releases/latest) and tap the file `ridebutler-0.15.1.apk`,
    or the number that is there now.
 2. Android warns about apps from unknown sources. Allow it for your browser and install.
 3. Open RideButler and allow the location: **Precise** and **While using the app**.
 
 ## The maps
 
-1. Tap **Choose a map**, later **Menu**, **Map files**.
+1. Without a map the app shows the countries at once. Later you find them under **Menu**, **Map files**.
 2. Tap **Download** beside a country. The size is shown: from about 250 MB to 3 GB, so better do it at home. Without Wi-Fi the app asks first.
 3. You can close the app while it loads. Open it again when it is done: then the map is added, and the app has to stay open for that.
 
