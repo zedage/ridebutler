@@ -76,6 +76,9 @@ The arrow is not always where GPS says. This changes no distance.
 - **In a tunnel** (`TunnelRide`): 2.5 s without GPS, and a tunnel at the last position or at most 50 m and 3 s ahead. Then on along the
   line with the mean of the last five speeds, at most to the end of the tunnel. A measured position always wins at once. Positions
   with an error above 50 m do not count until 30 s after the expected end. After a stop nothing is guessed.
+- **Between two positions** (`SmoothRide`): on at the measured speed, along the line or in the direction of travel with the last turning. The
+  error to the next position fades away in about a second. At most 1.5 s beyond the last position, near a tunnel 4 s. Braking never moves the
+  arrow back, up to 15 m it waits instead. While standing, up to 5 m of noise do not count. Errors above 100 m are shown at once.
 - The distances keep the last measured position: in a traffic jam a guess would make the way to the fuel station too short.
 
 ## The speed limit (`SpeedLimits`)

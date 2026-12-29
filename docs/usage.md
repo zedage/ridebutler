@@ -32,6 +32,8 @@
 - The **target button** (circle with a cross) brings you back to your position at once. Without GPS it waits for it.
 - **3D** tilts the map and turns it so that your direction is always on top, also on foot after some metres. Tap it again for the flat map with north on top.
 - **+** and **-** change the zoom, or use two fingers. The app remembers it for 3D and flat, also after a restart.
+- **Auto zoom** works in 3D while the map follows you: the slower you ride, the nearer the map. **+** and **-** still work, then everything
+  is a bit nearer or further away. Switch it off under **Menu → Auto zoom**, and the zoom stays as you set it.
 - At the edge you see your **speed** from GPS, and the **speed limit** as a small sign. The number turns red if you are more than 2 km/h
   too fast. No sign means: not known. This is common on small roads. Road works, changing signs and limits for certain hours are
   not known to the app. The sign at the road always counts.

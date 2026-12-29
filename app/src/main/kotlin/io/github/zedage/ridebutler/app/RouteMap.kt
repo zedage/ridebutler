@@ -12,15 +12,17 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
 import androidx.core.graphics.drawable.toBitmap
@@ -29,12 +31,14 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import io.github.zedage.ridebutler.core.Category
 import io.github.zedage.ridebutler.core.LatLon
-import io.github.zedage.ridebutler.core.UpcomingPlace
+import io.github.zedage.ridebutler.core.SmoothRide
 import io.github.zedage.ridebutler.core.Track
+import io.github.zedage.ridebutler.core.UpcomingPlace
 import java.io.File
 import kotlin.math.abs
 import kotlin.math.hypot
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
@@ -43,6 +47,7 @@ import org.maplibre.android.camera.CameraPosition
 import org.maplibre.android.camera.CameraUpdateFactory
 import org.maplibre.android.geometry.LatLng
 import org.maplibre.android.geometry.LatLngBounds
+import org.maplibre.android.gestures.StandardScaleGestureDetector
 import org.maplibre.android.location.LocationComponentActivationOptions
 import org.maplibre.android.location.LocationComponentOptions
 import org.maplibre.android.location.OnCameraTrackingChangedListener
@@ -87,8 +92,9 @@ fun RouteMap(model: AppModel, dark: Boolean, zoomer: Zoomer, clearPx: Int, modif
         }
     }
     ForwardLifecycle(view)
-    var height by remember { mutableIntStateOf(0) }
-    AndroidView({ view }, modifier.onSizeChanged { height = it.height })
+    var size by remember { mutableStateOf(IntSize.Zero) }
+    val height = size.height
+    AndroidView({ view }, modifier.onSizeChanged { size = it })
 
     // All of them and not only those on the route: people also look around on the map
     val maps = model.regions.map { it.map }
@@ -100,7 +106,7 @@ fun RouteMap(model: AppModel, dark: Boolean, zoomer: Zoomer, clearPx: Int, modif
         m.uiSettings.isCompassEnabled = false
         m.uiSettings.isLogoEnabled = false
         m.uiSettings.isAttributionEnabled = false // shown under "About" and in the corner of the map
-        m.setMaxZoomPreference(18.0)
+        m.setMaxZoomPreference(20.0)
         val json = withContext(Dispatchers.IO) {
             styleOf(context.assets.open(if (dark) "style-dark.json" else "style-light.json").bufferedReader().use { it.readText() }, maps)
         }
@@ -158,17 +164,26 @@ fun RouteMap(model: AppModel, dark: Boolean, zoomer: Zoomer, clearPx: Int, modif
                 zoomer.isPlaced = abs(at.zoom - model.zoom) < 0.05
                 return@OnCameraIdleListener
             }
-            if (!zoomer.isMoving && abs(at.zoom - zoomer.last) > 0.05) model.keepZoom(at.zoom)
-            zoomer.last = at.zoom
+            if (!zoomer.isWatching) {
+                if (!zoomer.isMoving && abs(at.zoom - zoomer.last) > 0.05) model.keepZoom(at.zoom)
+                zoomer.last = at.zoom
+            }
             at.target?.let { model.view = MapSection(it.latitude, it.longitude, at.zoom) }
         }
         map?.addOnCameraIdleListener(idle)
+        val fingers = object : MapLibreMap.OnScaleListener {
+            override fun onScaleBegin(detector: StandardScaleGestureDetector) = zoomer.touched()
+            override fun onScale(detector: StandardScaleGestureDetector) = Unit
+            override fun onScaleEnd(detector: StandardScaleGestureDetector) = Unit
+        }
+        map?.addOnScaleListener(fingers)
         zoomer.map = map
         onDispose {
             map?.removeOnCameraMoveStartedListener(listener)
             map?.removeOnMapClickListener(click)
             map?.removeOnMapLongClickListener(hold)
             map?.removeOnCameraIdleListener(idle)
+            map?.removeOnScaleListener(fingers)
             zoomer.map = null
             map?.locationComponent?.removeOnCameraTrackingChangedListener(tracking)
         }
@@ -250,13 +265,10 @@ fun RouteMap(model: AppModel, dark: Boolean, zoomer: Zoomer, clearPx: Int, modif
     }
 
     val location = model.location
-    val drawn = model.shown
-    LaunchedEffect(style, drawn) {
-        val here = drawn ?: return@LaunchedEffect
-        val heading = here.heading
-        val component = map?.takeIf { style != null }?.locationComponent ?: return@LaunchedEffect
-        component.renderMode = if (heading == null) RenderMode.NORMAL else RenderMode.GPS
-        component.forceLocationUpdate(Location("").apply { latitude = here.at.lat; longitude = here.at.lon; bearing = heading ?: 0f })
+    LaunchedEffect(style) {
+        val m = map?.takeIf { style != null } ?: return@LaunchedEffect
+        // Compose gives no pictures while the app is not visible
+        drawRide(m, model, zoomer) { size }
     }
 
     // A chosen place stays in view until it is closed
@@ -291,6 +303,51 @@ fun RouteMap(model: AppModel, dark: Boolean, zoomer: Zoomer, clearPx: Int, modif
     }
 }
 
+/** Moves the arrow and with it the map for every picture, and zooms with the speed. Waits while nothing moves: this spares the battery. */
+private suspend fun drawRide(map: MapLibreMap, model: AppModel, zoomer: Zoomer, size: () -> IntSize) {
+    val component = map.locationComponent
+    val ride = SmoothRide()
+    var seen: Shown? = null
+    var lastNs = 0L
+    var drawnNs = 0L
+    var clocksNs = 0L
+    zoomer.isWatching = false
+    var isStill = true
+    while (true) {
+        if (isStill) snapshotFlow { model.shown }.first { it != null && it !== seen }
+        val ns = withFrameNanos { it }
+        // Every second picture of a fast screen: even steps, and enough for the eye
+        if (ns - lastNs < MIN_PICTURE_NS) continue
+        val seconds = ((ns - lastNs) / 1e9).coerceAtMost(1.0)
+        lastNs = ns
+        model.shown?.let {
+            if (it !== seen) ride.see(it.sighting)
+            seen = it
+        }
+        // Pictures and positions use two clocks. Their difference only changes when the phone sleeps, everything else is noise.
+        val between = SystemClock.elapsedRealtimeNanos() - System.nanoTime()
+        if (abs(between - clocksNs) > 50_000_000) clocksNs = between
+        val isMoving = ride.moveTo((ns + clocksNs) / 1e6)
+        val isZooming = component.cameraMode != CameraMode.NONE && zoomer.follow(seen?.sighting?.speedMs, seconds, ns)
+        isStill = !isMoving && !isZooming
+        // The map reports a stop after every single picture, so [Zoomer.follow] looks after the fingers meanwhile
+        zoomer.isWatching = !isStill && component.cameraMode != CameraMode.NONE
+        val at = ride.at ?: continue
+        if (!isMoving) continue
+        val here = LatLng(at.lat, at.lon)
+        // The map is somewhere else: nobody sees the arrow
+        if (component.cameraMode == CameraMode.NONE && ns - drawnNs < 1_000_000_000) {
+            val point = map.projection.toScreenLocation(here)
+            if (point.x < -100 || point.y < -100 || point.x > size().width + 100 || point.y > size().height + 100) continue
+        }
+        drawnNs = ns
+        val heading = ride.heading
+        val mode = if (heading == null) RenderMode.NORMAL else RenderMode.GPS
+        if (component.renderMode != mode) component.renderMode = mode
+        component.forceLocationUpdate(Location("").apply { latitude = at.lat; longitude = at.lon; bearing = heading?.toFloat() ?: 0f })
+    }
+}
+
 /** The style with the maps of all regions as its one source. */
 private fun styleOf(json: String, maps: List<File>): String {
     val tiles = JSONArray().put("${MapSource.open(maps)}/{z}/{x}/{y}")
@@ -300,6 +357,9 @@ private fun styleOf(json: String, maps: List<File>): String {
 
 private const val TILT_3D = 55.0
 private const val FOLLOW_MS = 700L
+
+/** At most 60 pictures a second, with some room for uneven ones. */
+private const val MIN_PICTURE_NS = 15_000_000L
 
 /** The buttons + and -. Knows which changes of the zoom come from the app itself. */
 class Zoomer(private val model: AppModel) {
@@ -316,9 +376,65 @@ class Zoomer(private val model: AppModel) {
 
     val isMoving get() = SystemClock.uptimeMillis() < until
 
+    /** The app moves the map, and nobody has checked yet that it arrived. */
+    private var isUnchecked = false
+
     fun isMovingFor(ms: Long) {
         target = model.zoom
         until = SystemClock.uptimeMillis() + ms + 100
+        isUnchecked = true
+    }
+
+    /** Fingers win over a movement of the app. */
+    fun touched() {
+        until = 0
+        isUnchecked = false
+    }
+
+    /** While the map moves with the rider, [follow] notices what the fingers do. */
+    var isWatching = false
+    private var ownZoom = 0.0
+    private var ownSinceNs = 0L
+
+    /** For one picture: the zoom of the fingers counts as soon as they rest, otherwise the auto zoom goes on. False if nothing changes. */
+    fun follow(speedMs: Double?, seconds: Double, ns: Long): Boolean {
+        val m = map ?: return false
+        val now = m.cameraPosition.zoom
+        if (isMoving) {
+            last = now
+            return true
+        }
+        // MapLibre drops a movement when another one comes in between, such as the first position after the start
+        if (isUnchecked) {
+            isUnchecked = false
+            if (abs(now - model.zoom.coerceIn(m.minZoomLevel, m.maxZoomLevel)) > 0.05) {
+                settle()
+                return true
+            }
+        }
+        if (abs(now - last) > 0.01) {
+            if (abs(now - ownZoom) > 0.001) {
+                ownZoom = now
+                ownSinceNs = ns
+            } else if (ns - ownSinceNs > REST_NS) {
+                model.keepZoom(now)
+                last = now
+            }
+            return true
+        }
+        if (!model.view3d || !model.isAutoZoom || !model.autoZoom.update(speedMs, seconds)) return false
+        last = model.zoom.coerceAtMost(m.maxZoomLevel)
+        m.locationComponent.zoomWhileTracking(last, 0)
+        return true
+    }
+
+    /** To the zoom of the model, such as after switching the auto zoom. */
+    fun settle() {
+        val component = map?.locationComponent ?: return
+        if (component.cameraMode == CameraMode.NONE) return
+        isMovingFor(ZOOM_MS)
+        component.zoomWhileTracking(model.zoom, ZOOM_MS)
+        component.tiltWhileTracking(if (model.view3d) TILT_3D else 0.0, ZOOM_MS)
     }
 
     /** Quick taps add up. */
@@ -335,25 +451,26 @@ class Zoomer(private val model: AppModel) {
 
     private companion object {
         const val ZOOM_MS = 300L
+        const val REST_NS = 300_000_000L
     }
 }
 
 private fun flat(lat: Double, lon: Double, zoom: Double) =
     CameraPosition.Builder().target(LatLng(lat, lon)).zoom(zoom).tilt(0.0).bearing(0.0).padding(0.0, 0.0, 0.0, 0.0).build()
 
-/** Moves smoothly between the positions, which the app gives: the map asks for no location itself. */
+/** The app gives every single position, see [drawRide]: the map asks for no location and adds no movement of its own. */
 @SuppressLint("MissingPermission")
 private fun showPosition(context: Context, map: MapLibreMap, style: Style) {
     val look = LocationComponentOptions.builder(context)
         .foregroundDrawable(R.drawable.position_dot).gpsDrawable(R.drawable.position_arrow).backgroundDrawable(R.drawable.position_none)
         .accuracyAlpha(0f).elevation(0f).enableStaleState(false).trackingGesturesManagement(true)
+        .trackingAnimationDurationMultiplier(0f)
         .build()
     map.locationComponent.apply {
         activateLocationComponent(
             LocationComponentActivationOptions.builder(context, style).useDefaultLocationEngine(false).locationComponentOptions(look).build(),
         )
         isLocationComponentEnabled = true
-        setMaxAnimationFps(30) // spares the battery
     }
 }
 

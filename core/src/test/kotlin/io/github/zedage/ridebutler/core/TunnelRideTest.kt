@@ -18,7 +18,7 @@ class TunnelRideTest {
     }
 
     private fun ms(seconds: Double) = 100_000 + (seconds * 1000).toLong()
-    private fun guess(seconds: Double) = ride.guess(track, tunnels, ms(seconds))
+    private fun guess(seconds: Double) = ride.guess(track, tunnels, ms(seconds))?.routeM
 
     @Test
     fun `goes on at the last speed and waits at the end`() {
@@ -28,6 +28,8 @@ class TunnelRideTest {
         assertEquals(1980.0, guess(50.0)!!, 0.1)
         assertEquals(3000.0, guess(110.0)!!, 0.1)
         assertEquals(3000.0, guess(1000.0)!!, 0.1)
+        assertEquals(20.0, ride.guess(track, tunnels, ms(50.0))!!.speedMs, 0.1)
+        assertEquals(0.0, ride.guess(track, tunnels, ms(110.0))!!.speedMs, 0.0)
     }
 
     @Test

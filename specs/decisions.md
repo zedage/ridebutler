@@ -48,3 +48,8 @@
 | 2026-12-28 | Loaded places are used at the next start | A list that changes while riding would confuse |
 | 2026-12-28 | Asks when the network is metered, not when it is no Wi-Fi | The hotspot of a phone is Wi-Fi too and costs data |
 | 2026-12-28 | A new version only opens the page | Installing by itself needs one more permission |
+| 2026-12-29 | The app calculates the arrow for every picture instead of MapLibre | One new position a second was visible as a kick, and the arrow was a second late |
+| 2026-12-29 | Up to 60 pictures a second instead of 30 | 30 looked uneven. Costs battery only while riding, nothing is drawn while standing |
+| 2026-12-29 | Auto zoom only in 3D, on by default, + and - shift it | 3D is the view for riding, the flat map stays a calm overview |
+| 2026-12-29 | Auto zoom has its own zoom, separate from the fixed one, and follows the speed without steps | Easier to understand, nearer to the road, and small changes of the speed must not move the map back and forth |
+| 2026-12-29 | Auto zoom one level nearer (18.5 up to 30 km/h), zoom limit 20 | Wish of the operator after a video. The higher limit leaves room for + at low speed |

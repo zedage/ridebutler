@@ -14,6 +14,7 @@ import androidx.compose.runtime.setValue
 import androidx.core.content.edit
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import io.github.zedage.ridebutler.core.AutoZoom
 import io.github.zedage.ridebutler.core.Category
 import io.github.zedage.ridebutler.core.Detour
 import io.github.zedage.ridebutler.core.DetourRide
@@ -33,6 +34,7 @@ import io.github.zedage.ridebutler.core.RegionStore
 import io.github.zedage.ridebutler.core.RoutePlaces
 import io.github.zedage.ridebutler.core.RouteProgress
 import io.github.zedage.ridebutler.core.Section
+import io.github.zedage.ridebutler.core.Sighting
 import io.github.zedage.ridebutler.core.SpeedLimits
 import io.github.zedage.ridebutler.core.Surroundings
 import io.github.zedage.ridebutler.core.Track
@@ -79,8 +81,11 @@ private const val SPEED_VALID_MS = 3_000L
 private const val STANDING_MS = 1.0
 private const val SLOW_MS = 3.0
 
+/** Until the first guess in a tunnel. */
+private const val TUNNEL_GO_ON_MS = 4_000L
+
 /** What the map draws as the own position. [isGuessed] in a tunnel. */
-class Shown(val at: LatLon, val heading: Float?, val isGuessed: Boolean)
+class Shown(val sighting: Sighting, val isGuessed: Boolean)
 
 /** A GPX file with several tracks, while the rider chooses one. */
 class TrackChoice(val file: File, val name: String?, val tracks: List<Track>)
@@ -191,7 +196,18 @@ class AppModel(private val app: Application) : AndroidViewModel(app) {
     /** The zoom the rider chose last, for each of the two views. */
     private var zoom3d = prefs.getFloat("zoom3d", 14f)
     private var zoomFlat = prefs.getFloat("zoomFlat", 11f)
-    val zoom: Double get() = (if (view3d) zoom3d else zoomFlat).toDouble()
+
+    /** The slower, the nearer: only in 3D, where it replaces [zoom3d]. */
+    var isAutoZoom by mutableStateOf(prefs.getBoolean("autoZoom", true))
+        private set
+    val autoZoom = AutoZoom()
+
+    /** How much nearer than the auto zoom the rider wants it. */
+    private var autoShift = prefs.getFloat("autoShift", 0f)
+    private val isZoomAuto get() = view3d && isAutoZoom
+
+    /** What the map should have now. */
+    val zoom: Double get() = if (isZoomAuto) autoZoom.zoom + autoShift else (if (view3d) zoom3d else zoomFlat).toDouble()
 
     /** What the map showed last, to continue there after a restart. Null for a new route. */
     var view: MapSection? = prefs.getString("view", null)?.split(' ')?.mapNotNull(String::toDoubleOrNull)
@@ -431,9 +447,20 @@ class AppModel(private val app: Application) : AndroidViewModel(app) {
         prefs.edit { putBoolean("3d", view3d) }
     }
 
+    fun switchAutoZoom(value: Boolean) {
+        isAutoZoom = value
+        autoZoom.start(speedMs())
+        prefs.edit { putBoolean("autoZoom", value) }
+    }
+
+    /** The rider chose this zoom of the map. */
     fun keepZoom(value: Double) {
-        if (view3d) zoom3d = value.toFloat() else zoomFlat = value.toFloat()
-        prefs.edit { putFloat("zoom3d", zoom3d).putFloat("zoomFlat", zoomFlat) }
+        if (isZoomAuto) {
+            // Looking around somewhere else says nothing about riding
+            if (!follow) return
+            autoShift = (value - autoZoom.zoom).toFloat()
+        } else if (view3d) zoom3d = value.toFloat() else zoomFlat = value.toFloat()
+        prefs.edit { putFloat("zoom3d", zoom3d).putFloat("zoomFlat", zoomFlat).putFloat("autoShift", autoShift) }
     }
 
     fun saveView() = prefs.edit { putString("view", view?.run { "$lat $lon $zoom" }) }
@@ -445,7 +472,10 @@ class AppModel(private val app: Application) : AndroidViewModel(app) {
         startFollowing()
     }
 
+    private fun speedMs() = location?.takeIf { it.hasSpeed() }?.speed?.toDouble()
+
     private fun startFollowing() {
+        if (!follow) autoZoom.start(speedMs())
         follow = true
         movedByHand = false
     }
@@ -924,15 +954,27 @@ class AppModel(private val app: Application) : AndroidViewModel(app) {
     private fun draw() {
         val here = location ?: return
         val at = LatLon(here.latitude, here.longitude)
-        shown = Shown(line()?.onLine(at, bearing(here)) ?: at, heading, false)
+        val timeMs = here.elapsedRealtimeNanos / 1_000_000
+        val speed = if (here.hasSpeed()) here.speed.toDouble() else null
+        val on = line()
+        val drawn = on?.onLine(at, bearing(here))
+        shown = if (on == null || drawn == null) Shown(Sighting(at, heading?.toDouble(), speed, timeMs), false) else {
+            val tunnel = tunnelRide.near(on.track, tunnelsOf(on.track))
+            val sighting = if (tunnel == null) Sighting(drawn, heading?.toDouble(), speed, timeMs, on.track, on.positionM)
+            else Sighting(drawn, heading?.toDouble(), speed, timeMs, on.track, on.positionM, TUNNEL_GO_ON_MS, tunnel.toM)
+            Shown(sighting, false)
+        }
     }
 
     /** Without GPS in a tunnel. Otherwise the arrow stays where it is. */
     private fun drawGuess() {
         val on = line() ?: return
-        val m = tunnelRide.guess(on.track, tunnelsOf(on.track), SystemClock.elapsedRealtime()) ?: return
-        val at = on.track.at(m)
-        if (shown?.isGuessed != true || shown?.at != at) shown = Shown(at, on.track.direction(m).toFloat(), true)
+        val now = SystemClock.elapsedRealtime()
+        val guess = tunnelRide.guess(on.track, tunnelsOf(on.track), now) ?: return
+        val at = on.track.at(guess.routeM)
+        val end = tunnelRide.near(on.track, tunnelsOf(on.track))?.toM ?: guess.routeM
+        if (shown?.isGuessed == true && shown?.sighting?.at == at) return
+        shown = Shown(Sighting(at, on.track.direction(guess.routeM), guess.speedMs, now, on.track, guess.routeM, endM = end), true)
     }
 
     /** Looks for the tunnels ahead in the map files, beside everything else. */

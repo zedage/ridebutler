@@ -41,6 +41,9 @@ import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
@@ -274,6 +277,12 @@ private fun MapArea(
                         MenuItem(R.string.maps) { menu = false; maps = true }
                         MenuItem(R.string.longest_detour) { menu = false; corridor = true }
                         if (model.route != null) MenuItem(R.string.look_ahead) { menu = false; ahead = true }
+                        DropdownMenuItem(
+                            { Text(stringResource(R.string.auto_zoom), fontSize = 18.sp) },
+                            { model.switchAutoZoom(!model.isAutoZoom); zoomer.settle() },
+                            Modifier.height(60.dp).semantics { toggleableState = ToggleableState(model.isAutoZoom) },
+                            trailingIcon = { Switch(model.isAutoZoom, onCheckedChange = null) },
+                        )
                         MenuItem(R.string.colors) { menu = false; colors = true }
                         model.updates.newVersion?.let { new ->
                             val context = LocalContext.current

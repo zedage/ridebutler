@@ -79,7 +79,16 @@ must not move the camera.
 padding: the arrow is a fixed distance above the lower edge, upright just above the symbols, in landscape lower. Flat is `TRACKING_GPS_NORTH`. `AppModel.heading` comes from `core/Heading`: bearing of the GPS above 2 m/s, from
 0.7 m/s if its error is below 30 degrees, else the way since the last point. It stays while standing. MapLibre also ends tracking when the app itself moves the camera: wrap such moves in `Zoomer.isApp`.
 
-**Zoom** (`Zoomer`): one remembered value for 3D, one for flat. Only zooms by the rider count, not those of the app. The last section of
+**Movement** (`drawRide` in `RouteMap`): `core/SmoothRide` gives the position for every picture, at most 60 a second, and MapLibre adds no
+animation of its own (`trackingAnimationDurationMultiplier(0)`). The loop waits while nothing moves. One position a second animated by
+MapLibre showed every new position as a kick.
+
+**Zoom** (`Zoomer`): one remembered value for 3D, one for flat. Only zooms by the rider count, not those of the app. While the map moves with
+the rider it reports "idle" after every picture, so `Zoomer.follow` watches the fingers then, otherwise the idle listener. `core/AutoZoom`
+replaces the value for 3D while it is on: 18.5 up to 30 km/h, one level less for twice the speed, 16.4 from 130 km/h. A spring without
+swinging follows the speed, and up to 3 km/h up and down change nothing. What the rider adds with +, - or two fingers is saved on its own
+(`autoShift`), so the zoom without auto zoom stays as it was. MapLibre drops a movement when a position comes in between: `Zoomer.follow`
+checks that every movement of the app arrived, and finishes it. The last section of
 the map is saved on pause and shown again after a restart; a new GPX file starts with the whole route.
 
 **Booking.com**: search link with name and town, for hotels, guest houses, motels and hostels. There is no public way from a name to the page
