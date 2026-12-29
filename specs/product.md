@@ -15,7 +15,7 @@ A companion beside a navigation device on motorcycle tours. Android only, an APK
    Look ahead 50 / **100** / 200 km or the whole tour: how far on the route the list goes.
 4. Rain lock: map stays visible, touch is ignored. Unlock by holding volume up for one second.
 5. Full screen map with small category symbols; list and place details only on request.
-6. Following: flat with north on top, or "3D" (tilted, direction of travel on top). Zoom is remembered.
+6. Following: flat with north on top, or "3D" (tilted, direction of travel on top). Zoom is remembered. In 3D it changes with the speed (auto zoom), which can be switched off.
 7. Links from a place to Google Maps, Booking.com (places to sleep) and the phone.
 8. Way to a place and back to the route as a line, with the distance left. No instructions.
 9. "Around me": places around the rider in all directions, sorted by road distance. A switch in the list, and also without a route.

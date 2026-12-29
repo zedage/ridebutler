@@ -1,5 +1,8 @@
 package io.github.zedage.ridebutler.core
 
+/** Route metre and speed in a tunnel. The speed is 0 at its end. */
+class Guess(val routeM: Double, val speedMs: Double)
+
 /**
  * Guesses the position in a tunnel, where GPS is missing: on along the line at the last speed, at most to the end of the
  * tunnel. Only for drawing. Distances to places must not use it: in a traffic jam they would be too short.
@@ -32,12 +35,16 @@ class TunnelRide {
         speeds.clear()
     }
 
-    /** Route metre now, null if GPS is there, no tunnel is near or the rider was standing. */
-    fun guess(on: Track, tunnels: List<Tunnel>, nowMs: Long): Double? {
+    /** Position now, null if GPS is there, no tunnel is near or the rider was standing. */
+    fun guess(on: Track, tunnels: List<Tunnel>, nowMs: Long): Guess? {
         if (nowMs - lastMs < MISSING_MS) return null
         val (tunnel, speed) = entered(on, tunnels) ?: return null
-        return minOf(lastM + speed * (nowMs - lastMs) / 1000, tunnel.toM)
+        val m = lastM + speed * (nowMs - lastMs) / 1000
+        return if (m < tunnel.toM) Guess(m, speed) else Guess(tunnel.toM, 0.0)
     }
+
+    /** The tunnel that may take GPS away soon, null if there is none. */
+    fun near(on: Track, tunnels: List<Tunnel>): Tunnel? = entered(on, tunnels)?.first
 
     /**
      * Such a vague position does not count in a tunnel. But some time after the end it does: in a narrow valley it may not get

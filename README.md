@@ -14,6 +14,14 @@ your GPX route on an offline map, with fuel stations, food and places to sleep:
 
 Both distances are real kilometres on the road, not air distance. On the way everything works without internet.
 
+<p>
+  <img src="docs/images/ride.png" alt="The map while riding: route, own position, speed limit and the distance to the next fuel, food and place to sleep" width="270">
+  &nbsp;
+  <img src="docs/images/fuel-list.png" alt="The list of fuel stations: distance on the route and the detour for each of them" width="270">
+</p>
+
+Left: on the road, with the next fuel, food and bed always in view. Right: the fuel stations ahead, with distance and detour.
+
 ## Status
 
 Beta for Android 10 and newer. Not in any store, the app loads its maps itself. Tested in an emulator, first test tours come next.

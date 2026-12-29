@@ -58,6 +58,7 @@
     <string name="back">%1$s back to the route</string>
     <string name="corridor">Detour up to %1$s</string>
     <string name="longest_detour">Longest detour</string>
+    <string name="auto_zoom">Auto zoom</string>
     <string name="look_ahead">Look ahead</string>
     <string name="whole_tour">Whole tour</string>
     <string name="nothing_ahead">Nothing ahead within this detour.</string>

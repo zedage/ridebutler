@@ -54,3 +54,24 @@ app was closed and after flight mode. Cancel, full storage, no connection and a 
 a metered network. New places wait while a route is open. Packets of the app counted with `iptables`: none while riding, moving the map
 and using the pin, and none with **Check for updates** switched off. The notice about a new version was tested with an invented number.
 Not yet tested on a real phone.
+
+## Smooth ride and auto zoom (2026-12-29)
+
+In the emulator, the camera noted for every picture on the Axenstrasse, 72 km/h with 1.5 m of noise beside the line:
+
+| | 0.12.0 | 0.13.0 |
+|---|---|---|
+| Pictures without any movement | 64 % | 0 % |
+| Mean change of the speed from picture to picture | 41 m/s | 0.4 m/s |
+| Mean change of the turning | 13 degrees/s | 0.15 degrees/s |
+
+Also braking, standing (no load), starting, leaving the route, the Gotthard tunnel without GPS, landscape and rain lock. Auto zoom at 29, 50,
+72 and 119 km/h, with +, -, two fingers, switched off and flat: the saved zoom never contains it. The load of the emulator was the same as before,
+but it draws without a graphics chip. Battery and look not yet tested on a real phone.
+
+0.13.1, auto zoom with its own zoom: 79 and 85 km/h in turns moved the zoom by 0.05 in total and never back, then 31, 50 and 112 km/h, largest step
+0.01 per picture. Rides that start 0, 1.5, 3 and 4 s after opening the app reach the right zoom (before the fix the map stayed far away). Also +, -,
+two fingers, moved by hand, switched off and on, flat and back: the fixed zoom stays as it was.
+
+0.13.2, one level nearer: the hairpins of the Tremola at 16 to 60 km/h. The zoom went between 17.6 on the straights and 18.5 in the bends, without
+a visible step, and the map moved in nearly every picture.
