@@ -4,7 +4,7 @@ You need the app and a map for each country you ride through. The app loads the 
 
 ## The app
 
-1. On the phone open the [newest version](https://github.com/zedage/ridebutler/releases/latest) and tap the file `ridebutler-0.13.2.apk`,
+1. On the phone open the [newest version](https://github.com/zedage/ridebutler/releases/latest) and tap the file `ridebutler-0.14.0.apk`,
    or the number that is there now.
 2. Android warns about apps from unknown sources. Allow it for your browser and install.
 3. Open RideButler and allow the location: **Precise** and **While using the app**.
@@ -22,8 +22,8 @@ While a map is added, the phone needs the space twice. The Swiss map also covers
 - **Fuel stations, restaurants, hotels:** new ones come every week. The app looks once a day, loads them by itself if it costs no mobile
   data, and uses them the next time you start it. On the way nothing changes.
 - **Maps, roads and speed limits:** new every few months. **Map files** then shows **Update**. The app never loads a map by itself.
-- **The app:** it tells you when there is a new version and opens the page. Install the new file over the old one. Do not remove the app
-  first, or the maps are gone too.
+- **The app:** from Google Play it is updated there. From GitHub it tells you when there is a new version and opens the page.
+  Install the new file over the old one. Do not remove the app first, or the maps are gone too.
 - You do not want that? Switch off **Check for updates** under **Map files**.
 
 ## By hand, without internet on the phone
@@ -40,6 +40,6 @@ Install RideButler, load the maps, open your GPX file, then remove routecompanio
 
 ## New rules from Google
 
-In 2027 Google starts to block apps of developers it does not know, step by step in all countries. The owner of RideButler plans to
-register before that, then nothing changes for you.
+In 2027 Google starts to block apps of developers it does not know, step by step in all countries. RideButler is being registered through
+Google Play, then nothing changes for you.
 Details: <https://developer.android.com/developer-verification>

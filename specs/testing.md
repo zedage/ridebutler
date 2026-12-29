@@ -9,6 +9,7 @@
 - `core`: road networks are invented with `Net` (metres around a point in the sea). Every rule in
   [routing.md](routing.md) has a case: bridge, river, motorway exit, other carriageway, one way, round trip, out and back.
 - `data`: checks before publishing, cutting and index (`data/test_publish.py`).
+- `scripts`: upload to Google Play against invented answers, version and release notes (`scripts/test_play.py`).
 - `cli`: OSM rules, cutting ways, the OPL format.
 - `app`: checked by hand in an emulator (API 36), offline: import, GPX, simulated GPS, rain lock with the real key events, dark,
   landscape. Not yet automated, and not yet tested on a real phone.
@@ -75,3 +76,9 @@ two fingers, moved by hand, switched off and on, flat and back: the fixed zoom s
 
 0.13.2, one level nearer: the hairpins of the Tremola at 16 to 60 km/h. The zoom went between 17.6 on the straights and 18.5 in the bends, without
 a visible step, and the map moved in nearly every picture.
+
+## Google Play (2026-12-29)
+
+In the emulator: signed update from 0.13.2 to 0.14.0. With a placeholder package as Google Play and installed by it, no notice about a version on
+GitHub, also not after the daily check, and the list of maps still loads. Installed without a store the notice appears as before. The bundle is
+signed with the upload key, the libraries are aligned to 16 KB. Not yet tested: the real upload and the APK of Google, they need the account.

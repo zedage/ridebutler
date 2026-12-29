@@ -372,6 +372,7 @@ private fun MapArea(
         AlertDialog(
             onDismissRequest = { about = false },
             confirmButton = { TextButton({ about = false }) { Text(stringResource(R.string.close)) } },
+            dismissButton = { TextButton({ start(context, Intent(Intent.ACTION_VIEW, Downloads.PRIVACY.toUri())) }) { Text(stringResource(R.string.privacy)) } },
             title = { Text(stringResource(R.string.about_title, version)) },
             text = { Text(stringResource(R.string.about_text, model.regions.joinToString { "${it.name} (${it.date})" })) },
         )

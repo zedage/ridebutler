@@ -119,7 +119,8 @@
     <string name="about">About</string>
     <!-- 1: version, such as 0.4.2 -->
     <string name="about_title">RideButler %1$s</string>
-    <string name="about_text">Map data: © OpenStreetMap contributors, ODbL. Map: Protomaps. Data: %1$s.\n\nPlaces can be closed or missing. Keep a reserve in the tank.\n\nThe app uses the internet only to load maps, places and the number of the newest version from GitHub. Your tours and your position stay on this phone.\n\nLibraries: MapLibre Native (BSD-2-Clause), AndroidX and Kotlin (Apache-2.0). Fonts: Noto Sans (OFL). Symbols: Material Symbols (Apache-2.0).</string>
+    <string name="about_text">Map data: © OpenStreetMap contributors, ODbL. Map: Protomaps. Data: %1$s.\n\nPlaces can be closed or missing. Keep a reserve in the tank.\n\nThe app uses the internet only to load maps and places from GitHub, and to ask there for a newer version if it does not come from Google Play. Your tours and your position stay on this phone.\n\nLibraries: MapLibre Native (BSD-2-Clause), AndroidX and Kotlin (Apache-2.0). Fonts: Noto Sans (OFL). Symbols: Material Symbols (Apache-2.0).</string>
+    <string name="privacy">Privacy</string>
     <string name="close">Close</string>
 
     <string name="error_gpx">This is not a readable GPX file.</string>

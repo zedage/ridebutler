@@ -2,6 +2,7 @@ package io.github.zedage.ridebutler.app
 
 import android.app.Application
 import android.content.SharedPreferences
+import android.os.Build
 import androidx.annotation.StringRes
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -49,8 +50,11 @@ class Updates(
     var problem by mutableStateOf<Int?>(null)
         private set
 
-    /** A version of the app that is newer than this one. */
-    var newVersion by mutableStateOf(prefs.getString("version", null)?.takeIf { isNewer(it, version) })
+    /** Google Play updates the app itself and forbids any other way. The first installation may have been from GitHub. */
+    private val isFromPlay = installer() == "com.android.vending"
+
+    /** A version of the app on GitHub that is newer than this one. */
+    var newVersion by mutableStateOf(prefs.getString("version", null)?.takeIf { !isFromPlay && isNewer(it, version) })
         private set
 
     /** The rider has not been told about [newVersion] yet. */
@@ -70,6 +74,13 @@ class Updates(
     private var polling: Job? = null
     private var checking: Job? = null
     private var looking: Job? = null
+
+    private fun installer(): String? = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+        app.packageManager.getInstallSourceInfo(app.packageName).installingPackageName
+    } else {
+        @Suppress("DEPRECATION")
+        app.packageManager.getInstallerPackageName(app.packageName)
+    }
 
     fun switch(value: Boolean) {
         isOn = value
@@ -102,7 +113,7 @@ class Updates(
         if (abs(System.currentTimeMillis() - prefs.getLong("checked", 0)) < DAY_MS) return
         checking = scope.launch {
             try {
-                val newest = withContext(Dispatchers.IO) { downloads.newestVersion() }?.takeIf { isNewer(it, version) }
+                val newest = if (isFromPlay) null else withContext(Dispatchers.IO) { downloads.newestVersion() }?.takeIf { isNewer(it, version) }
                 newVersion = newest
                 isVersionNews = newest != null && newest != prefs.getString("toldVersion", null)
                 prefs.edit { putString("version", newest) }
