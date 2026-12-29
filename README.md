@@ -15,12 +15,12 @@ your GPX route on an offline map, with fuel stations, food and places to sleep:
 Both distances are real kilometres on the road, not air distance. On the way everything works without internet.
 
 <p>
-  <img src="docs/images/ride.png" alt="The map while riding: route, own position, speed limit and the distance to the next fuel, food and place to sleep" width="270">
+  <img src="docs/images/fuel.png" alt="The map while riding: the route and the fuel stations ahead, each with its distance" width="270">
   &nbsp;
-  <img src="docs/images/fuel-list.png" alt="The list of fuel stations: distance on the route and the detour for each of them" width="270">
+  <img src="docs/images/hotels-list.png" alt="Places to sleep on the map, and below them the list with distance and detour" width="270">
 </p>
 
-Left: on the road, with the next fuel, food and bed always in view. Right: the fuel stations ahead, with distance and detour.
+Left: on the road, with the fuel stations ahead. Right: places to sleep, with the list of distances and detours.
 
 ## Status
 
