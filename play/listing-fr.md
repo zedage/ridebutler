@@ -23,7 +23,7 @@ RideButler accompagne les longs voyages à moto. Ton GPS montre le chemin. RideB
 • De gros boutons pour les gants, et un verrouillage contre la pluie sur l’écran
 • Pas de compte, pas de publicité, pas de statistiques. Tes itinéraires et ta position restent sur ton téléphone
 
-Cartes : Allemagne, Autriche, France, Italie, Slovaquie, Suisse et Tchéquie. Une carte prend d’environ 250 Mo à 3 Go.
+Cartes : Allemagne, Autriche, Danemark, France, Italie, Slovaquie, Suisse et Tchéquie. Une carte prend d’environ 250 Mo à 3 Go.
 
 Il te faut ton itinéraire en fichier GPX avec une trace.
 

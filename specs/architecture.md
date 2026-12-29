@@ -34,6 +34,7 @@ result. All route metres count from the start of the track.
   memory. Without a route there is nothing else to show, so every job (`launchWork`) that ends without one switches it on. A way without a
   route is not saved.
 - `MapList`: countries to load, update and delete. The same in **Map files** and on the first screen without a map.
+  Maps come only from `Downloads`, there is no way to open a file of the phone.
 - `RegionStore` (in `core`): imports each zip into its own folder in `files/regions`, known file names only, replaces the same region when complete.
   A new folder name each time, because MapLibre caches by path.
 - `Downloads`: the only code with internet. Small files at once, maps through the `DownloadManager` of Android, which goes on when the app is

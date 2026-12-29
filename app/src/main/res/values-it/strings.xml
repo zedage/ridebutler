@@ -10,7 +10,7 @@
     <string name="need_region">Carica prima la mappa di un Paese. Potrai aggiungerne altre dal menu.</string>
     <string name="no_position">In attesa del GPS. La posizione è attiva e consentita?</string>
     <string name="maps">Mappe</string>
-    <string name="add_region">Aggiungi un file</string>
+    <string name="all_maps">Tutte le mappe disponibili sono su questo telefono.</string>
     <string name="delete">Elimina</string>
     <string name="cancel">Annulla</string>
     <string name="delete_question">Eliminare la mappa «%1$s»?</string>
@@ -112,8 +112,7 @@
     <string name="error_gpx_shape">Questo percorso ha solo pochi punti. Esportalo come traccia.</string>
     <string name="error_no_road">Manca la mappa per questa traccia. Aggiungi i Paesi in Mappe.</string>
     <string name="error_no_way">Nessuna strada trovata per questo luogo.</string>
-    <string name="error_region">Questo non è un file di mappa di questa app, oppure è di una versione precedente.</string>
-    <string name="error_update">Questo file completa solo una mappa. Aggiungi prima la mappa completa dello stesso Paese.</string>
+    <string name="error_region">Questa mappa non è adatta a questa versione dell’app. Aggiorna l’app.</string>
     <string name="error_storage">Copia non riuscita. C’è abbastanza spazio libero? Il telefono ha bisogno di altrettanto spazio quanto è grande il file.</string>
     <string name="error_space">Spazio libero insufficiente. Durante l’aggiunta una mappa occupa il doppio dello spazio.</string>
     <string name="error_download">Caricamento non riuscito. Riprova.</string>

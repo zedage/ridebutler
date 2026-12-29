@@ -98,3 +98,12 @@ In the emulator: first start with the question for the location, the list of cou
 with **Check for updates** off (only the button). Slovakia loaded for real, then "Around me" by itself. Start without a tour, without GPS and
 outside of the map (a notice instead of an empty map). A tour without its map, one of two tours closed, the last one closed, the only map
 deleted. Signed update from 0.15.0 keeps map and tour.
+
+## Denmark, maps only from the list (0.15.2, 2026-12-29)
+
+- Data: 2059 fuel stations, 12,624 places for food, 3240 to sleep. A route over the Great Belt bridge (162 km): 16 random fuel stations against
+  the public OSRM server, 11 within 30 m. The others were 0.17 to 0.40 km shorter in the app; sent over the way of the app, OSRM gives the same for
+  three of them. Two in towns stay 0.2 to 0.3 km shorter (probably turn restrictions, not checked by hand). A track with a ferry: the
+  crossing is reported as a part without a road, the places on both sides are listed.
+- The published list: only the line of Denmark was added. Loaded for real with the signed 0.15.1, then "Around me" in Copenhagen by itself.
+- **Map files** with one and with all countries, first screen without a map, in all four languages. Signed update from 0.15.1 keeps map and tour.

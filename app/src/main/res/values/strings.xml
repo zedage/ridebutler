@@ -12,7 +12,7 @@
     <string name="need_region">First load the map of a country. More can follow in the menu.</string>
     <string name="no_position">Waiting for GPS. Is the location switched on and allowed?</string>
     <string name="maps">Map files</string>
-    <string name="add_region">Add a file</string>
+    <string name="all_maps">All maps that exist are on this phone.</string>
     <string name="delete">Delete</string>
     <string name="cancel">Cancel</string>
     <!-- 1: name of a country -->
@@ -129,8 +129,7 @@
     <string name="error_gpx_shape">This route has only a few waypoints. Please export it as a track.</string>
     <string name="error_no_road">No map file for this track. Add the countries under Map files.</string>
     <string name="error_no_way">No way found to this place.</string>
-    <string name="error_region">This is not a map file of this app, or it is from an older version.</string>
-    <string name="error_update">This file only adds to a map. First add the full map file of the same country.</string>
+    <string name="error_region">This map does not fit to this version of the app. Please update the app.</string>
     <string name="error_storage">Copying failed. Is there enough free space? The phone needs as much again as the file is large.</string>
     <string name="error_space">Not enough free space. While adding a map the phone needs twice its size.</string>
     <string name="error_download">The download failed. Please try again.</string>

@@ -23,7 +23,7 @@ RideButler ist ein Begleiter für lange Motorradtouren. Dein Navi zeigt den Weg.
 • Grosse Knöpfe für Handschuhe und eine Sperre gegen Regen auf dem Bildschirm
 • Kein Konto, keine Werbung, keine Statistik. Deine Touren und deine Position bleiben auf deinem Handy
 
-Karten: Deutschland, Frankreich, Italien, Österreich, Schweiz, Slowakei und Tschechien. Eine Karte braucht etwa 250 MB bis 3 GB.
+Karten: Dänemark, Deutschland, Frankreich, Italien, Österreich, Schweiz, Slowakei und Tschechien. Eine Karte braucht etwa 250 MB bis 3 GB.
 
 Du brauchst deine Tour als GPX-Datei mit einem Track.
 

@@ -79,19 +79,17 @@ private fun distance(metres: Double) = formatDistance(LocalResources.current, me
 
 @Composable
 fun AppScreen(model: AppModel, dark: Boolean, onLock: () -> Unit) {
-    val pickRegion = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { it?.let(model::importRegion) }
     val pickGpx = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { it?.let(model::openGpx) }
     // Phones know no type for GPX, so every file can be chosen
     val openGpx = { pickGpx.launch(arrayOf("*/*")) }
-    val openRegion = { pickRegion.launch(arrayOf("application/zip", "application/octet-stream")) }
 
     var routes by remember { mutableStateOf(false) }
 
     Surface(Modifier.fillMaxSize()) {
         if (model.regions.isEmpty() || model.route == null && !model.around) {
-            Welcome(model, openRegion)
+            Welcome(model)
         } else {
-            Main(model, dark, openRegion, openGpx, { routes = true }, onLock)
+            Main(model, dark, openGpx, { routes = true }, onLock)
         }
     }
     // After closing the last one there is nothing to choose
@@ -159,7 +157,7 @@ private fun openNewVersion(context: Context) {
 
 /** Before anything can be shown: without a map the countries to choose from, otherwise what the app is doing. */
 @Composable
-private fun Welcome(model: AppModel, openRegion: () -> Unit) {
+private fun Welcome(model: AppModel) {
     val title = @Composable {
         // The name below says the same
         Image(painterResource(R.drawable.ic_launcher_foreground), null, Modifier.size(96.dp).clip(RoundedCornerShape(24.dp)).background(colorResource(R.color.launcher)))
@@ -172,9 +170,7 @@ private fun Welcome(model: AppModel, openRegion: () -> Unit) {
     }
     Box(Modifier.fillMaxSize().safeDrawingPadding(), Alignment.Center) {
         if (model.regions.isEmpty()) {
-            MapList(model, Modifier.widthIn(max = 560.dp).fillMaxHeight(), PaddingValues(horizontal = 24.dp, vertical = 32.dp), {
-                TextButton(openRegion) { Text(stringResource(R.string.add_region), fontSize = 18.sp) }
-            }) {
+            MapList(model, Modifier.widthIn(max = 560.dp).fillMaxHeight(), PaddingValues(horizontal = 24.dp, vertical = 32.dp)) {
                 Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
                     title()
                     Text(stringResource(R.string.need_region), Modifier.padding(bottom = 16.dp), fontSize = 20.sp, fontWeight = FontWeight.Medium, textAlign = TextAlign.Center)
@@ -192,14 +188,14 @@ private fun Welcome(model: AppModel, openRegion: () -> Unit) {
 
 @Composable
 private fun Main(
-    model: AppModel, dark: Boolean, openRegion: () -> Unit, openGpx: () -> Unit, openRoutes: () -> Unit, onLock: () -> Unit,
+    model: AppModel, dark: Boolean, openGpx: () -> Unit, openRoutes: () -> Unit, onLock: () -> Unit,
 ) {
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val wide = maxWidth > maxHeight
         // The map stays the same one when the phone is turned
         val map = remember {
             movableContentOf { isDark: Boolean, isWide: Boolean, modifier: Modifier ->
-                MapArea(model, isDark, isWide, openRegion, openGpx, openRoutes, onLock, modifier)
+                MapArea(model, isDark, isWide, openGpx, openRoutes, onLock, modifier)
             }
         }
         val selected = model.selected
@@ -238,7 +234,7 @@ private fun Modifier.edges(sides: WindowInsetsSides): Modifier {
 
 @Composable
 private fun MapArea(
-    model: AppModel, dark: Boolean, wide: Boolean, openRegion: () -> Unit, openGpx: () -> Unit, openRoutes: () -> Unit, onLock: () -> Unit,
+    model: AppModel, dark: Boolean, wide: Boolean, openGpx: () -> Unit, openRoutes: () -> Unit, onLock: () -> Unit,
     modifier: Modifier,
 ) {
     val zoomer = remember { Zoomer(model) }
@@ -371,7 +367,7 @@ private fun MapArea(
     if (colors) {
         ChoiceDialog(R.string.colors, ColorMode.entries, model.colorMode, { stringResource(it.label) }, model::chooseColors) { colors = false }
     }
-    if (maps) MapFiles(model, { maps = false }) { maps = false; openRegion() }
+    if (maps) MapFiles(model) { maps = false }
     if (about) {
         val context = LocalContext.current
         val resources = LocalResources.current
@@ -438,19 +434,16 @@ private fun Routes(model: AppModel, onClose: () -> Unit, onAdd: () -> Unit) = Al
 )
 
 @Composable
-private fun MapFiles(model: AppModel, onClose: () -> Unit, onAdd: () -> Unit) = AlertDialog(
+private fun MapFiles(model: AppModel, onClose: () -> Unit) = AlertDialog(
     onDismissRequest = onClose,
     title = { Text(stringResource(R.string.maps)) },
-    confirmButton = { TextButton(onAdd) { Text(stringResource(R.string.add_region), fontSize = 18.sp) } },
-    dismissButton = { TextButton(onClose) { Text(stringResource(R.string.close), fontSize = 18.sp) } },
+    confirmButton = { TextButton(onClose) { Text(stringResource(R.string.close), fontSize = 18.sp) } },
     text = { MapList(model) },
 )
 
-/** The countries on this phone, and those that can be loaded. [first] and [last] scroll with them. */
+/** The countries on this phone, and those that can be loaded. [first] scrolls with them. */
 @Composable
-private fun MapList(
-    model: AppModel, modifier: Modifier = Modifier, padding: PaddingValues = PaddingValues(), last: @Composable () -> Unit = {}, first: @Composable () -> Unit = {},
-) {
+private fun MapList(model: AppModel, modifier: Modifier = Modifier, padding: PaddingValues = PaddingValues(), first: @Composable () -> Unit = {}) {
     val context = LocalContext.current
     val resources = LocalResources.current
     val updates = model.updates
@@ -472,16 +465,17 @@ private fun MapList(
     }
     val load = { offer: Offer -> if (updates.isMetered) costly = offer else updates.load(offer, false) }
     val here = model.regions.map { it.id }.toSet()
+    val offers = updates.catalog?.maps?.values.orEmpty().filter { it.id !in here }
     LazyColumn(modifier, contentPadding = padding) {
         item { first() }
-        items(model.regions, { it.id }) { region ->
+        items(model.regions.sortedWith(compareBy(Collator.getInstance()) { mapName(resources, it.name) }), { it.id }) { region ->
             val size = remember(region) { Formatter.formatShortFileSize(context, region.bytes) }
             val dates = if (region.placesDate == region.date) region.date else stringResource(R.string.map_and_places, region.date, region.placesDate)
             MapRow(mapName(resources, region.name), "$dates · $size", updates, region.id, updates.catalog?.newMap(region)?.let { { load(it) } }) {
                 IconButton({ delete = region }, Modifier.size(60.dp)) { Icon(painterResource(R.drawable.ic_delete), stringResource(R.string.delete), Modifier.size(28.dp)) }
             }
         }
-        items(updates.catalog?.maps?.values.orEmpty().filter { it.id !in here }.sortedWith(compareBy(Collator.getInstance()) { mapName(resources, it.name) }), { it.id }) { offer ->
+        items(offers.sortedWith(compareBy(Collator.getInstance()) { mapName(resources, it.name) }), { it.id }) { offer ->
             MapRow(mapName(resources, offer.name), "${offer.date} · ${Formatter.formatShortFileSize(context, offer.bytes)}", updates, offer.id) {
                 TextButton({ load(offer) }) { Text(stringResource(R.string.download), fontSize = 18.sp) }
             }
@@ -490,6 +484,7 @@ private fun MapList(
             val problem = updates.problem
             if (updates.isLooking) LinearProgressIndicator(Modifier.fillMaxWidth().padding(vertical = 16.dp))
             else if (problem != null) Text(stringResource(problem), Modifier.padding(vertical = 8.dp), fontSize = 16.sp)
+            else if (updates.catalog != null && offers.isEmpty()) Text(stringResource(R.string.all_maps), Modifier.padding(vertical = 8.dp), fontSize = 16.sp)
             if (!updates.isLooking && updates.catalog == null) TextButton(updates::look) { Text(stringResource(R.string.show_maps), fontSize = 18.sp) }
         }
         item {
@@ -504,7 +499,6 @@ private fun MapList(
                 Switch(updates.isOn, onCheckedChange = null)
             }
         }
-        item { last() }
     }
 }
 

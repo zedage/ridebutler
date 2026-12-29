@@ -10,7 +10,7 @@
     <string name="need_region">Lade zuerst die Karte eines Landes. Weitere kannst du später im Menü laden.</string>
     <string name="no_position">Warte auf GPS. Ist der Standort eingeschaltet und erlaubt?</string>
     <string name="maps">Karten</string>
-    <string name="add_region">Datei hinzufügen</string>
+    <string name="all_maps">Alle verfügbaren Karten sind auf diesem Handy.</string>
     <string name="delete">Löschen</string>
     <string name="cancel">Abbrechen</string>
     <string name="delete_question">Karte «%1$s» löschen?</string>
@@ -112,8 +112,7 @@
     <string name="error_gpx_shape">Diese Route hat nur wenige Wegpunkte. Bitte exportiere sie als Track.</string>
     <string name="error_no_road">Für diesen Track fehlt die Karte. Füge die Länder unter Karten hinzu.</string>
     <string name="error_no_way">Kein Weg zu diesem Ort gefunden.</string>
-    <string name="error_region">Das ist keine Kartendatei dieser App, oder sie stammt von einer älteren Version.</string>
-    <string name="error_update">Diese Datei ergänzt nur eine Karte. Füge zuerst die vollständige Karte desselben Landes hinzu.</string>
+    <string name="error_region">Diese Karte passt nicht zu dieser Version der App. Bitte aktualisiere die App.</string>
     <string name="error_storage">Das Kopieren ist fehlgeschlagen. Ist genug Speicher frei? Das Handy braucht nochmals so viel, wie die Datei gross ist.</string>
     <string name="error_space">Nicht genug freier Speicher. Beim Hinzufügen braucht eine Karte doppelt so viel Platz.</string>
     <string name="error_download">Das Laden ist fehlgeschlagen. Bitte versuche es nochmals.</string>

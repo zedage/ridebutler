@@ -61,3 +61,4 @@
 | 2026-12-29 | German, French and Italian, chosen by the phone, no setting in the app | Wish of the operator. Informal address, German with Swiss spelling for everybody |
 | 2026-12-29 | Release notes go to Google Play only in the languages of the entry there | It is not documented whether Google refuses others, and a missing translation must not stop a release |
 | 2026-12-29 | Without a GPX file the app starts in "Around me", without a map with the list of countries | Wish of the operator: no buttons before something useful |
+| 2026-12-29 | Maps only from GitHub, no file from the phone. Replaces "imported by hand" completely | Wish of the operator: the button looked like the way to new maps |

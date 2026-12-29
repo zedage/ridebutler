@@ -10,7 +10,7 @@
     <string name="need_region">Charge d’abord la carte d’un pays. Tu pourras en ajouter d’autres dans le menu.</string>
     <string name="no_position">En attente du GPS. La localisation est-elle activée et autorisée\u00A0?</string>
     <string name="maps">Cartes</string>
-    <string name="add_region">Ajouter un fichier</string>
+    <string name="all_maps">Toutes les cartes disponibles sont sur ce téléphone.</string>
     <string name="delete">Supprimer</string>
     <string name="cancel">Annuler</string>
     <string name="delete_question">Supprimer la carte «\u00A0%1$s\u00A0»\u00A0?</string>
@@ -112,8 +112,7 @@
     <string name="error_gpx_shape">Cet itinéraire n’a que quelques points de passage. Exporte-le comme trace.</string>
     <string name="error_no_road">Pas de carte pour cette trace. Ajoute les pays sous Cartes.</string>
     <string name="error_no_way">Aucun chemin trouvé vers ce lieu.</string>
-    <string name="error_region">Ce n’est pas un fichier de carte de cette app, ou il vient d’une version plus ancienne.</string>
-    <string name="error_update">Ce fichier complète seulement une carte. Ajoute d’abord la carte complète du même pays.</string>
+    <string name="error_region">Cette carte ne convient pas à cette version de l’app. Mets l’app à jour.</string>
     <string name="error_storage">La copie a échoué. Y a-t-il assez d’espace libre\u00A0? Le téléphone a besoin d’encore autant de place que la taille du fichier.</string>
     <string name="error_space">Pas assez d’espace libre. Pendant l’ajout, une carte prend deux fois sa taille.</string>
     <string name="error_download">Le chargement a échoué. Réessaie.</string>

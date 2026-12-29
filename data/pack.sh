@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Packs a region for the phone: the whole region, and small files with only the places or the speed limits for phones that have the map.
-# data/pack.sh switzerland, with "small" behind it only the small files
+# Packs a region for the phone: the whole region, and a small file with only the places for phones that have the map.
+# data/pack.sh switzerland, with "small" behind it only the small file
 set -euo pipefail
 cd "$(dirname "$0")/.."
 region=${1:?Usage: data/pack.sh REGION}
@@ -15,9 +15,6 @@ import sys, zipfile
 PART = 1 << 30  # below 2 GB every phone can read the entries
 with zipfile.ZipFile(sys.argv[1] + "-places.zip", "w", zipfile.ZIP_DEFLATED) as z:
     for name in ("region.properties", "places.tsv"):
-        z.write(name)
-with zipfile.ZipFile(sys.argv[1] + "-speeds.zip", "w", zipfile.ZIP_DEFLATED) as z:
-    for name in ("region.properties", "speeds.bin"):
         z.write(name)
 if sys.argv[2] == "small":
     sys.exit()

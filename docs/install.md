@@ -4,7 +4,7 @@ You need the app and a map for each country you ride through. The app loads the 
 
 ## The app
 
-1. On the phone open the [newest version](https://github.com/zedage/ridebutler/releases/latest) and tap the file `ridebutler-0.15.1.apk`,
+1. On the phone open the [newest version](https://github.com/zedage/ridebutler/releases/latest) and tap the file `ridebutler-0.15.2.apk`,
    or the number that is there now.
 2. Android warns about apps from unknown sources. Allow it for your browser and install.
 3. Open RideButler and allow the location: **Precise** and **While using the app**.
@@ -25,13 +25,6 @@ While a map is added, the phone needs the space twice. The Swiss map also covers
 - **The app:** from Google Play it is updated there. From GitHub it tells you when there is a new version and opens the page.
   Install the new file over the old one. Do not remove the app first, or the maps are gone too.
 - You do not want that? Switch off **Check for updates** under **Map files**.
-
-## By hand, without internet on the phone
-
-Map files that you [build yourself](map-data.md) also work: copy the `.zip` to the phone and tap **Map files**, **Add a file**.
-
-- Keep the app open while it copies. Then delete the `.zip`, the app has its own copy.
-- `switzerland-places.zip` has only the places and `switzerland-speeds.zip` only the speed limits. They add to a map that is already there.
 
 ## From routecompanion to RideButler
 
