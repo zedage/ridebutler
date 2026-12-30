@@ -57,13 +57,13 @@ class RegionPackageTest {
 
     @Test
     fun `places survive writing`() = withFile { file ->
-        val near = net.fuel("Tab\tand Ünicode", 100, 0).copy(openingHours = "24/7", town = "Alphaville")
+        val near = net.fuel("Tab\tand Ünicode", 100, 0).copy(openingHours = "24/7", town = "Alphaville", cuisine = "pizza;italian", stars = 3)
         RegionPackage.writePlaces(file, listOf(near, net.fuel("far", 200_000, 0)))
         assertEquals(listOf(near.copy(name = "Tab and Ünicode")), RegionPackage.readPlaces(file, net.track("a", "b"), 20_000.0))
     }
 
     @Test
-    fun `places of an older file have no town`() = withFile { file ->
+    fun `places of an older file have no town, kitchen and stars`() = withFile { file ->
         file.writeText("SLEEP\thotel\t47.0\t8.0\tAlpha\t\t\n")
         val track = Track(null, listOf(LatLon(47.0, 8.0), LatLon(47.0, 8.01)))
         assertEquals(listOf(Place(Category.SLEEP, "hotel", 47.0, 8.0, "Alpha", null, null)), RegionPackage.readPlaces(file, track, 1_000.0))

@@ -20,6 +20,7 @@ RideButler ist ein Begleiter für lange Motorradtouren. Dein Navi zeigt den Weg.
 • 3D-Ansicht, die sich mit dir dreht, mit einem Autozoom, der deinem Tempo folgt
 • Dein Tempo und das Tempolimit, wo es bekannt ist
 • In der Nähe: die nächsten Orte, auch ohne Route
+• Art der Küche, Hotelsterne und ob gerade offen ist, wo es bekannt ist
 • Grosse Knöpfe für Handschuhe und eine Sperre gegen Regen auf dem Bildschirm
 • Kein Konto, keine Werbung, keine Statistik. Deine Touren und deine Position bleiben auf deinem Handy
 

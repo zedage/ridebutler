@@ -20,6 +20,7 @@ RideButler accompagne les longs voyages à moto. Ton GPS montre le chemin. RideB
 • Vue 3D qui tourne avec toi, avec un zoom automatique qui suit ta vitesse
 • Ta vitesse et la limite de vitesse, là où elle est connue
 • Autour de moi : les lieux les plus proches, même sans itinéraire
+• Type de cuisine, étoiles des hôtels et si c’est ouvert, quand c’est connu
 • De gros boutons pour les gants, et un verrouillage contre la pluie sur l’écran
 • Pas de compte, pas de publicité, pas de statistiques. Tes itinéraires et ta position restent sur ton téléphone
 

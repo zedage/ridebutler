@@ -57,6 +57,16 @@ class RegionBuilderTest {
     }
 
     @Test
+    fun `kitchens and stars in one form`() {
+        fun cuisine(value: String) = Osm.cuisine(mapOf("cuisine" to value))
+        assertEquals("italian;pizza", cuisine("Italian; pizza;italian"))
+        assertEquals("steak_house;ice_cream;burger", cuisine("Steak House,ice-cream,burger,pasta"))
+        assertEquals(null, cuisine(";"))
+        assertEquals(null, Osm.cuisine(mapOf()))
+        assertEquals(listOf(3, 4, null, null, null, null), listOf("3", "4S", "0", "6", "3.5", "****").map { Osm.stars(mapOf("stars" to it)) })
+    }
+
+    @Test
     fun `ways are cut at junctions and at barriers`() {
         val b = RegionBuilder()
         b.add("n3 Tbarrier=bollard x8.02 y47")

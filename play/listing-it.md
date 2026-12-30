@@ -20,6 +20,7 @@ RideButler accompagna i lunghi giri in moto. Il tuo navigatore mostra la strada.
 • Vista 3D che gira con te, con uno zoom automatico che segue la tua velocità
 • La tua velocità e il limite, dove è conosciuto
 • Intorno a me: i luoghi più vicini, anche senza percorso
+• Tipo di cucina, stelle degli hotel e se è aperto adesso, dove è noto
 • Pulsanti grandi per i guanti e un blocco contro la pioggia sullo schermo
 • Nessun account, nessuna pubblicità, nessuna statistica. I tuoi giri e la tua posizione restano sul tuo telefono
 

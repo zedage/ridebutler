@@ -14,7 +14,8 @@ A companion beside a navigation device on motorcycle tours. Android only, an APK
 3. Corridor 1 / 2 / 5 / 10 / 20 km: longest one-way detour **on the road**. In the list and in the menu.
    Look ahead 50 / **100** / 200 km or the whole tour: how far on the route the list goes.
 4. Rain lock: map stays visible, touch is ignored. Unlock by holding volume up for one second.
-5. Full screen map with small category symbols; list and place details only on request.
+5. Full screen map with small category symbols; list and place details only on request. Both say what kind of place it is and whether it is open now,
+   as far as OpenStreetMap knows. No ratings and prices, they are behind the links.
 6. Following: flat with north on top, or "3D" (tilted, direction of travel on top). Zoom is remembered. In 3D it changes with the speed (auto zoom), which can be switched off.
 7. Links from a place to Google Maps, Booking.com (places to sleep) and the phone.
 8. Way to a place and back to the route as a line, with the distance left. No instructions.

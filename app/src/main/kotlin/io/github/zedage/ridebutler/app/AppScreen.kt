@@ -58,11 +58,14 @@ import androidx.core.net.toUri
 import io.github.zedage.ridebutler.core.Category
 import io.github.zedage.ridebutler.core.Nearby
 import io.github.zedage.ridebutler.core.Offer
+import io.github.zedage.ridebutler.core.OpeningHours
 import io.github.zedage.ridebutler.core.Place
 import io.github.zedage.ridebutler.core.Region
 import io.github.zedage.ridebutler.core.UpcomingPlace
 import java.text.Collator
 import java.text.NumberFormat
+import java.time.LocalDateTime
+import kotlinx.coroutines.delay
 
 /** Below 10 km with one decimal, above without: more is noise at a glance. */
 fun formatDistance(resources: Resources, metres: Double): String {
@@ -680,9 +683,10 @@ private fun PlaceList(model: AppModel, modifier: Modifier) {
             }
             Text(text, Modifier.padding(24.dp), fontSize = 20.sp)
         } else {
+            val now = minuteNow()
             LazyColumn {
                 items(list) { p ->
-                    PlaceRow(p, model.around || model.pin != null) { model.selected = p }
+                    PlaceRow(p, model.around || model.pin != null, now) { model.selected = p }
                     HorizontalDivider()
                 }
                 if (!model.around && model.pin == null && shown != null && !model.isToTheEnd) item {
@@ -751,7 +755,17 @@ private fun PlaceDetails(model: AppModel, chosen: UpcomingPlace, modifier: Modif
             }
             val back = p.backM
             if (!isTarget && back != null && back >= 100) Text(stringResource(R.string.back, distance(back)), fontSize = 17.sp)
-            place.openingHours?.let { Text(stringResource(R.string.opening_hours, it), fontSize = 17.sp) }
+            val resources = LocalResources.current
+            val hours = remember(place) { place.openingHours?.let(OpeningHours::parse) }
+            listOfNotNull(kindText(resources, place), openText(resources, place, hours, minuteNow())).ifEmpty { null }?.let {
+                Text(it.joinToString(DOT), fontSize = 19.sp, fontWeight = FontWeight.Medium)
+            }
+            if (hours != null) {
+                for (line in weekTexts(resources, hours)) Text(line, fontSize = 17.sp)
+                if (!hours.isAlways) Text(stringResource(R.string.hours_holidays), fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            } else {
+                place.openingHours?.let { Text(stringResource(R.string.opening_hours, it), fontSize = 17.sp) }
+            }
             if (isTarget || (if (model.pin != null) model.isInReach(place) else model.around || p.detourM >= 100)) {
                 Button({ model.routeTo(place) }, Modifier.padding(top = 8.dp).fillMaxWidth().height(60.dp), enabled = !model.searching, colors = ButtonDefaults.buttonColors(DETOUR_COLOR, Color.Black)) {
                     Text(stringResource(if (model.searching) R.string.searching else if (isTarget) R.string.route_again else R.string.route_there), fontSize = 18.sp)
@@ -843,15 +857,30 @@ private fun Detour(p: UpcomingPlace) = Text(
 )
 
 @Composable
-private fun PlaceRow(p: UpcomingPlace, around: Boolean, onClick: () -> Unit) {
+private fun PlaceRow(p: UpcomingPlace, around: Boolean, now: LocalDateTime, onClick: () -> Unit) {
+    val resources = LocalResources.current
+    val hours = remember(p.place) { p.place.openingHours?.let(OpeningHours::parse) }
+    val about = listOfNotNull(kindText(resources, p.place), openText(resources, p.place, hours, now)).joinToString(DOT)
     Row(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(distance(p.aheadM), Modifier.width(112.dp), fontSize = 28.sp, fontWeight = FontWeight.Bold, maxLines = 1)
         Column(Modifier.weight(1f)) {
             Text(p.place.name ?: stringResource(R.string.unnamed), fontSize = 19.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
             if (around) p.place.town?.let { Text(it, fontSize = 17.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1) } else Detour(p)
+            if (about.isNotEmpty()) Text(about, fontSize = 17.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 3, overflow = TextOverflow.Ellipsis)
         }
     }
 }
+
+private const val DOT = " · "
+
+/** The time of the phone, new with every minute. */
+@Composable
+private fun minuteNow(): LocalDateTime = produceState(LocalDateTime.now()) {
+    while (true) {
+        delay(60_000L - System.currentTimeMillis() % 60_000)
+        value = LocalDateTime.now()
+    }
+}.value
 
 /** Takes every touch before anything below it. The way out is the volume key, see MainActivity. */
 @Composable

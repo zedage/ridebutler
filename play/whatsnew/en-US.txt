@@ -1,3 +1,4 @@
 - New languages: German, French and Italian. The app follows the language of your phone.
 - Without a GPX file the app shows at once what is around you, without a map the countries to load.
 - Maps come only from the list in the app. New: Denmark, Finland, Norway and Sweden.
+- Food and hotels: kind of kitchen, stars, and whether it is open now.

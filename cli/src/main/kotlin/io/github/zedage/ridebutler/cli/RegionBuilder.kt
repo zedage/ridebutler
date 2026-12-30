@@ -1,5 +1,6 @@
 package io.github.zedage.ridebutler.cli
 
+import io.github.zedage.ridebutler.core.Category
 import io.github.zedage.ridebutler.core.E7
 import io.github.zedage.ridebutler.core.Limit
 import io.github.zedage.ridebutler.core.Place
@@ -54,7 +55,9 @@ class RegionBuilder {
     private fun addPlace(tags: Map<String, String>, lat: Double, lon: Double) {
         for ((category, kind) in Osm.categories(tags)) {
             val name = tags["name"] ?: tags["brand"] ?: tags["operator"]
-            places.add(Place(category, kind, lat, lon, name, tags["opening_hours"], tags["phone"] ?: tags["contact:phone"], tags["addr:city"]))
+            val cuisine = if (category == Category.FOOD) Osm.cuisine(tags) else null
+            val stars = if (category == Category.SLEEP) Osm.stars(tags) else null
+            places.add(Place(category, kind, lat, lon, name, tags["opening_hours"], tags["phone"] ?: tags["contact:phone"], tags["addr:city"], cuisine, stars))
         }
     }
 

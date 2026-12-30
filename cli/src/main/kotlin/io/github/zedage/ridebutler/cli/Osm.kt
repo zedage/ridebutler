@@ -89,6 +89,14 @@ object Osm {
         return result
     }
 
+    /** The first three kinds of kitchen in one spelling, for example "italian;pizza". */
+    fun cuisine(tags: Map<String, String>): String? = tags["cuisine"]?.split(';', ',')
+        ?.map { it.trim().lowercase().replace(Regex("[ -]+"), "_") }?.filter { it.matches(Regex("[a-z_]+")) }?.distinct()?.take(3)
+        ?.joinToString(";")?.ifEmpty { null }
+
+    /** "3S" (superior) counts as 3. Anything else than 1 to 5 is no class of a hotel. */
+    fun stars(tags: Map<String, String>): Int? = Regex("([1-5])[sS]?").matchEntire(tags["stars"]?.trim() ?: "")?.groupValues?.get(1)?.toInt()
+
     private fun isPublicFuel(tags: Map<String, String>): Boolean {
         if (tags["access"] in setOf("private", "no", "permit") || tags["motorcycle"] == "no" || tags["hgv"] == "only") return false
         if (tags["boat"] == "yes" && tags["motor_vehicle"] == null) return false
