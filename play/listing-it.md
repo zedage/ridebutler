@@ -23,7 +23,7 @@ RideButler accompagna i lunghi giri in moto. Il tuo navigatore mostra la strada.
 • Pulsanti grandi per i guanti e un blocco contro la pioggia sullo schermo
 • Nessun account, nessuna pubblicità, nessuna statistica. I tuoi giri e la tua posizione restano sul tuo telefono
 
-Mappe: Austria, Cechia, Danimarca, Francia, Germania, Italia, Slovacchia e Svizzera. Una mappa occupa da circa 250 MB a 3 GB.
+Mappe: Austria, Cechia, Danimarca, Finlandia, Francia, Germania, Italia, Norvegia, Slovacchia, Svezia e Svizzera. Una mappa occupa da circa 250 MB a 3 GB.
 
 Ti serve il tuo giro come file GPX con una traccia.
 

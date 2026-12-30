@@ -35,7 +35,7 @@ RideButler is a companion for long motorcycle tours. Your navigation device show
 • Large buttons for gloves, and a lock against rain on the screen
 • No account, no advertising, no statistics. Your tours and your position stay on your phone
 
-Maps: Austria, Czechia, Denmark, France, Germany, Italy, Slovakia and Switzerland. A map needs from about 250 MB to 3 GB.
+Maps: Austria, Czechia, Denmark, Finland, France, Germany, Italy, Norway, Slovakia, Sweden and Switzerland. A map needs from about 250 MB to 3 GB.
 
 You need your tour as a GPX file with a track.
 

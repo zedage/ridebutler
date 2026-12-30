@@ -107,3 +107,19 @@ deleted. Signed update from 0.15.0 keeps map and tour.
   crossing is reported as a part without a road, the places on both sides are listed.
 - The published list: only the line of Denmark was added. Loaded for real with the signed 0.15.1, then "Around me" in Copenhagen by itself.
 - **Map files** with one and with all countries, first screen without a map, in all four languages. Signed update from 0.15.1 keeps map and tour.
+
+## Norway, Sweden and Finland (2026-12-30)
+
+- Fuel stations / food / sleep: Norway 2261 / 7939 / 3500, Sweden 3145 / 19,737 / 4809, Finland 2103 / 11,324 / 2221.
+- One generated tour per country (Bergen to Ålesund, Gothenburg to Stockholm, Helsinki to Tampere by Turku, 1220 km together), 14 random
+  fuel stations each against the public OSRM server: 30 of 42 within 3 % or 100 m, the other 12 shorter in the app (OSRM takes the
+  fastest way, the app the shortest). Sent over the way of the app, OSRM gives the same within 20 m for 11. The last one, in Helsinki, differs only in the first
+  200 m (probably a turn restriction, not checked by hand).
+- The ferries on the way to Ålesund are reported as parts without a road. Rovaniemi to the North Cape (707 km) with all three maps: no gap at the border.
+- Loaded for real: Finland with 0.15.2, all files equal the built ones, names in German, French and Italian, "Around me" in Helsinki by itself.
+
+## Grey map after the first download (0.15.3, 2026-12-30)
+
+After the first map was loaded the distances were there, but the map stayed grey until the next start or a tap on **3D**. Following began before MapLibre
+knew a position, so the map went to the right longitude at the equator. Three times with the fix: right at once, flat and in 3D. Also a second
+country, a new start and a short ride. Earlier tests read only the texts on the screen: look at the picture too.

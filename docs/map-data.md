@@ -18,7 +18,7 @@ data/map.sh switzerland     # map picture, and everything packed into one file
 
 ## Another region
 
-Ready are Austria, Czechia, Denmark, France, Germany, Italy, Slovakia and Switzerland. For another country copy `data/regions/france.conf`
+Ready are Austria, Czechia, Denmark, Finland, France, Germany, Italy, Norway, Slovakia, Sweden and Switzerland. For another country copy `data/regions/france.conf`
 and change the name and the source. For an area over borders copy `switzerland.conf` and change the box (west, south, east, north) too. The names of the sources
 are the paths below <https://download.geofabrik.de/europe>. Use the English name of the country, the app translates it. After
 `data/publish.sh maps COUNTRY` every phone can load it, without a new version of the app.
