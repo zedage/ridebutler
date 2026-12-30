@@ -7,7 +7,7 @@
 | File | Content |
 |---|---|
 | `roads.bin` | Road graph in tiles of 0.1 degrees |
-| `places.tsv` | One place per line: category, OSM value, lat, lon, name, opening hours, phone, town (may be missing in old files) |
+| `places.tsv` | One place per line: category, OSM value, lat, lon, name, opening hours, phone, town, cuisine (up to three values, `;` between them, only food), stars (1 to 5, only sleep). The last three may be missing in old files, older apps ignore them |
 | `speeds.bin` | Speed limits of the roads (missing in regions before app version 0.10) |
 | `map.pmtiles` | Map up to zoom 14, cut from the daily Protomaps build |
 | `region.properties` | `format=2`, `id` (file name of the region), `name`, `date` (map), `places` (places, missing before app version 0.12: then `date`) |

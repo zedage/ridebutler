@@ -18,7 +18,9 @@
 - The list shows the next 100 km of your route. The app loads the rest while you ride. **Menu**, **Look ahead** changes it to 50 km,
   200 km or the whole tour. The whole tour takes longer to open and is meant for planning at home.
 - **Measuring the roads** in the list means: not known yet. It does not mean that nothing is there.
-- Tap a place in the list or on the map for details, with opening hours and phone number if they are known.
+- Below it: what kind of place it is, and whether it is open now, for example "Italian, Pizza · open until 22:00" or "Hotel ★★★".
+  Nothing about the hours means: not known. This is so for about half of the restaurants and most hotels.
+- Tap a place in the list or on the map for details, with the opening hours of the week and the phone number if they are known.
 - **Route there** in the details draws the way to a place in orange, and the way back dashed. On top you see how far it still is.
   - Once you were there, the way back begins. It leads to a point further on if you miss at most 5 km of your route, otherwise back
     to where you left it. On the route the detour disappears by itself. The cross ends it at any time.
@@ -86,7 +88,8 @@ The names of buttons in this guide are the English ones.
 - A place you have passed disappears from the list, unless the route comes back to it.
 - Detours can be a little longer than shown: turn restrictions are not known to the app.
 - Roads that need a permit count as closed. "No road is known" means that nothing is shown from that part.
-- Opening hours come from volunteers and can be out of date.
+- Kitchens, stars and opening hours come from volunteers and can be out of date. Public holidays are not known to the app. For fuel stations
+  it never says "closed", because many have a machine that nobody has entered.
 
 ## On a computer
 

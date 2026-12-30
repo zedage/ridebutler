@@ -2,7 +2,10 @@ package io.github.zedage.ridebutler.core
 
 enum class Category { FUEL, FOOD, SLEEP }
 
-/** A place from OpenStreetMap. [kind] is the value of the OSM tag, for example "restaurant". [town] is the nearest one. */
+/**
+ * A place from OpenStreetMap. [kind] is the value of the OSM tag, for example "restaurant". [town] is the nearest one.
+ * [cuisine] are up to three values of the OSM tag, for example "italian;pizza". [stars] from 1 to 5.
+ */
 data class Place(
     val category: Category,
     val kind: String,
@@ -12,6 +15,8 @@ data class Place(
     val openingHours: String?,
     val phone: String?,
     val town: String? = null,
+    val cuisine: String? = null,
+    val stars: Int? = null,
 )
 
 /** One way to leave the route towards a place. */
@@ -53,7 +58,7 @@ private const val SAME_PLACE_M = 60.0
 fun distinctPlaces(places: List<Place>): List<Place> {
     val result = ArrayList<Place>()
     val seen = HashMap<Pair<Category, String?>, MutableList<Place>>()
-    for (p in places.sortedByDescending { listOfNotNull(it.openingHours, it.phone, it.town).size }) {
+    for (p in places.sortedByDescending { listOfNotNull(it.openingHours, it.phone, it.town, it.cuisine, it.stars).size }) {
         val same = seen.getOrPut(p.category to p.name) { ArrayList() }
         if (same.any { near(it, p, if (p.name != null) SAME_PLACE_M else 1.0) }) continue
         same.add(p)

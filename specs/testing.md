@@ -123,3 +123,11 @@ deleted. Signed update from 0.15.0 keeps map and tour.
 After the first map was loaded the distances were there, but the map stayed grey until the next start or a tap on **3D**. Following began before MapLibre
 knew a position, so the map went to the right longitude at the equator. Three times with the fix: right at once, flat and in 3D. Also a second
 country, a new start and a short ride. Earlier tests read only the texts on the screen: look at the picture too.
+
+## Kitchens, stars and opening hours (0.16.0, 2026-12-30)
+
+- `OpeningHours`: all 305,878 entries of the eleven countries read without a crash, 95 % with a result. About 97,000 different texts compared
+  with `opening_hours.js` in a week without holidays: 96 % the same. The rest, looked at by pattern: hours after midnight, which the specification
+  ends when the next day has hours of its own (we keep them), ends with `+`, and rare forms that were corrected afterwards.
+- In the emulator: Innsbruck at 13:40 and 15:40, list and details in German, list in French, Italian and English, large font, landscape. New app with old places, 0.15.3 with
+  new places. Signed update from 0.15.3 keeps map and tour.

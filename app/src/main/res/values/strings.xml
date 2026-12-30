@@ -67,6 +67,77 @@
     <string name="shown_within">Only the next %1$s are shown. More under Menu, Look ahead.</string>
     <string name="stuck">Not enough memory for the roads from here on. Places are not shown. Choose less under Menu, Look ahead.</string>
     <string name="opening_hours">Open: %1$s</string>
+    <!-- In a line behind the kind of place, in small letters -->
+    <string name="open_now">open</string>
+    <!-- 1: time -->
+    <string name="open_until">open until %1$s</string>
+    <string name="closed_now">closed</string>
+    <string name="closed_until">closed until %1$s</string>
+    <!-- 1: day of the week, short, 2: time -->
+    <string name="closed_until_day">closed until %1$s %2$s</string>
+    <string name="open_always">Open day and night</string>
+    <string name="hours_from">from %1$s</string>
+    <string name="hours_holidays">May differ on public holidays.</string>
+    <string name="kind_restaurant">Restaurant</string>
+    <string name="kind_fast_food">Fast food</string>
+    <string name="kind_cafe">Café</string>
+    <string name="kind_hotel">Hotel</string>
+    <string name="kind_guest_house">Guest house</string>
+    <string name="kind_motel">Motel</string>
+    <string name="kind_hostel">Hostel</string>
+    <string name="kind_camp_site">Campsite</string>
+    <string name="kind_alpine_hut">Mountain hut</string>
+    <!-- Kinds of kitchen -->
+    <string name="kitchen_pizza">Pizza</string>
+    <string name="kitchen_regional">Regional</string>
+    <string name="kitchen_italian">Italian</string>
+    <string name="kitchen_burger">Burgers</string>
+    <string name="kitchen_kebab">Kebab</string>
+    <string name="kitchen_french">French</string>
+    <string name="kitchen_german">German</string>
+    <string name="kitchen_asian">Asian</string>
+    <string name="kitchen_sandwich">Sandwiches</string>
+    <string name="kitchen_chinese">Chinese</string>
+    <string name="kitchen_sushi">Sushi</string>
+    <string name="kitchen_greek">Greek</string>
+    <string name="kitchen_ice_cream">Ice cream</string>
+    <string name="kitchen_japanese">Japanese</string>
+    <string name="kitchen_indian">Indian</string>
+    <string name="kitchen_turkish">Turkish</string>
+    <string name="kitchen_vietnamese">Vietnamese</string>
+    <string name="kitchen_thai">Thai</string>
+    <string name="kitchen_chicken">Chicken</string>
+    <string name="kitchen_fish">Fish</string>
+    <string name="kitchen_cake">Cakes</string>
+    <string name="kitchen_international">International</string>
+    <string name="kitchen_steak">Steak</string>
+    <string name="kitchen_crepe">Crêpes</string>
+    <string name="kitchen_pasta">Pasta</string>
+    <string name="kitchen_breakfast">Breakfast</string>
+    <string name="kitchen_salad">Salads</string>
+    <string name="kitchen_mexican">Mexican</string>
+    <string name="kitchen_mediterranean">Mediterranean</string>
+    <string name="kitchen_american">American</string>
+    <string name="kitchen_grill">Grill</string>
+    <string name="kitchen_fries">Fries</string>
+    <string name="kitchen_arab">Arab</string>
+    <string name="kitchen_korean">Korean</string>
+    <string name="kitchen_spanish">Spanish</string>
+    <string name="kitchen_wine_tavern">Wine tavern</string>
+    <string name="kitchen_bavarian">Bavarian</string>
+    <string name="kitchen_austrian">Austrian</string>
+    <string name="kitchen_sausage">Sausages</string>
+    <string name="kitchen_fine_dining">Fine dining</string>
+    <string name="kitchen_piadina">Piadina</string>
+    <string name="kitchen_african">African</string>
+    <string name="kitchen_moroccan">Moroccan</string>
+    <string name="kitchen_poke">Poke</string>
+    <string name="kitchen_noodle">Noodles</string>
+    <string name="kitchen_balkan">Balkan</string>
+    <string name="kitchen_portuguese">Portuguese</string>
+    <string name="kitchen_french_tacos">French tacos</string>
+    <string name="kitchen_czech">Czech</string>
+    <string name="kitchen_danish">Danish</string>
     <string name="google_maps" translatable="false">Google Maps</string>
     <string name="exact_spot">Exact spot</string>
     <string name="booking" translatable="false">Booking.com</string>

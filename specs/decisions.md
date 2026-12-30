@@ -62,3 +62,5 @@
 | 2026-12-29 | Release notes go to Google Play only in the languages of the entry there | It is not documented whether Google refuses others, and a missing translation must not stop a release |
 | 2026-12-29 | Without a GPX file the app starts in "Around me", without a map with the list of countries | Wish of the operator: no buttons before something useful |
 | 2026-12-29 | Maps only from GitHub, no file from the phone. Replaces "imported by hand" completely | Wish of the operator: the button looked like the way to new maps |
+| 2026-12-30 | No ratings and no prices of rooms, only links | Google and Tripadvisor forbid to store them, there is no free source, and live requests would need an account, a server and tell Google where riders look |
+| 2026-12-30 | Own reader for opening hours instead of a library | 95 % of the entries are simple, and everything else is better unknown than wrong |

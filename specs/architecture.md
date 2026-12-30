@@ -35,6 +35,8 @@ result. All route metres count from the start of the track.
   route is not saved.
 - `MapList`: countries to load, update and delete. The same in **Map files** and on the first screen without a map.
   Maps come only from `Downloads`, there is no way to open a file of the phone.
+- `OpeningHours` (in `core`): a normal week from the tag of OpenStreetMap. Certain or null, never guessed: seasons, comments, school holidays and the like are
+  null, then the details show the tag as it is. Unlike the specification, hours after midnight stay if the next day has hours of its own.
 - `RegionStore` (in `core`): imports each zip into its own folder in `files/regions`, known file names only, replaces the same region when complete.
   A new folder name each time, because MapLibre caches by path.
 - `Downloads`: the only code with internet. Small files at once, maps through the `DownloadManager` of Android, which goes on when the app is

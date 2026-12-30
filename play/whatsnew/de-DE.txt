@@ -1,3 +1,4 @@
 - Neue Sprachen: Deutsch, Französisch und Italienisch. Die App folgt der Sprache deines Handys.
 - Ohne GPX-Datei zeigt die App sofort, was in deiner Nähe ist, ohne Karte gleich die Länder zum Laden.
 - Karten kommen nur noch aus der Liste in der App. Neu: Dänemark, Finnland, Norwegen und Schweden.
+- Essen und Hotels: Art der Küche, Sterne, und ob gerade offen ist.

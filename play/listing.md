@@ -32,6 +32,7 @@ RideButler is a companion for long motorcycle tours. Your navigation device show
 • 3D view that turns with you, with an auto zoom that follows your speed
 • Your speed and the speed limit, where it is known
 • Around me: the nearest places when you have no route
+• Kind of kitchen, stars of hotels and whether it is open now, where it is known
 • Large buttons for gloves, and a lock against rain on the screen
 • No account, no advertising, no statistics. Your tours and your position stay on your phone
 
