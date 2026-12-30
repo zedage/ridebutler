@@ -31,13 +31,16 @@ result. All route metres count from the start of the track.
 - `RoutePlaces.reachM` is how far the list is complete. Null means unknown and is shown as "measuring", never as "nothing ahead".
 - **Around me** (`AppModel.around`): `core/Surroundings` keeps the roads around the rider. New distances every 100 m of riding, files are read
   again after 3 km. The list, the symbols and the map show these places, and `loadAhead` waits, so that only one road network is in the
-  memory. Not kept after a restart. A way without a route is not saved either.
+  memory. Without a route there is nothing else to show, so every job (`launchWork`) that ends without one switches it on. A way without a
+  route is not saved.
+- `MapList`: countries to load, update and delete. The same in **Map files** and on the first screen without a map.
+  Maps come only from `Downloads`, there is no way to open a file of the phone.
 - `RegionStore` (in `core`): imports each zip into its own folder in `files/regions`, known file names only, replaces the same region when complete.
   A new folder name each time, because MapLibre caches by path.
 - `Downloads`: the only code with internet. Small files at once, maps through the `DownloadManager` of Android, which goes on when the app is
   closed. `Updates`: what is offered (`core/Catalog`), running downloads (kept in the settings), and the check once a day (without the version of the app if Google Play installed it).
-  Loaded places wait in `files/waiting` and are imported at the next start, before anything is measured; at once only without a
-  route. Maps are only loaded on a tap and imported when the app is visible. Questions never appear above 5 km/h or with the rain lock.
+  Loaded places wait in `files/waiting` and are imported at the next start, before anything is measured, never while a list is
+  shown. Maps are only loaded on a tap and imported when the app is visible. Questions never appear above 5 km/h or with the rain lock.
 - `MapSource`: all regions on the phone as one map source. An OkHttp interceptor answers the tile requests of MapLibre from the files (`MapTiles` in `core`), the first region with the tile wins. One source per region drew shared tiles up to seven times.
 - `RouteMap`: MapLibre with the style from the assets (`data/style/generate.mjs`), glyphs and sprites from the assets.
 - `MainActivity`: GPS while visible, screen stays on, rain lock.

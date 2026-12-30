@@ -9,7 +9,8 @@
 - `core`: road networks are invented with `Net` (metres around a point in the sea). Every rule in
   [routing.md](routing.md) has a case: bridge, river, motorway exit, other carriageway, one way, round trip, out and back.
 - `data`: checks before publishing, cutting and index (`data/test_publish.py`).
-- `scripts`: upload to Google Play against invented answers, version and release notes (`scripts/test_play.py`).
+- `scripts`: upload to Google Play against invented answers, version, release notes and the length of the texts for the store
+  (`scripts/test_play.py`).
 - `cli`: OSM rules, cutting ways, the OPL format.
 - `app`: checked by hand in an emulator (API 36), offline: import, GPX, simulated GPS, rain lock with the real key events, dark,
   landscape. Not yet automated, and not yet tested on a real phone.
@@ -82,3 +83,43 @@ a visible step, and the map moved in nearly every picture.
 In the emulator: signed update from 0.13.2 to 0.14.0. With a placeholder package as Google Play and installed by it, no notice about a version on
 GitHub, also not after the daily check, and the list of maps still loads. Installed without a store the notice appears as before. The bundle is
 signed with the upload key, the libraries are aligned to 16 KB. Not yet tested: the real upload and the APK of Google, they need the account.
+
+## Languages (2026-12-29)
+
+In the emulator, German, French and Italian: map, list, details, menu, map files, about, rain lock, upright, landscape and with a font of 1.3.
+Long words first broke the title of the list and the names of the countries, so labels shrink where needed. Signed update from 0.14.0 to 0.15.0
+keeps map and tour. Phone in German: German. Spanish, then German: German. Only Spanish: English. Changed while the app runs with a tour: the
+texts follow, the tour stays. The bundle does not split by language. Not yet read by native speakers of French and Italian.
+In landscape a notice on top no longer covers the speed and the limit.
+
+## Start without a tour or a map (0.15.1, 2026-12-29)
+
+In the emulator: first start with the question for the location, the list of countries without a tap, without internet (message and button), and
+with **Check for updates** off (only the button). Slovakia loaded for real, then "Around me" by itself. Start without a tour, without GPS and
+outside of the map (a notice instead of an empty map). A tour without its map, one of two tours closed, the last one closed, the only map
+deleted. Signed update from 0.15.0 keeps map and tour.
+
+## Denmark, maps only from the list (0.15.2, 2026-12-29)
+
+- Data: 2059 fuel stations, 12,624 places for food, 3240 to sleep. A route over the Great Belt bridge (162 km): 16 random fuel stations against
+  the public OSRM server, 11 within 30 m. The others were 0.17 to 0.40 km shorter in the app; sent over the way of the app, OSRM gives the same for
+  three of them. Two in towns stay 0.2 to 0.3 km shorter (probably turn restrictions, not checked by hand). A track with a ferry: the
+  crossing is reported as a part without a road, the places on both sides are listed.
+- The published list: only the line of Denmark was added. Loaded for real with the signed 0.15.1, then "Around me" in Copenhagen by itself.
+- **Map files** with one and with all countries, first screen without a map, in all four languages. Signed update from 0.15.1 keeps map and tour.
+
+## Norway, Sweden and Finland (2026-12-30)
+
+- Fuel stations / food / sleep: Norway 2261 / 7939 / 3500, Sweden 3145 / 19,737 / 4809, Finland 2103 / 11,324 / 2221.
+- One generated tour per country (Bergen to Ålesund, Gothenburg to Stockholm, Helsinki to Tampere by Turku, 1220 km together), 14 random
+  fuel stations each against the public OSRM server: 30 of 42 within 3 % or 100 m, the other 12 shorter in the app (OSRM takes the
+  fastest way, the app the shortest). Sent over the way of the app, OSRM gives the same within 20 m for 11. The last one, in Helsinki, differs only in the first
+  200 m (probably a turn restriction, not checked by hand).
+- The ferries on the way to Ålesund are reported as parts without a road. Rovaniemi to the North Cape (707 km) with all three maps: no gap at the border.
+- Loaded for real: Finland with 0.15.2, all files equal the built ones, names in German, French and Italian, "Around me" in Helsinki by itself.
+
+## Grey map after the first download (0.15.3, 2026-12-30)
+
+After the first map was loaded the distances were there, but the map stayed grey until the next start or a tap on **3D**. Following began before MapLibre
+knew a position, so the map went to the right longitude at the equator. Three times with the fix: right at once, flat and in 3D. Also a second
+country, a new start and a short ride. Earlier tests read only the texts on the screen: look at the picture too.

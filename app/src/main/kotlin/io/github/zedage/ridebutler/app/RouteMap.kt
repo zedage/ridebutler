@@ -280,6 +280,9 @@ fun RouteMap(model: AppModel, dark: Boolean, zoomer: Zoomer, clearPx: Int, modif
             m.locationComponent.cameraMode = CameraMode.NONE
             return@LaunchedEffect
         }
+        // Without a position MapLibre does not fly to the rider. It would only move the map of the whole world, which has no room to go
+        // north, and zoom in at the equator. So it was after the first map was loaded.
+        if (m.locationComponent.lastKnownLocation == null) m.locationComponent.forceLocationUpdate(location)
         zoomer.isMovingFor(FOLLOW_MS)
         zoomer.isApp = true
         m.moveCamera(CameraUpdateFactory.paddingTo(0.0, if (view3d) maxOf(0.0, height - 2.0 * clearPx) else 0.0, 0.0, 0.0))

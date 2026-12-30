@@ -126,7 +126,7 @@ class AppModel(private val app: Application) : AndroidViewModel(app) {
     var importing by mutableStateOf<Float?>(null)
         private set
     val updates = Updates(app, prefs, viewModelScope, { regions }, { error = it }, ::installMap) {
-        // Not while a route is open: the list must not change on the way
+        // Never while there is a list: it must not change on the way. Then the next start takes them over
         if (route == null && !around) launchWork { installWaiting() }
     }
     var computing by mutableStateOf(false)
@@ -598,11 +598,6 @@ class AppModel(private val app: Application) : AndroidViewModel(app) {
         if (detour == null || isBack && detour.back == null) endDetour() else start(DetourRide(detour, isBack, routeM = 0.0))
     }
 
-    fun importRegion(uri: Uri) = launchWork {
-        copy { size(uri) to (app.contentResolver.openInputStream(uri) ?: throw IOException()) }
-        useRegions()
-    }
-
     /** A map from the internet, in one or more files. */
     private fun installMap(offer: Offer, files: List<File>) {
         launchWork(isUrgent = true) {
@@ -1060,9 +1055,6 @@ class AppModel(private val app: Application) : AndroidViewModel(app) {
     private fun name(uri: Uri): String? = app.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
         ?.use { if (it.moveToFirst() && !it.isNull(0)) it.getString(0) else null }?.replace(Regex("\\.gpx$", RegexOption.IGNORE_CASE), "")?.ifBlank { null }
 
-    private fun size(uri: Uri): Long = app.contentResolver.query(uri, arrayOf(OpenableColumns.SIZE), null, null, null)
-        ?.use { if (it.moveToFirst() && !it.isNull(0)) it.getLong(0) else -1 } ?: -1
-
     /**
      * One job at a time. While one runs, others are ignored, but not an [isUrgent] one: opening a file must never do nothing. It
      * stops the measuring of the earlier route and waits for everything else, such as copying a map.
@@ -1074,6 +1066,8 @@ class AppModel(private val app: Application) : AndroidViewModel(app) {
         work = viewModelScope.launch {
             old?.join()
             attempt(block)
+            // Without a tour there is only one thing to show
+            if (route == null && !around && regions.isNotEmpty()) chooseAround(true)
         }
     }
 
@@ -1088,9 +1082,9 @@ class AppModel(private val app: Application) : AndroidViewModel(app) {
                 GpxException.Reason.EMPTY -> R.string.error_gpx_empty
                 GpxException.Reason.ROUTE_WITHOUT_SHAPE -> R.string.error_gpx_shape
             }
-        } catch (_: NotTheSameRegionException) {
-            error = R.string.error_update
         } catch (_: NotARegionException) {
+            error = R.string.error_region
+        } catch (_: NotTheSameRegionException) {
             error = R.string.error_region
         } catch (_: DamagedException) {
             error = R.string.error_download

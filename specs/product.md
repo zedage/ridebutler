@@ -18,11 +18,12 @@ A companion beside a navigation device on motorcycle tours. Android only, an APK
 6. Following: flat with north on top, or "3D" (tilted, direction of travel on top). Zoom is remembered. In 3D it changes with the speed (auto zoom), which can be switched off.
 7. Links from a place to Google Maps, Booking.com (places to sleep) and the phone.
 8. Way to a place and back to the route as a line, with the distance left. No instructions.
-9. "Around me": places around the rider in all directions, sorted by road distance. A switch in the list, and also without a route.
+9. "Around me": places around the rider in all directions, sorted by road distance. A switch in the list. Without an open route always on.
 10. In a tunnel without GPS the arrow goes on at the last speed. Only the arrow, never the distances.
 11. Speed by GPS and the speed limit, small at the edge. Red number if too fast, no sound. An unknown limit is not shown, never guessed.
 12. Pin: holding the map shows the places around that spot. The symbols on the map always count from the rider.
-13. Loads maps, newer places and the number of the newest version from GitHub. Maps only on a tap, places by themselves if it costs nothing.
+13. Without a map the first screen lists the countries to load, with or without a GPX file. Nothing works without one.
+14. Loads maps, newer places and the number of the newest version from GitHub. Maps only on a tap, places by themselves if it costs nothing.
 
 ## Not included
 

@@ -1,6 +1,0 @@
-First version on Google Play.
-
-- Fuel stations, food and places to sleep along your GPX route, with real road distances and detours
-- Offline maps, loaded in the app
-- 3D view with auto zoom, speed and speed limit
-- Lock against rain on the screen

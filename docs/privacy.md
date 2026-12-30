@@ -7,8 +7,8 @@ For the app RideButler (`io.github.zedage.ridebutler`) by Zedage.
 - The app uses the internet only to **load** something from GitHub: maps, places and, if you do not have it from
   Google Play, the number of the newest version. All of it is in one file of the code, [Downloads.kt](../app/src/main/kotlin/io/github/zedage/ridebutler/app/Downloads.kt).
 - As with every download, GitHub sees your internet address and which countries you load.
-- By itself the app looks at most once a day. Switch it off under **Menu**, **Map files**, **Check for updates**. Then it only uses the
-  internet when you tap something.
+- By itself the app looks at most once a day, and for the list of maps when you open **Map files** or have no map yet. Switch it off under
+  **Menu**, **Map files**, **Check for updates**. Then it only uses the internet when you tap something.
 - If you tap **Google Maps** at a place, the name, town and position of that place go to the Google Maps app. **Exact spot** does the same. **Booking.com** gets its name
   and town. Your tour is not sent.
 

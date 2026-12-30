@@ -1,0 +1,122 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="language">it</string>
+
+    <string name="fuel">Benzina</string>
+    <string name="food">Mangiare</string>
+    <string name="sleep">Dormire</string>
+
+    <string name="welcome">Quanto dista il prossimo distributore sul nostro percorso?</string>
+    <string name="need_region">Carica prima la mappa di un Paese. Potrai aggiungerne altre dal menu.</string>
+    <string name="no_position">In attesa del GPS. La posizione è attiva e consentita?</string>
+    <string name="maps">Mappe</string>
+    <string name="all_maps">Tutte le mappe disponibili sono su questo telefono.</string>
+    <string name="delete">Elimina</string>
+    <string name="cancel">Annulla</string>
+    <string name="delete_question">Eliminare la mappa «%1$s»?</string>
+    <string name="delete_hint">Per riaverla dovrai caricare di nuovo la mappa.</string>
+    <string name="show_maps">Mostra le mappe disponibili</string>
+    <string name="download">Carica</string>
+    <string name="update">Aggiorna</string>
+    <string name="loading">Caricato il %1$s. Puoi chiudere l’app.</string>
+    <string name="installing">Aggiunta della mappa in corso. Tieni aperta l’app.</string>
+    <string name="map_and_places">Mappa %1$s, luoghi %2$s</string>
+    <string name="check_updates">Cerca aggiornamenti</string>
+    <string name="check_updates_hint">Una volta al giorno. I nuovi luoghi si caricano da soli se non si consumano dati mobili.</string>
+    <string name="mobile_question">Caricare la mappa «%1$s» con %2$s di dati mobili? Può costare caro, soprattutto all’estero.</string>
+    <string name="places_question">Ci sono dati più recenti su distributori, ristoranti e hotel. Caricarli con %1$s di dati mobili?</string>
+    <string name="version_question">È disponibile la versione %1$s di RideButler. Aprire la pagina di download?</string>
+    <string name="new_version">Nuova versione %1$s</string>
+    <string name="show">Apri</string>
+    <string name="not_now">Non ora</string>
+    <string name="importing">Copia della mappa: %1$s</string>
+    <string name="open_gpx">Apri un file GPX</string>
+    <string name="close_gpx">Chiudi il file GPX</string>
+    <string name="my_routes">I miei percorsi</string>
+    <string name="tunnel">Galleria: posizione stimata</string>
+    <string name="computing">Misuro le strade intorno al tuo percorso…</string>
+    <string name="choose_track">Quale traccia?</string>
+    <string name="track_unnamed">Traccia %1$d</string>
+
+    <string name="kilometres">%1$s km</string>
+    <string name="metres">%1$s m</string>
+    <string name="kmh">km/h</string>
+    <string name="speed_limit">Limite di velocità %1$d</string>
+    <string name="detour">+ %1$s di deviazione</string>
+    <string name="on_the_way">Lungo la strada</string>
+    <string name="back">%1$s per tornare al percorso</string>
+    <string name="corridor">Max %1$s in più</string>
+    <string name="longest_detour">Deviazione massima</string>
+    <string name="auto_zoom">Zoom automatico</string>
+    <string name="look_ahead">Distanza mostrata</string>
+    <string name="whole_tour">Tutto il giro</string>
+    <string name="nothing_ahead">Più nulla davanti a te con questa deviazione.</string>
+    <string name="nothing_within">Nulla nei prossimi %1$s con questa deviazione.</string>
+    <string name="shown_within">Sono mostrati solo i prossimi %1$s. Di più in Menu, Distanza mostrata.</string>
+    <string name="stuck">Memoria insufficiente per le strade da qui in poi. I luoghi non sono mostrati. Scegli di meno in Menu, Distanza mostrata.</string>
+    <string name="opening_hours">Aperto: %1$s</string>
+    <string name="exact_spot">Punto esatto</string>
+    <string name="needs_internet">Per foto, recensioni e prezzi. Serve Internet.</string>
+    <string name="call">Chiama</string>
+    <string name="unnamed">Senza nome</string>
+
+    <string name="off_route">Fuori dal percorso. Le distanze partono da dove l’hai lasciato.</string>
+    <string name="from_start">Le distanze partono dall’inizio.</string>
+    <string name="gaps">Per %1$s di questa traccia non si conosce alcuna strada. Da lì non viene mostrato nulla.</string>
+
+    <string name="on_the_route">Sul percorso</string>
+    <string name="around_me">Intorno a me</string>
+    <string name="around_hint">Intorno a te in tutte le direzioni, non solo davanti.</string>
+    <string name="from_here">Su strada da qui</string>
+    <string name="up_to">Max %1$s</string>
+    <string name="around_measuring">Misuro le strade intorno a te…</string>
+    <string name="around_nothing">Nulla entro %1$s su strada da qui.</string>
+    <string name="around_no_map">Manca la mappa di questo luogo. Aggiungi il Paese in Mappe.</string>
+    <string name="around_no_road">Nessuna strada conosciuta vicino a te, quindi non si può misurare nulla.</string>
+    <string name="around_stuck">Memoria insufficiente per le strade intorno a te. Scegli sopra una distanza più breve.</string>
+
+    <string name="hold_map">Tieni premuto un punto sulla mappa per cercare lì intorno.</string>
+    <string name="pin_hint">Intorno al segnaposto, non a te</string>
+    <string name="remove_pin">Rimuovi il segnaposto</string>
+    <string name="from_pin">Su strada dal segnaposto</string>
+    <string name="pin_measuring">Misuro le strade intorno al segnaposto…</string>
+    <string name="pin_nothing">Nulla entro %1$s su strada dal segnaposto.</string>
+    <string name="pin_no_road">Nessuna strada conosciuta entro 2 km dal segnaposto, quindi non si può misurare nulla.</string>
+    <string name="pin_stuck">Memoria insufficiente per le strade intorno al segnaposto. Scegli sopra una distanza più breve.</string>
+
+    <string name="route_there">Percorso fin lì</string>
+    <string name="route_again">Nuovo percorso da qui</string>
+    <string name="searching">Cerco la strada…</string>
+    <string name="way_back">Ritorno al percorso</string>
+    <string name="end_detour">Termina la deviazione</string>
+
+    <string name="menu">Menu</string>
+    <string name="my_position">La mia posizione</string>
+    <string name="zoom_in">Ingrandisci</string>
+    <string name="zoom_out">Riduci</string>
+    <string name="view_3d">3D</string>
+    <string name="lock">Blocca contro la pioggia</string>
+    <string name="locked">Bloccato. Tieni premuto «Volume su» per sbloccare.</string>
+    <string name="colors">Chiaro o scuro</string>
+    <string name="light">Chiaro</string>
+    <string name="dark">Scuro</string>
+    <string name="like_phone">Come il telefono</string>
+    <string name="about">Informazioni</string>
+    <string name="about_title">RideButler %1$s</string>
+    <string name="about_text">Dati cartografici: © i contributori di OpenStreetMap, ODbL. Mappa: Protomaps. Dati: %1$s.\n\nI luoghi possono essere chiusi o mancare. Tieni sempre una riserva nel serbatoio.\n\nL’app usa Internet solo per caricare mappe e luoghi da GitHub, e per chiedere lì se esiste una versione più recente quando non proviene da Google Play. I tuoi giri e la tua posizione restano su questo telefono.\n\nLibrerie: MapLibre Native (BSD-2-Clause), AndroidX e Kotlin (Apache-2.0). Caratteri: Noto Sans (OFL). Simboli: Material Symbols (Apache-2.0).</string>
+    <string name="privacy">Privacy</string>
+    <string name="close">Chiudi</string>
+
+    <string name="error_gpx">Questo file GPX non è leggibile.</string>
+    <string name="error_gpx_empty">In questo file non c’è nessuna traccia.</string>
+    <string name="error_gpx_shape">Questo percorso ha solo pochi punti. Esportalo come traccia.</string>
+    <string name="error_no_road">Manca la mappa per questa traccia. Aggiungi i Paesi in Mappe.</string>
+    <string name="error_no_way">Nessuna strada trovata per questo luogo.</string>
+    <string name="error_region">Questa mappa non è adatta a questa versione dell’app. Aggiorna l’app.</string>
+    <string name="error_storage">Copia non riuscita. C’è abbastanza spazio libero? Il telefono ha bisogno di altrettanto spazio quanto è grande il file.</string>
+    <string name="error_space">Spazio libero insufficiente. Durante l’aggiunta una mappa occupa il doppio dello spazio.</string>
+    <string name="error_download">Caricamento non riuscito. Riprova.</string>
+    <string name="error_no_list">Impossibile caricare l’elenco delle mappe. Hai una connessione a Internet?</string>
+    <string name="error_memory">Questo telefono non ha abbastanza memoria per le strade di qui.</string>
+    <string name="error_look_ahead">Memoria insufficiente per questa impostazione. Ne viene usata una più piccola.</string>
+</resources>

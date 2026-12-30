@@ -23,16 +23,19 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.runtime.*
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -58,6 +61,7 @@ import io.github.zedage.ridebutler.core.Offer
 import io.github.zedage.ridebutler.core.Place
 import io.github.zedage.ridebutler.core.Region
 import io.github.zedage.ridebutler.core.UpcomingPlace
+import java.text.Collator
 import java.text.NumberFormat
 
 /** Below 10 km with one decimal, above without: more is noise at a glance. */
@@ -75,19 +79,17 @@ private fun distance(metres: Double) = formatDistance(LocalResources.current, me
 
 @Composable
 fun AppScreen(model: AppModel, dark: Boolean, onLock: () -> Unit) {
-    val pickRegion = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { it?.let(model::importRegion) }
     val pickGpx = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { it?.let(model::openGpx) }
     // Phones know no type for GPX, so every file can be chosen
     val openGpx = { pickGpx.launch(arrayOf("*/*")) }
-    val openRegion = { pickRegion.launch(arrayOf("application/zip", "application/octet-stream")) }
 
     var routes by remember { mutableStateOf(false) }
 
     Surface(Modifier.fillMaxSize()) {
         if (model.regions.isEmpty() || model.route == null && !model.around) {
-            Welcome(model, openRegion, openGpx) { routes = true }
+            Welcome(model)
         } else {
-            Main(model, dark, openRegion, openGpx, { routes = true }, onLock)
+            Main(model, dark, openGpx, { routes = true }, onLock)
         }
     }
     // After closing the last one there is nothing to choose
@@ -153,54 +155,47 @@ private fun openNewVersion(context: Context) {
     start(context, Intent(Intent.ACTION_VIEW, Downloads.NEWEST_APP.toUri()))
 }
 
+/** Before anything can be shown: without a map the countries to choose from, otherwise what the app is doing. */
 @Composable
-private fun Welcome(model: AppModel, openRegion: () -> Unit, openGpx: () -> Unit, openRoutes: () -> Unit) {
-    Column(Modifier.fillMaxSize().safeDrawingPadding().padding(32.dp), Arrangement.Center, Alignment.CenterHorizontally) {
+private fun Welcome(model: AppModel) {
+    val title = @Composable {
         // The name below says the same
-        Image(painterResource(R.drawable.ic_launcher_foreground), null, Modifier.size(112.dp).clip(RoundedCornerShape(28.dp)).background(colorResource(R.color.launcher)))
-        Text(stringResource(R.string.app_name), Modifier.padding(top = 16.dp), fontSize = 30.sp, fontWeight = FontWeight.Bold)
-        Text(stringResource(R.string.welcome), Modifier.padding(top = 8.dp, bottom = 40.dp), fontSize = 18.sp, textAlign = TextAlign.Center)
-        val copied = model.importing
-        var maps by remember { mutableStateOf(false) }
-        if (maps) MapFiles(model, { maps = false }) { maps = false; openRegion() }
-        when {
-            copied != null -> {
-                Text(stringResource(R.string.importing, NumberFormat.getPercentInstance().format(copied)), fontSize = 18.sp)
-                LinearProgressIndicator({ copied }, Modifier.fillMaxWidth().padding(top = 16.dp))
+        Image(painterResource(R.drawable.ic_launcher_foreground), null, Modifier.size(96.dp).clip(RoundedCornerShape(24.dp)).background(colorResource(R.color.launcher)))
+        Text(stringResource(R.string.app_name), Modifier.padding(top = 12.dp), fontSize = 30.sp, fontWeight = FontWeight.Bold)
+        Text(stringResource(R.string.welcome), Modifier.padding(top = 8.dp, bottom = 32.dp), fontSize = 18.sp, textAlign = TextAlign.Center)
+        model.importing?.let {
+            Text(stringResource(R.string.importing, NumberFormat.getPercentInstance().format(it)), fontSize = 18.sp)
+            LinearProgressIndicator({ it }, Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 24.dp))
+        }
+    }
+    Box(Modifier.fillMaxSize().safeDrawingPadding(), Alignment.Center) {
+        if (model.regions.isEmpty()) {
+            MapList(model, Modifier.widthIn(max = 560.dp).fillMaxHeight(), PaddingValues(horizontal = 24.dp, vertical = 32.dp)) {
+                Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+                    title()
+                    Text(stringResource(R.string.need_region), Modifier.padding(bottom = 16.dp), fontSize = 20.sp, fontWeight = FontWeight.Medium, textAlign = TextAlign.Center)
+                }
             }
-            model.computing -> {
+        } else Column(Modifier.padding(32.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            title()
+            if (model.computing) {
                 Text(stringResource(R.string.computing), fontSize = 18.sp, textAlign = TextAlign.Center)
                 LinearProgressIndicator(Modifier.fillMaxWidth().padding(top = 16.dp))
-            }
-            model.regions.isEmpty() -> Step(R.string.need_region, R.string.choose_region) { maps = true }
-            else -> {
-                Step(R.string.need_route, R.string.open_gpx, openGpx)
-                if (model.routes.isNotEmpty()) {
-                    Button(openRoutes, Modifier.fillMaxWidth().padding(top = 16.dp).height(64.dp)) { Text(stringResource(R.string.my_routes), fontSize = 20.sp) }
-                }
-                Button({ model.chooseAround(true) }, Modifier.fillMaxWidth().padding(top = 16.dp).height(64.dp)) { Text(stringResource(R.string.around_me), fontSize = 20.sp) }
-                OutlinedButton({ maps = true }, Modifier.fillMaxWidth().padding(top = 16.dp).height(64.dp)) { Text(stringResource(R.string.maps), fontSize = 20.sp) }
             }
         }
     }
 }
 
 @Composable
-private fun Step(text: Int, button: Int, onClick: () -> Unit) {
-    Text(stringResource(text), Modifier.padding(bottom = 24.dp), fontSize = 18.sp, textAlign = TextAlign.Center)
-    Button(onClick, Modifier.fillMaxWidth().height(64.dp)) { Text(stringResource(button), fontSize = 20.sp) }
-}
-
-@Composable
 private fun Main(
-    model: AppModel, dark: Boolean, openRegion: () -> Unit, openGpx: () -> Unit, openRoutes: () -> Unit, onLock: () -> Unit,
+    model: AppModel, dark: Boolean, openGpx: () -> Unit, openRoutes: () -> Unit, onLock: () -> Unit,
 ) {
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val wide = maxWidth > maxHeight
         // The map stays the same one when the phone is turned
         val map = remember {
             movableContentOf { isDark: Boolean, isWide: Boolean, modifier: Modifier ->
-                MapArea(model, isDark, isWide, openRegion, openGpx, openRoutes, onLock, modifier)
+                MapArea(model, isDark, isWide, openGpx, openRoutes, onLock, modifier)
             }
         }
         val selected = model.selected
@@ -239,7 +234,7 @@ private fun Modifier.edges(sides: WindowInsetsSides): Modifier {
 
 @Composable
 private fun MapArea(
-    model: AppModel, dark: Boolean, wide: Boolean, openRegion: () -> Unit, openGpx: () -> Unit, openRoutes: () -> Unit, onLock: () -> Unit,
+    model: AppModel, dark: Boolean, wide: Boolean, openGpx: () -> Unit, openRoutes: () -> Unit, onLock: () -> Unit,
     modifier: Modifier,
 ) {
     val zoomer = remember { Zoomer(model) }
@@ -266,7 +261,6 @@ private fun MapArea(
                     RoundButton(R.drawable.ic_menu, R.string.menu) { menu = true }
                     DropdownMenu(menu, { menu = false }) {
                         MenuItem(R.string.open_gpx) { menu = false; openGpx() }
-                        if (model.routes.isNotEmpty()) MenuItem(R.string.my_routes) { menu = false; openRoutes() }
                         model.routes.find { it.id == model.activeRoute }?.let { active ->
                             MenuItem(R.string.close_gpx) {
                                 menu = false
@@ -274,6 +268,7 @@ private fun MapArea(
                                 model.closeRoute(active)
                             }
                         }
+                        if (model.routes.isNotEmpty()) MenuItem(R.string.my_routes) { menu = false; openRoutes() }
                         MenuItem(R.string.maps) { menu = false; maps = true }
                         MenuItem(R.string.longest_detour) { menu = false; corridor = true }
                         if (model.route != null) MenuItem(R.string.look_ahead) { menu = false; ahead = true }
@@ -338,15 +333,22 @@ private fun MapArea(
                 panel -> Modifier.align(Alignment.TopStart).padding(top = 72.dp)
                 else -> Modifier.align(Alignment.TopEnd)
             }
-            model.speedKmh?.let { Speed(it, model.limitKmh, wide, speedAt) }
+            var speedWidth by remember { mutableIntStateOf(0) }
+            model.speedKmh?.let { Speed(it, model.limitKmh, wide, speedAt.onSizeChanged { size -> speedWidth = size.width }) }
+            // In landscape the speed is on the same height as the notices, which must never cover it
+            val besideSpeed = if (wide && model.speedKmh != null) 92.dp + with(LocalDensity.current) { speedWidth.toDp() } else 64.dp
             val gaps = model.route?.unknownM ?: 0.0
-            Column(Modifier.align(Alignment.TopCenter).padding(horizontal = 64.dp), Arrangement.spacedBy(6.dp), Alignment.CenterHorizontally) {
+            Column(Modifier.align(Alignment.TopCenter).padding(start = 64.dp, end = besideSpeed), Arrangement.spacedBy(6.dp), Alignment.CenterHorizontally) {
                 if (model.locked) Banner(stringResource(R.string.locked))
                 if (model.follow && model.location == null) Banner(stringResource(R.string.no_position))
                 if (model.shown?.isGuessed == true) Banner(stringResource(R.string.tunnel))
                 val isMeasuring = if (model.around) model.location != null && model.nearby == null && model.aroundFailed == null else model.shownM == null
                 if (model.around && model.route != null && model.ride == null && model.pin == null) Banner(stringResource(R.string.around_hint))
-                if (model.computing || isMeasuring) Banner(stringResource(if (model.isStuck && !model.around) R.string.stuck else R.string.computing))
+                if (model.computing || isMeasuring) {
+                    Banner(stringResource(if (!model.around && model.isStuck) R.string.stuck else if (model.computing || !model.around) R.string.computing else R.string.around_measuring))
+                }
+                // Otherwise the map would only be empty
+                if (model.route == null && model.pin == null && model.nearby?.state == Nearby.State.NO_MAP) Banner(stringResource(R.string.around_no_map))
                 model.importing?.let { Banner(stringResource(R.string.importing, NumberFormat.getPercentInstance().format(it))) }
                 model.ride?.let { DetourBanner(model, it.detour.place) }
                 if (model.pin != null) PinBanner(model)
@@ -365,16 +367,17 @@ private fun MapArea(
     if (colors) {
         ChoiceDialog(R.string.colors, ColorMode.entries, model.colorMode, { stringResource(it.label) }, model::chooseColors) { colors = false }
     }
-    if (maps) MapFiles(model, { maps = false }) { maps = false; openRegion() }
+    if (maps) MapFiles(model) { maps = false }
     if (about) {
         val context = LocalContext.current
+        val resources = LocalResources.current
         val version = remember { context.packageManager.getPackageInfo(context.packageName, 0).versionName.orEmpty() }
         AlertDialog(
             onDismissRequest = { about = false },
             confirmButton = { TextButton({ about = false }) { Text(stringResource(R.string.close)) } },
             dismissButton = { TextButton({ start(context, Intent(Intent.ACTION_VIEW, Downloads.PRIVACY.toUri())) }) { Text(stringResource(R.string.privacy)) } },
             title = { Text(stringResource(R.string.about_title, version)) },
-            text = { Text(stringResource(R.string.about_text, model.regions.joinToString { "${it.name} (${it.date})" })) },
+            text = { Text(stringResource(R.string.about_text, model.regions.joinToString { "${mapName(resources, it.name)} (${it.date})" })) },
         )
     }
 }
@@ -430,10 +433,19 @@ private fun Routes(model: AppModel, onClose: () -> Unit, onAdd: () -> Unit) = Al
     },
 )
 
-/** The countries on this phone, and those that can be loaded. */
 @Composable
-private fun MapFiles(model: AppModel, onClose: () -> Unit, onAdd: () -> Unit) {
+private fun MapFiles(model: AppModel, onClose: () -> Unit) = AlertDialog(
+    onDismissRequest = onClose,
+    title = { Text(stringResource(R.string.maps)) },
+    confirmButton = { TextButton(onClose) { Text(stringResource(R.string.close), fontSize = 18.sp) } },
+    text = { MapList(model) },
+)
+
+/** The countries on this phone, and those that can be loaded. [first] scrolls with them. */
+@Composable
+private fun MapList(model: AppModel, modifier: Modifier = Modifier, padding: PaddingValues = PaddingValues(), first: @Composable () -> Unit = {}) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val updates = model.updates
     var delete by remember { mutableStateOf<Region?>(null) }
     var costly by remember { mutableStateOf<Offer?>(null) }
@@ -441,66 +453,58 @@ private fun MapFiles(model: AppModel, onClose: () -> Unit, onAdd: () -> Unit) {
     delete?.let { region ->
         AlertDialog(
             onDismissRequest = { delete = null },
-            title = { Text(stringResource(R.string.delete_question, region.name)) },
+            title = { Text(stringResource(R.string.delete_question, mapName(resources, region.name))) },
             confirmButton = { TextButton({ delete = null; model.deleteRegion(region) }) { Text(stringResource(R.string.delete), fontSize = 18.sp) } },
             dismissButton = { TextButton({ delete = null }) { Text(stringResource(R.string.cancel), fontSize = 18.sp) } },
             text = { Text(stringResource(R.string.delete_hint), fontSize = 18.sp) },
         )
-        return
     }
     costly?.let { offer ->
         val size = Formatter.formatShortFileSize(context, offer.bytes)
-        Question(stringResource(R.string.mobile_question, offer.name, size), R.string.download, { costly = null; updates.load(offer, true) }) { costly = null }
-        return
+        Question(stringResource(R.string.mobile_question, mapName(resources, offer.name), size), R.string.download, { costly = null; updates.load(offer, true) }) { costly = null }
     }
     val load = { offer: Offer -> if (updates.isMetered) costly = offer else updates.load(offer, false) }
-    AlertDialog(
-        onDismissRequest = onClose,
-        title = { Text(stringResource(R.string.maps)) },
-        confirmButton = { TextButton(onAdd) { Text(stringResource(R.string.add_region), fontSize = 18.sp) } },
-        dismissButton = { TextButton(onClose) { Text(stringResource(R.string.close), fontSize = 18.sp) } },
-        text = {
-            val here = model.regions.map { it.id }.toSet()
-            LazyColumn {
-                items(model.regions, { it.id }) { region ->
-                    val size = remember(region) { Formatter.formatShortFileSize(context, region.bytes) }
-                    val dates = if (region.placesDate == region.date) region.date else stringResource(R.string.map_and_places, region.date, region.placesDate)
-                    MapRow(region.name, "$dates · $size", updates, region.id) {
-                        updates.catalog?.newMap(region)?.let { TextButton({ load(it) }) { Text(stringResource(R.string.update), fontSize = 18.sp) } }
-                        IconButton({ delete = region }, Modifier.size(60.dp)) { Icon(painterResource(R.drawable.ic_delete), stringResource(R.string.delete), Modifier.size(28.dp)) }
-                    }
-                }
-                items(updates.catalog?.maps?.values.orEmpty().filter { it.id !in here }.sortedBy { it.name }, { it.id }) { offer ->
-                    MapRow(offer.name, "${offer.date} · ${Formatter.formatShortFileSize(context, offer.bytes)}", updates, offer.id) {
-                        TextButton({ load(offer) }) { Text(stringResource(R.string.download), fontSize = 18.sp) }
-                    }
-                }
-                item {
-                    val problem = updates.problem
-                    if (updates.isLooking) LinearProgressIndicator(Modifier.fillMaxWidth().padding(vertical = 16.dp))
-                    else if (problem != null) Text(stringResource(problem), Modifier.padding(vertical = 8.dp), fontSize = 16.sp)
-                    if (!updates.isLooking && updates.catalog == null) TextButton(updates::look) { Text(stringResource(R.string.show_maps), fontSize = 18.sp) }
-                }
-                item {
-                    Row(
-                        Modifier.fillMaxWidth().heightIn(min = 60.dp).toggleable(updates.isOn, role = Role.Switch, onValueChange = updates::switch),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Column(Modifier.weight(1f).padding(end = 12.dp)) {
-                            Text(stringResource(R.string.check_updates), fontSize = 18.sp)
-                            Text(stringResource(R.string.check_updates_hint), fontSize = 15.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
-                        Switch(updates.isOn, onCheckedChange = null)
-                    }
-                }
+    val here = model.regions.map { it.id }.toSet()
+    val offers = updates.catalog?.maps?.values.orEmpty().filter { it.id !in here }
+    LazyColumn(modifier, contentPadding = padding) {
+        item { first() }
+        items(model.regions.sortedWith(compareBy(Collator.getInstance()) { mapName(resources, it.name) }), { it.id }) { region ->
+            val size = remember(region) { Formatter.formatShortFileSize(context, region.bytes) }
+            val dates = if (region.placesDate == region.date) region.date else stringResource(R.string.map_and_places, region.date, region.placesDate)
+            MapRow(mapName(resources, region.name), "$dates · $size", updates, region.id, updates.catalog?.newMap(region)?.let { { load(it) } }) {
+                IconButton({ delete = region }, Modifier.size(60.dp)) { Icon(painterResource(R.drawable.ic_delete), stringResource(R.string.delete), Modifier.size(28.dp)) }
             }
-        },
-    )
+        }
+        items(offers.sortedWith(compareBy(Collator.getInstance()) { mapName(resources, it.name) }), { it.id }) { offer ->
+            MapRow(mapName(resources, offer.name), "${offer.date} · ${Formatter.formatShortFileSize(context, offer.bytes)}", updates, offer.id) {
+                TextButton({ load(offer) }) { Text(stringResource(R.string.download), fontSize = 18.sp) }
+            }
+        }
+        item {
+            val problem = updates.problem
+            if (updates.isLooking) LinearProgressIndicator(Modifier.fillMaxWidth().padding(vertical = 16.dp))
+            else if (problem != null) Text(stringResource(problem), Modifier.padding(vertical = 8.dp), fontSize = 16.sp)
+            else if (updates.catalog != null && offers.isEmpty()) Text(stringResource(R.string.all_maps), Modifier.padding(vertical = 8.dp), fontSize = 16.sp)
+            if (!updates.isLooking && updates.catalog == null) TextButton(updates::look) { Text(stringResource(R.string.show_maps), fontSize = 18.sp) }
+        }
+        item {
+            Row(
+                Modifier.fillMaxWidth().heightIn(min = 60.dp).toggleable(updates.isOn, role = Role.Switch, onValueChange = updates::switch),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(Modifier.weight(1f).padding(end = 12.dp)) {
+                    Text(stringResource(R.string.check_updates), fontSize = 18.sp)
+                    Text(stringResource(R.string.check_updates_hint), fontSize = 15.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                Switch(updates.isOn, onCheckedChange = null)
+            }
+        }
+    }
 }
 
-/** A country with its buttons, or how much of it is loaded. */
+/** A country with its buttons, or how much of it is loaded. The update is below the name, beside it both would not fit. */
 @Composable
-private fun MapRow(name: String, details: String, updates: Updates, id: String, buttons: @Composable () -> Unit) {
+private fun MapRow(name: String, details: String, updates: Updates, id: String, onUpdate: (() -> Unit)? = null, buttons: @Composable () -> Unit) {
     val progress = updates.progress(id)
     Row(Modifier.fillMaxWidth().heightIn(min = 60.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
@@ -510,6 +514,9 @@ private fun MapRow(name: String, details: String, updates: Updates, id: String, 
                 val percent = NumberFormat.getPercentInstance().format(progress)
                 Text(if (updates.isInstalling(id)) stringResource(R.string.installing) else stringResource(R.string.loading, percent), fontSize = 15.sp)
                 LinearProgressIndicator({ progress }, Modifier.fillMaxWidth().padding(top = 4.dp, end = 12.dp))
+            }
+            if (progress == null && onUpdate != null) {
+                TextButton(onUpdate, contentPadding = PaddingValues(end = 12.dp)) { Text(stringResource(R.string.update), fontSize = 18.sp) }
             }
         }
         if (progress == null) buttons()
@@ -585,6 +592,9 @@ private fun number(value: Int) = NumberFormat.getIntegerInstance().format(value)
 /** GPS is not that exact, and the colour must not flicker at the limit. */
 private const val SPEED_TOLERANCE_KMH = 2
 
+/** Smaller only where a language or a large font of the phone would not fit. */
+private val SHRINK = TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = 17.sp, stepSize = 0.5.sp)
+
 /** 60 dp: can be hit with gloves. */
 @Composable
 private fun RoundButton(@DrawableRes icon: Int, label: Int, active: Boolean = false, onClick: () -> Unit) {
@@ -634,15 +644,15 @@ private fun CloseButton(onClick: () -> Unit) =
 private fun PlaceList(model: AppModel, modifier: Modifier) {
     Column(modifier) {
         Row(Modifier.padding(start = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(stringResource(model.category.label), Modifier.weight(1f), fontSize = 22.sp, fontWeight = FontWeight.Bold)
-            Corridor(model)
+            Text(stringResource(model.category.label), fontSize = 22.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+            Corridor(model, Modifier.weight(1f))
             CloseButton { model.listOpen = false }
         }
         if (model.route != null) {
             SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
                 for ((i, label) in listOf(R.string.on_the_route, R.string.around_me).withIndex()) {
                     SegmentedButton(model.pin == null && model.around == (i == 1), { model.chooseAround(i == 1) }, SegmentedButtonDefaults.itemShape(i, 2), Modifier.height(56.dp)) {
-                        Text(stringResource(label), fontSize = 17.sp, maxLines = 1)
+                        Text(stringResource(label), autoSize = SHRINK, maxLines = 1)
                     }
                 }
             }
@@ -693,7 +703,7 @@ private fun aroundText(model: AppModel): String {
     return when {
         model.location == null -> stringResource(R.string.no_position)
         model.aroundFailed != null -> stringResource(R.string.around_stuck)
-        nearby == null -> stringResource(R.string.computing)
+        nearby == null -> stringResource(R.string.around_measuring)
         nearby.state == Nearby.State.NO_MAP -> stringResource(R.string.around_no_map)
         nearby.state == Nearby.State.NO_ROAD -> stringResource(R.string.around_no_road)
         else -> stringResource(R.string.around_nothing, distance(nearby.limitM))
@@ -812,11 +822,11 @@ private fun start(context: Context, intent: Intent): Boolean = try {
 }
 
 @Composable
-private fun Corridor(model: AppModel) {
+private fun Corridor(model: AppModel, modifier: Modifier) {
     var open by remember { mutableStateOf(false) }
-    Box {
+    Box(modifier, Alignment.CenterEnd) {
         TextButton({ open = true }, Modifier.height(48.dp)) {
-            Text(stringResource(if (model.around || model.pin != null) R.string.up_to else R.string.corridor, distance(model.corridorM.toDouble())) + " ▾", fontSize = 17.sp)
+            Text(stringResource(if (model.around || model.pin != null) R.string.up_to else R.string.corridor, distance(model.corridorM.toDouble())) + " ▾", autoSize = SHRINK, maxLines = 1)
         }
         DropdownMenu(open, { open = false }) {
             for (m in CORRIDORS_M) {

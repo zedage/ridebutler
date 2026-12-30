@@ -16,10 +16,10 @@
 
 - all five, stored without compression, into `data/out/REGION.zip`
 - `region.properties` and `places.tsv` into `REGION-places.zip`
-- `region.properties` and `speeds.bin` into `REGION-speeds.zip`
 
-With `small` as the second argument it makes only the small ones. The app accepts exactly these sets of files, the full one also without
-`speeds.bin`; the small ones only if `id` is an imported region. A full import replaces the region, also its speed limits. Inside the
+With `small` as the second argument it makes only the small one. The app accepts exactly these sets of files, the full one also without
+`speeds.bin`, and the one with only the places if `id` is an imported region. It still reads a file with only `region.properties` and
+`speeds.bin`, nothing makes one any more. A full import replaces the region, also its speed limits. Inside the
 zip the map is cut into entries `map.pmtiles.00`, `.01`, ... of 1 GB, so that no entry needs ZIP64.
 
 Importing `REGION-places.zip` keeps the `date` of the map on the phone and only sets `places`.

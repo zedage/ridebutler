@@ -3,7 +3,7 @@
 ## Before the tour
 
 1. Save your tour as a GPX **track** on the phone. A route with only a few waypoints does not say which roads you take.
-2. Open RideButler, tap **Open GPX file** and choose it. With several tracks you choose the day.
+2. Open RideButler, tap **Menu**, **Open GPX file** and choose it. With several tracks you choose the day.
 3. Open more files the same way, for example one for each day. All of them are on the map: the active one in blue, the others in grey.
    Distances and places are always those of the active one. **Menu**, **My routes** changes it.
 4. **Menu**, **Close GPX file** removes the active one from the app. The file on your phone stays.
@@ -51,7 +51,7 @@ Looking for something to eat right now, wherever you are? Open a list and tap **
 - **Up to** sets how far away they may be. It is the same setting as the detour.
 - The distances start at your position and count on while you move. Turning round is allowed.
 - **Route there** starts where you are. If your route is near, the way back to it is shown too.
-- It also works without a GPX file: tap **Around me** on the first screen.
+- Without an open GPX file the app starts with it by itself.
 
 ## Around another place
 
@@ -73,6 +73,11 @@ To unlock, hold **volume up** for one second. A short press still changes the vo
 
 The map is light, because that is easier to read in the sun. For the night choose **Menu**, **Light or dark**. With
 **Like the phone** the app changes together with the rest of your phone.
+
+## Language
+
+RideButler follows the language of your phone: German, French or Italian, otherwise English. Names on the map stay as on the road signs.
+The names of buttons in this guide are the English ones.
 
 ## Good to know
 

@@ -1,5 +1,6 @@
 """python3 -m unittest discover scripts"""
 import json
+import re
 import tempfile
 import unittest
 from pathlib import Path
@@ -10,9 +11,9 @@ import play
 class Google:
     """Answers like the Google Play Developer API and notes what was asked."""
 
-    def __init__(self, releases=(), bundles=(), apks=(), uploaded=20, fail=None):
+    def __init__(self, releases=(), bundles=(), apks=(), uploaded=20, fail=None, languages=("en-US", "de-DE")):
         self.releases, self.bundles, self.apks = list(releases), list(bundles), list(apks)
-        self.uploaded, self.fail, self.calls = uploaded, fail, []
+        self.uploaded, self.fail, self.languages, self.calls = uploaded, fail, languages, []
 
     def __call__(self, method, path, body=None, kind=None):
         name = path.removeprefix("upload/").removeprefix(play.APP)
@@ -25,6 +26,8 @@ class Google:
             return b'{"id": "7"}'
         if name == "/edits/7/tracks":
             return json.dumps({"tracks": [{"track": "production"}, {"track": "alpha", "releases": self.releases}]}).encode()
+        if name == "/edits/7/listings":
+            return json.dumps({"listings": [{"language": x} for x in self.languages]}).encode()
         if name.startswith("/edits/7/bundles"):
             return json.dumps({"versionCode": self.uploaded} if method == "POST" else {"bundles": [{"versionCode": b} for b in self.bundles]}).encode()
         if name.startswith("/generatedApks/20/downloads/"):
@@ -52,14 +55,20 @@ class UploadTest(unittest.TestCase):
         self.bundle.write_bytes(b"x")
 
     def upload(self, google, track="alpha"):
-        return play.upload(self.bundle, track, 20, "News", google)
+        return play.upload(self.bundle, track, 20, {"en-US": "News", "de-DE": "Neues"}, google)
 
     def test_new_version(self):
         google = Google(releases=[{"versionCodes": ["19"], "status": "completed"}], bundles=[19])
         self.assertTrue(self.upload(google))
         self.assertTrue(google.did("POST", "/bundles"))
-        self.assertEqual([{"versionCodes": ["20"], "status": "completed", "releaseNotes": [{"language": "en-US", "text": "News"}]}], google.sent["releases"])
+        notes = [{"language": "en-US", "text": "News"}, {"language": "de-DE", "text": "Neues"}]
+        self.assertEqual([{"versionCodes": ["20"], "status": "completed", "releaseNotes": notes}], google.sent["releases"])
         self.assertEqual(("POST", "/edits/7:commit"), google.calls[-1])
+
+    def test_only_languages_of_the_entry(self):
+        google = Google(languages=["en-US"])
+        self.assertTrue(self.upload(google))
+        self.assertEqual([{"language": "en-US", "text": "News"}], google.sent["releases"][0]["releaseNotes"])
 
     def test_nothing_twice(self):
         google = Google(releases=[{"versionCodes": ["20"], "status": "completed"}], bundles=[20])
@@ -117,7 +126,7 @@ class TextTest(unittest.TestCase):
         self.addCleanup(folder.cleanup)
         self.root = Path(folder.name)
         (self.root / "app").mkdir()
-        (self.root / "play").mkdir()
+        (self.root / "play/whatsnew").mkdir(parents=True)
 
     def test_version(self):
         gradle = self.root / "app/build.gradle.kts"
@@ -128,17 +137,25 @@ class TextTest(unittest.TestCase):
             play.version(self.root)
 
     def test_notes_that_google_would_refuse(self):
-        file = self.root / "play/whatsnew.txt"
-        file.write_text("x" * 500 + "\n")
-        self.assertEqual(500, len(play.notes(self.root)))
+        folder = self.root / "play/whatsnew"
+        for language in play.LANGUAGES:
+            (folder / f"{language}.txt").write_text("x" * 500 + "\n")
+        self.assertEqual({language: "x" * 500 for language in play.LANGUAGES}, play.notes(self.root))
         for text in ("", "x" * 501):
-            file.write_text(text)
-            with self.assertRaises(play.Refused):
+            (folder / "it-IT.txt").write_text(text)
+            with self.assertRaisesRegex(play.Refused, "it-IT"):
                 play.notes(self.root)
+        (folder / "it-IT.txt").unlink()
+        with self.assertRaisesRegex(play.Refused, "it-IT"):
+            play.notes(self.root)
 
     def test_the_real_files(self):
         play.version()
         play.notes()
+        for file in play.ROOT.glob("play/listing*.md"):
+            short, full = re.findall(r"```text\n(.*?)\n```", file.read_text(), re.DOTALL)
+            self.assertLessEqual(len(short), 80, file.name)
+            self.assertLessEqual(len(full), 4000, file.name)
         self.assertRegex(play.signer(), "^[0-9a-f]{64}$")
 
 

@@ -5,7 +5,8 @@ on GitHub with the APK. A merge without a new version publishes nothing.
 
 ## A new version
 
-1. In the pull request raise `versionName` and `versionCode`, and write what is new in `play/whatsnew.txt` (at most 500 characters).
+1. In the pull request raise `versionName` and `versionCode`, and write what is new in all languages in
+   [play/whatsnew/](../play/whatsnew) (at most 500 characters each).
 2. Merge. Under **Actions**, **release** you see how it goes.
 3. Something failed? Start it again: it goes on where it stopped.
 
@@ -23,7 +24,8 @@ The release on GitHub is public in all cases.
 
 ## Set up once
 
-1. **App:** create it in the [Play Console](https://play.google.com/console) with the texts of [play/listing.md](../play/listing.md).
+1. **App:** create it in the [Play Console](https://play.google.com/console) with the texts of [play/listing.md](../play/listing.md). German, French
+   and Italian are beside it and can follow later: release notes go only to Google in the languages of the entry.
 2. **Signing key:** before the first upload, give Google an encrypted copy of `release.jks`. Then the app on Google Play and on GitHub is the
    same for a phone. Leave **Automatic protection** off: it can send people with the APK from GitHub to Google Play.
 3. **First upload:** `scripts/bundle.sh` builds and signs the bundle. Upload it by hand to the closed test. Google wants this once.
