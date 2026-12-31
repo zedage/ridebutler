@@ -33,8 +33,12 @@ class Section(val fromM: Double, val toM: Double) {
 /**
  * The result for a [section] of a track: all places on the way, and the [gaps] without a known road. All route metres count
  * from the start of the [track]. [missing] are the parts of the whole track that no region has.
+ * [isWithoutShops]: see [RegionPackage.isWithoutShops].
  */
-class RoutePlaces(val track: Track, val places: List<ReachablePlace>, val gaps: List<Gap>, val missing: List<Gap>, val section: Section) {
+class RoutePlaces(
+    val track: Track, val places: List<ReachablePlace>, val gaps: List<Gap>, val missing: List<Gap>, val section: Section,
+    val isWithoutShops: Boolean = false,
+) {
     /** All known parts of the track without a road, each metre counted once. */
     val unknownM: Double = run {
         var sum = 0.0
@@ -57,6 +61,9 @@ class RoutePlaces(val track: Track, val places: List<ReachablePlace>, val gaps: 
     }
 
     companion object {
+        /** A region that the track only passes further away must not look as if something were missing. */
+        private const val NEAR_M = 1_000.0
+
         /** The largest corridor. */
         const val MAX_DETOUR_M = 20_000.0
 
@@ -73,6 +80,7 @@ class RoutePlaces(val track: Track, val places: List<ReachablePlace>, val gaps: 
             return RoutePlaces(
                 track, DetourSearch(graph, MAX_DETOUR_M).run(matched, distinctPlaces(places)), matched.gaps,
                 RegionPackage.missing(roads, track), section,
+                regions.any { RegionPackage.isWithoutShops(File(it, RegionPackage.PLACES), part.track, NEAR_M) },
             )
         }
     }

@@ -100,9 +100,10 @@ the map is saved on pause and shown again after a restart; a new GPX file starts
 **Booking.com**: search link with name and town, for hotels, guest houses, motels and hostels. There is no public way from a name to the page
 of a hotel.
 
-**Screen**: map in full size, `CategoryButton`s on it (bottom, or right side in landscape). List (`listOpen`) and details (`selected`) share
+**Screen**: map in full size, `CategoryButton`s on it (bottom, or right side in landscape), each switches a category of `AppModel.categories`. A button of its own opens the list: a switch that
+also opens something would be on by accident. List (`listOpen`) and details (`selected`) share
 one panel below or beside the map; details win. Closing the details returns to the earlier view. A tap on the map takes the nearest place
-of the shown category within 30 dp.
+of the shown categories within 30 dp.
 
 **Google Maps**: `geo:` intent with name and town as search text and the position as centre, so that Google shows its details and not only a
 pin. There is no way to a certain entry without the place ID of Google, so "Exact spot" shows a pin at the coordinates. No Google data inside

@@ -13,7 +13,7 @@ Benzina, cibo e alloggi lungo il tuo giro in moto. Funziona offline.
 ```text
 Quanto dista il prossimo distributore sul nostro percorso, e quanto è lunga la deviazione?
 
-RideButler accompagna i lunghi giri in moto. Il tuo navigatore mostra la strada. RideButler mostra il quadro generale del tuo percorso GPX su una mappa offline, con distributori, ristoranti e alloggi.
+RideButler accompagna i lunghi giri in moto. Il tuo navigatore mostra la strada. RideButler mostra il quadro generale del tuo percorso GPX su una mappa offline, con distributori, ristoranti, negozi di alimentari e alloggi, un solo tipo o più insieme.
 
 • Distanze reali su strada: quanto manca sul tuo percorso e quanto si allunga con la deviazione
 • Offline: carica a casa la mappa di un Paese, poi viaggia senza Internet

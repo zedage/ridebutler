@@ -145,7 +145,11 @@ class AppModel(private val app: Application) : AndroidViewModel(app) {
     @get:StringRes
     var error by mutableStateOf<Int?>(null)
 
-    var category by mutableStateOf(Category.entries[prefs.getInt("category", 0).coerceIn(Category.entries.indices)])
+    /** What the map and the list show. Versions before 0.17 had one of the first three. */
+    var categories by mutableStateOf(
+        prefs.getStringSet("categories", null)?.mapNotNull { name -> Category.entries.find { it.name == name } }?.toSet()
+            ?: setOf(listOf(Category.FUEL, Category.FOOD, Category.SLEEP)[prefs.getInt("category", 0).coerceIn(0..2)]),
+    )
         private set
 
     /** Older versions also had 500 m, which becomes the shortest one. */
@@ -281,17 +285,22 @@ class AppModel(private val app: Application) : AndroidViewModel(app) {
     /** There was not enough memory for the roads from here on. */
     val isStuck: Boolean by derivedStateOf { shownM == null && failedAtM != null }
 
-    val list: List<UpcomingPlace> by derivedStateOf { if (pin != null) pinned?.list(category).orEmpty() else upcoming(category) }
+    val list: List<UpcomingPlace> by derivedStateOf { if (pin != null) pinned?.list(categories).orEmpty() else upcoming(categories) }
 
-    private fun upcoming(category: Category): List<UpcomingPlace> {
-        if (around) return nearby?.list(category).orEmpty()
+    /** Shops are switched on, but a map here is from before there were any. */
+    val isWithoutShops: Boolean by derivedStateOf {
+        Category.SHOP in categories && (if (pin != null) pinned?.isWithoutShops else if (around) nearby?.isWithoutShops else route?.isWithoutShops) == true
+    }
+
+    private fun upcoming(categories: Set<Category>): List<UpcomingPlace> {
+        if (around) return nearby?.list(categories).orEmpty()
         val r = route ?: return emptyList()
-        return upcoming(r.places, category, positionM, corridorM.toDouble(), shownM ?: return emptyList())
+        return upcoming(r.places, categories, positionM, corridorM.toDouble(), shownM ?: return emptyList())
     }
 
     /** The next place of each category, for the small symbols on the map. Always from the rider, never from the pin. */
     val next: Map<Category, UpcomingPlace?> by derivedStateOf {
-        Category.entries.associateWith { upcoming(it).firstOrNull() }
+        Category.entries.associateWith { upcoming(setOf(it)).firstOrNull() }
     }
 
     init {
@@ -301,12 +310,12 @@ class AppModel(private val app: Application) : AndroidViewModel(app) {
         }
     }
 
-    /** Opens the list of a category, or closes it if it is already open. */
-    fun toggleList(value: Category) {
-        listOpen = !listOpen || selected != null || value != category
-        category = value
-        selected = null
-        prefs.edit { putInt("category", value.ordinal) }
+    /** Switches a category on or off. The chosen place stays, for example a hotel while looking for food. */
+    fun toggle(value: Category) {
+        categories = if (value in categories) categories - value else categories + value
+        if (selected?.place?.category == value) selected = null
+        if (categories.isEmpty() && pin == null) listOpen = false
+        prefs.edit { putStringSet("categories", categories.map { it.name }.toSet()) }
     }
 
     fun chooseCorridor(metres: Int) = choose(metres, lookAheadM)
@@ -539,7 +548,7 @@ class AppModel(private val app: Application) : AndroidViewModel(app) {
     private suspend fun routeFromHere(place: Place) {
         val here = here()
         val routeM = progress?.positionM ?: 0.0
-        val roadM = nearby?.list(place.category)?.find { it.place == place }?.aheadM ?: corridorM.toDouble()
+        val roadM = nearby?.list(setOf(place.category))?.find { it.place == place }?.aheadM ?: corridorM.toDouble()
         val detour = here?.let { plan(route?.track, place, routeM, roadM, it, isFromRider = true) }
         if (detour == null) error = R.string.error_no_way else show(detour, routeM)
     }

@@ -10,15 +10,19 @@
 
 ## On the road
 
-- The map fills the screen. The three small symbols show how far it is to the next fuel station, food and place to sleep.
-- Tap a symbol to open its list. Tap it again, or the cross, to see only the map.
+- The map fills the screen. The four small symbols show how far it is to the next fuel station, food, groceries and place to sleep.
+- Tap a symbol to switch these places on or off on the map. Several can be on at the same time. Groceries are supermarkets, small shops and
+  bakeries.
+- The **list button** above them (in landscape above **+**) opens the list of everything that is switched on, the next one first. The cross closes it.
+- Found a hotel and hungry? Switch on sleep and food, and tap the hotel: the map shows the restaurants around it. Their distances count from
+  you. To count from the hotel, hold its spot on the map, see [Around another place](#around-another-place).
 - In the list the big number is the distance on your route until you leave it. Below it: how much further it is on the road.
 - **Detour up to** sets how far you are willing to leave the route, in kilometres on the road: 1, 2, 5, 10 or 20 km.
   The same setting is under **Menu**, **Longest detour**.
 - The list shows the next 100 km of your route. The app loads the rest while you ride. **Menu**, **Look ahead** changes it to 50 km,
   200 km or the whole tour. The whole tour takes longer to open and is meant for planning at home.
 - **Measuring the roads** in the list means: not known yet. It does not mean that nothing is there.
-- Below it: what kind of place it is, and whether it is open now, for example "Italian, Pizza · open until 22:00" or "Hotel ★★★".
+- Under that: what kind of place it is, and whether it is open now, for example "Italian, Pizza · open until 22:00" or "Hotel ★★★".
   Nothing about the hours means: not known. This is so for about half of the restaurants and most hotels.
 - Tap a place in the list or on the map for details, with the opening hours of the week and the phone number if they are known.
 - **Route there** in the details draws the way to a place in orange, and the way back dashed. On top you see how far it still is.
@@ -60,7 +64,7 @@ Looking for something to eat right now, wherever you are? Open a list and tap **
 What is there in the next town, or near the hotel? **Hold** a spot on the map until the pin appears.
 
 - The pin moves to the nearest road. The list shows the places around it, measured on the road **from the pin**, not from you.
-- The three small symbols keep showing the distances from you. Tap them to see another kind of place around the pin.
+- The small symbols keep showing the distances from you. Tap them to switch places around the pin on or off.
 - The cross beside "Around the pin" or the **target button** brings you back.
 - **Route there** appears for places that belong to your route or are at most 30 km away from you. For others use **Google Maps**.
 
@@ -88,6 +92,8 @@ The names of buttons in this guide are the English ones.
 - A place you have passed disappears from the list, unless the route comes back to it.
 - Detours can be a little longer than shown: turn restrictions are not known to the app.
 - Roads that need a permit count as closed. "No road is known" means that nothing is shown from that part.
+- "Shops are still missing here": your places are from before version 0.17. The app loads newer ones by itself in a Wi-Fi network, and uses
+  them after the next start.
 - Kitchens, stars and opening hours come from volunteers and can be out of date. Public holidays are not known to the app. For fuel stations
   it never says "closed", because many have a machine that nobody has entered.
 

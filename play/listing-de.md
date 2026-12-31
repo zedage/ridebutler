@@ -13,7 +13,7 @@ Tanken, essen und schlafen entlang deiner Motorradtour. Funktioniert offline.
 ```text
 Wie weit ist es bis zur nächsten Tankstelle auf unserer Route, und wie lang ist der Umweg?
 
-RideButler ist ein Begleiter für lange Motorradtouren. Dein Navi zeigt den Weg. RideButler zeigt das grosse Bild deiner GPX-Route auf einer Offline-Karte, mit Tankstellen, Restaurants und Unterkünften.
+RideButler ist ein Begleiter für lange Motorradtouren. Dein Navi zeigt den Weg. RideButler zeigt das grosse Bild deiner GPX-Route auf einer Offline-Karte, mit Tankstellen, Restaurants, Lebensmittelläden und Unterkünften, einzeln oder mehrere Arten gleichzeitig.
 
 • Echte Strassenkilometer: wie weit es auf deiner Route ist, und wie viel der Umweg ausmacht
 • Offline: Lade die Karte eines Landes zu Hause und fahre dann ohne Internet

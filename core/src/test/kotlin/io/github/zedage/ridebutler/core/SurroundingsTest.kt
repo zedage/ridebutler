@@ -10,14 +10,14 @@ import kotlin.test.assertTrue
 
 class SurroundingsTest {
     private fun Net.around(vararg places: Place) = Surroundings(graph(), places.toList(), at("a"), 50_000.0)
-    private fun Nearby.names() = list(Category.FUEL).map { it.place.name }
+    private fun Nearby.names() = list(setOf(Category.FUEL)).map { it.place.name }
 
     @Test
     fun `nearest on the road first and in all directions`() {
         // "river" is 1 km away in the air, but 9 km over the bridge
         val net = Net().node("w", -4000, 0).node("a", 0, 0).node("b", 4000, 0).node("c", 4000, 1000).node("d", 0, 1000).road("w", "a", "b", "c", "d")
         val around = net.around(net.fuel("river", 0, 1000), net.fuel("east", 3000, 10), net.fuel("west", -2000, 10))
-        val list = around.from(net.at("a"), 10_000.0).list(Category.FUEL)
+        val list = around.from(net.at("a"), 10_000.0).list(setOf(Category.FUEL))
         assertEquals(listOf("west", "east", "river"), list.map { it.place.name })
         for ((expected, p) in listOf(2010.0, 3010.0, 9000.0).zip(list)) assertEquals(expected, p.aheadM, 20.0)
         assertEquals(listOf<String?>("west", "east"), around.from(net.at("a"), 5_000.0).names())
@@ -26,10 +26,21 @@ class SurroundingsTest {
     }
 
     @Test
+    fun `several categories in one list, the fuel station before its shop`() {
+        val net = Net().node("a", 0, 0).node("b", 5000, 0).road("a", "b")
+        val fuel = net.fuel("station", 2000, 10)
+        val around = net.around(fuel.copy(category = Category.SLEEP, name = "hotel", lon = net.fuel("", 3000, 10).lon), fuel.copy(category = Category.SHOP), fuel)
+        fun names(vararg categories: Category) = around.from(net.at("a"), 10_000.0).list(setOf(*categories)).map { it.place.category }
+        assertEquals(listOf(Category.FUEL, Category.SHOP, Category.SLEEP), names(*Category.entries.toTypedArray()))
+        assertEquals(listOf(Category.SHOP, Category.SLEEP), names(Category.SLEEP, Category.SHOP))
+        assertEquals(emptyList(), names())
+    }
+
+    @Test
     fun `one way street`() {
         val net = Net().node("a", 0, 0).node("b", 3000, 0).node("c", 3000, 1000).node("d", 0, 1000)
             .road("a", "b", "c", "d", "a", oneway = true)
-        val list = net.around(net.fuel("before", 500, 5), net.fuel("behind", 1500, 5)).from(Net.position(1000.0, 0.0), 20_000.0).list(Category.FUEL)
+        val list = net.around(net.fuel("before", 500, 5), net.fuel("behind", 1500, 5)).from(Net.position(1000.0, 0.0), 20_000.0).list(setOf(Category.FUEL))
         assertEquals(listOf("behind", "before"), list.map { it.place.name })
         assertEquals(505.0, list[0].aheadM, 20.0)
         assertEquals(7505.0, list[1].aheadM, 20.0)
@@ -40,7 +51,7 @@ class SurroundingsTest {
         val net = Net().node("a", 0, 0).node("x", 2000, 0).node("b", 9000, 0).node("f", 2000, 3000).road("a", "x", "b").road("x", "f")
         val fuel = net.fuel("f", 2010, 2500)
         val here = Net.position(700.0, 20.0)
-        val listed = net.around(fuel).from(here, 20_000.0).list(Category.FUEL).single().aheadM
+        val listed = net.around(fuel).from(here, 20_000.0).list(setOf(Category.FUEL)).single().aheadM
         val way = assertNotNull(DetourPlanner(net.graph()).plan(null, fuel, 0.0, here))
         assertEquals(way.there.lengthM + way.snapM, listed, 1.0)
         assertNull(way.back)
@@ -57,7 +68,7 @@ class SurroundingsTest {
         val around = net.around(net.fuel("east", 3000, 10))
         val pin = assertNotNull(around.onRoad(Net.position(1000.0, 800.0)))
         assertEquals(0.0, distanceM(Net.position(1000.0, 0.0), pin), 2.0)
-        assertEquals(2010.0, around.from(pin, 5_000.0).list(Category.FUEL).single().aheadM, 20.0)
+        assertEquals(2010.0, around.from(pin, 5_000.0).list(setOf(Category.FUEL)).single().aheadM, 20.0)
         assertNotNull(around.onRoad(net.at("a")))
         assertNull(around.onRoad(Net.position(1000.0, -2500.0)))
     }

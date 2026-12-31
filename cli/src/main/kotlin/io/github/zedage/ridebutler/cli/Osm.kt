@@ -86,6 +86,7 @@ object Osm {
         if (tags["access"] in setOf("private", "no")) return result
         if (amenity in setOf("restaurant", "fast_food", "cafe")) result.add(Category.FOOD to amenity!!)
         if (tourism in setOf("hotel", "guest_house", "motel", "hostel", "camp_site", "alpine_hut")) result.add(Category.SLEEP to tourism!!)
+        if (tags["shop"] in setOf("supermarket", "convenience", "bakery")) result.add(Category.SHOP to tags.getValue("shop"))
         return result
     }
 

@@ -4,7 +4,12 @@
 
     <string name="fuel">Benzina</string>
     <string name="food">Mangiare</string>
+    <string name="shop">Spesa</string>
     <string name="sleep">Dormire</string>
+    <string name="places">Luoghi</string>
+    <string name="list">Elenco</string>
+    <string name="choose_places">Attiva quello che cerchi con i simboli sulla mappa.</string>
+    <string name="shops_missing">Qui mancano ancora i negozi. Arrivano con il prossimo aggiornamento dei luoghi.</string>
 
     <string name="welcome">Quanto dista il prossimo distributore sul nostro percorso?</string>
     <string name="need_region">Carica prima la mappa di un Paese. Potrai aggiungerne altre dal menu.</string>
@@ -66,6 +71,9 @@
     <string name="kind_restaurant">Ristorante</string>
     <string name="kind_fast_food">Fast food</string>
     <string name="kind_cafe">Caffè</string>
+    <string name="kind_supermarket">Supermercato</string>
+    <string name="kind_convenience">Alimentari</string>
+    <string name="kind_bakery">Panetteria</string>
     <string name="kind_hotel">Hotel</string>
     <string name="kind_guest_house">Pensione</string>
     <string name="kind_motel">Motel</string>

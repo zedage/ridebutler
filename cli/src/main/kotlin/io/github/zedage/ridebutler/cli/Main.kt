@@ -52,7 +52,7 @@ private fun list(options: Map<String, String>) {
 
     println("\n${category.name} from km ${km(from * 1000)}, corridor $corridor km on the road\n")
     println("%8s %8s %8s %8s  %s".format("route km", "ahead", "detour", "back", "place"))
-    val list = upcoming(result.places, category, from * 1000, corridor * 1000, ahead)
+    val list = upcoming(result.places, setOf(category), from * 1000, corridor * 1000, ahead)
     options["csv"]?.let { file ->
         File(file).writeText(list.joinToString("\n", "route_m,detour_m,back_m,lat,lon,name\n", "\n") { p ->
             val name = (p.place.name ?: p.place.kind).replace('"', '\'')

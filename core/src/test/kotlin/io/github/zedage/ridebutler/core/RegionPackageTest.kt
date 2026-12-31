@@ -63,6 +63,27 @@ class RegionPackageTest {
     }
 
     @Test
+    fun `shops are far away for older versions`() = withFile { file ->
+        val shop = Place(Category.SHOP, "bakery", 47.0, 8.0, "Beta", "24/7", null, "Alphaville")
+        val fuel = Place(Category.FUEL, "fuel", 47.0, 8.0, "Alpha", null, null)
+        val track = Track(null, listOf(LatLon(47.0, 8.0), LatLon(47.0, 8.01)))
+        RegionPackage.writePlaces(file, listOf(fuel, shop))
+        assertEquals(listOf(shop, fuel), RegionPackage.readPlaces(file, track, 1_000.0))
+        // What versions before 0.17 read as position
+        assertEquals(listOf("90", "0"), file.readLines().first().split('\t').slice(2..3))
+        assertEquals(false, RegionPackage.isWithoutShops(file, track, 1_000.0))
+        file.writeText("LATER\tx\t47.0\t8.0\n")
+        assertEquals(emptyList(), RegionPackage.readPlaces(file, track, 1_000.0))
+    }
+
+    @Test
+    fun `a file without shops is noticed only where it has places`() = withFile { file ->
+        RegionPackage.writePlaces(file, listOf(Place(Category.FUEL, "fuel", 47.0, 8.0, "Alpha", null, null)))
+        fun track(lat: Double) = Track(null, listOf(LatLon(lat, 8.0), LatLon(lat, 8.01)))
+        assertEquals(listOf(true, false), listOf(47.0, 50.0).map { RegionPackage.isWithoutShops(file, track(it), 1_000.0) })
+    }
+
+    @Test
     fun `places of an older file have no town, kitchen and stars`() = withFile { file ->
         file.writeText("SLEEP\thotel\t47.0\t8.0\tAlpha\t\t\n")
         val track = Track(null, listOf(LatLon(47.0, 8.0), LatLon(47.0, 8.01)))

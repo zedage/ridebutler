@@ -247,9 +247,15 @@ object RegionPackage {
         }
     }
 
+    /**
+     * Versions before 0.17 stop at a category they do not know, but only after they have skipped what is far away. For them
+     * the shops are at the North Pole, the real position is in the last two columns. Shops first, for [isWithoutShops].
+     */
     fun writePlaces(file: File, places: List<Place>) = file.bufferedWriter().use { out ->
-        for (p in places) {
-            val fields = listOf(p.category.name, p.kind, p.lat, p.lon, p.name, p.openingHours, p.phone, p.town, p.cuisine, p.stars)
+        for (p in places.sortedBy { it.category != Category.SHOP }) {
+            val rest = listOf(p.name, p.openingHours, p.phone, p.town, p.cuisine, p.stars)
+            val fields = listOf<Any?>(p.category.name, p.kind) +
+                if (p.category == Category.SHOP) listOf(90, 0) + rest + listOf(p.lat, p.lon) else listOf(p.lat, p.lon) + rest
             out.write(fields.joinToString("\t") { it?.toString()?.replace(Regex("[\\t\\r\\n]+"), " ") ?: "" })
             out.write("\n")
         }
@@ -261,14 +267,23 @@ object RegionPackage {
         return file.useLines { lines ->
             lines.mapNotNull { line ->
                 val f = line.split('\t')
-                val lat = f[2].toDouble()
-                val lon = f[3].toDouble()
+                val at = if (f.size > 11) 10 else 2
+                val lat = f[at].toDouble()
+                val lon = f[at + 1].toDouble()
                 if (index(lat, 90) * COLUMNS + index(lon, 180) !in tiles) return@mapNotNull null
+                val category = Category.entries.find { it.name == f[0] } ?: return@mapNotNull null // from a later version
                 fun text(i: Int) = f.getOrNull(i)?.ifEmpty { null } // older files have no town, cuisine and stars
-                Place(Category.valueOf(f[0]), f[1], lat, lon, text(4), text(5), text(6), text(7), text(8), text(9)?.toIntOrNull())
+                Place(category, f[1], lat, lon, text(4), text(5), text(6), text(7), text(8), text(9)?.toIntOrNull())
             }.toList()
         }
     }
+
+    /**
+     * The places around the track are from before there were shops. The list must not say that there are none. Reads the
+     * whole file only then.
+     */
+    fun isWithoutShops(file: File, track: Track, radiusM: Double): Boolean =
+        file.useLines { lines -> lines.firstOrNull()?.startsWith(Category.SHOP.name) == false } && readPlaces(file, track, radiusM).isNotEmpty()
 
     private fun zigzag(v: Int) = (v shl 1) xor (v shr 31)
     private fun unzigzag(v: Int) = (v ushr 1) xor -(v and 1)

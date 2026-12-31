@@ -4,7 +4,12 @@
 
     <string name="fuel">Essence</string>
     <string name="food">Manger</string>
+    <string name="shop">Courses</string>
     <string name="sleep">Dormir</string>
+    <string name="places">Lieux</string>
+    <string name="list">Liste</string>
+    <string name="choose_places">Active ce que tu cherches avec les symboles sur la carte.</string>
+    <string name="shops_missing">Les magasins manquent encore ici. Ils arrivent avec la prochaine mise à jour des lieux.</string>
 
     <string name="welcome">À quelle distance est la prochaine station-service sur notre route\u00A0?</string>
     <string name="need_region">Charge d’abord la carte d’un pays. Tu pourras en ajouter d’autres dans le menu.</string>
@@ -66,6 +71,9 @@
     <string name="kind_restaurant">Restaurant</string>
     <string name="kind_fast_food">Restauration rapide</string>
     <string name="kind_cafe">Café</string>
+    <string name="kind_supermarket">Supermarché</string>
+    <string name="kind_convenience">Épicerie</string>
+    <string name="kind_bakery">Boulangerie</string>
     <string name="kind_hotel">Hôtel</string>
     <string name="kind_guest_house">Maison d’hôtes</string>
     <string name="kind_motel">Motel</string>

@@ -8,7 +8,7 @@
 **How far is the next fuel station on our route, and how long is the detour?**
 
 An Android app for long motorcycle tours. Your navigation device shows the way. RideButler shows the big picture of
-your GPX route on an offline map, with fuel stations, food and places to sleep:
+your GPX route on an offline map, with fuel stations, food, groceries and places to sleep:
 
 > Fuel station X · 34 km on route · + 2.8 km detour
 
@@ -16,12 +16,12 @@ Both distances are real kilometres on the road, not air distance. On the way eve
 In English, German, French and Italian, like your phone.
 
 <p>
-  <img src="docs/images/fuel.png" alt="The map while riding: the route and the fuel stations ahead, each with its distance" width="270">
+  <img src="docs/images/fuel.png" alt="The map while riding: the route with fuel stations, food and groceries ahead, each with its distance" width="270">
   &nbsp;
-  <img src="docs/images/hotels-list.png" alt="Places to sleep on the map, and below them the list with distance and detour" width="270">
+  <img src="docs/images/hotels-list.png" alt="Food and places to sleep on the map, and below them the list with distance and detour" width="270">
 </p>
 
-Left: on the road, with the fuel stations ahead. Right: places to sleep, with the list of distances and detours.
+Left: on the road, with fuel stations, food and groceries ahead. Right: food and places to sleep together in the list, with distances and detours.
 
 ## Status
 

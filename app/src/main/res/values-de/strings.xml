@@ -4,7 +4,12 @@
 
     <string name="fuel">Tanken</string>
     <string name="food">Essen</string>
+    <string name="shop">Einkaufen</string>
     <string name="sleep">Schlafen</string>
+    <string name="places">Orte</string>
+    <string name="list">Liste</string>
+    <string name="choose_places">Schalte mit den Symbolen auf der Karte ein, was du suchst.</string>
+    <string name="shops_missing">Läden fehlen hier noch. Sie kommen mit dem nächsten Update der Orte.</string>
 
     <string name="welcome">Wie weit ist es bis zur nächsten Tankstelle auf unserer Route?</string>
     <string name="need_region">Lade zuerst die Karte eines Landes. Weitere kannst du später im Menü laden.</string>
@@ -66,6 +71,9 @@
     <string name="kind_restaurant">Restaurant</string>
     <string name="kind_fast_food">Fast Food</string>
     <string name="kind_cafe">Café</string>
+    <string name="kind_supermarket">Supermarkt</string>
+    <string name="kind_convenience">Laden</string>
+    <string name="kind_bakery">Bäckerei</string>
     <string name="kind_hotel">Hotel</string>
     <string name="kind_guest_house">Pension</string>
     <string name="kind_motel">Motel</string>

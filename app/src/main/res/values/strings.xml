@@ -6,7 +6,12 @@
 
     <string name="fuel">Fuel</string>
     <string name="food">Food</string>
+    <string name="shop">Groceries</string>
     <string name="sleep">Sleep</string>
+    <string name="places">Places</string>
+    <string name="list">List</string>
+    <string name="choose_places">Switch on what you are looking for, with the symbols on the map.</string>
+    <string name="shops_missing">Shops are still missing here. They come with the next update of the places.</string>
 
     <string name="welcome">How far is the next fuel station on our route?</string>
     <string name="need_region">First load the map of a country. More can follow in the menu.</string>
@@ -81,6 +86,9 @@
     <string name="kind_restaurant">Restaurant</string>
     <string name="kind_fast_food">Fast food</string>
     <string name="kind_cafe">Café</string>
+    <string name="kind_supermarket">Supermarket</string>
+    <string name="kind_convenience">Small shop</string>
+    <string name="kind_bakery">Bakery</string>
     <string name="kind_hotel">Hotel</string>
     <string name="kind_guest_house">Guest house</string>
     <string name="kind_motel">Motel</string>

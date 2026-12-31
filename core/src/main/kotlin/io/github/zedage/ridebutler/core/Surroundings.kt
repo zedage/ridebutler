@@ -2,8 +2,8 @@ package io.github.zedage.ridebutler.core
 
 import java.io.File
 
-/** What was found around a position, without any route. */
-class Nearby(val at: LatLon, val limitM: Double, val state: State, private val places: List<UpcomingPlace>) {
+/** What was found around a position, without any route. [isWithoutShops]: see [RegionPackage.isWithoutShops]. */
+class Nearby(val at: LatLon, val limitM: Double, val state: State, private val places: List<UpcomingPlace>, val isWithoutShops: Boolean = false) {
     enum class State {
         KNOWN,
 
@@ -14,15 +14,18 @@ class Nearby(val at: LatLon, val limitM: Double, val state: State, private val p
         NO_ROAD,
     }
 
-    /** The nearest first, on the road. */
-    fun list(category: Category) = places.filter { it.place.category == category }
+    /** The nearest first, on the road, all [categories] together. */
+    fun list(categories: Set<Category>) = places.filter { it.place.category in categories }
 }
 
 /**
  * The roads and places around a position. Stays in memory while the rider moves within it, so that new distances from another
  * position take one short search and no reading of files.
  */
-class Surroundings(private val graph: RoadGraph, private val places: List<Place>, private val center: LatLon, private val radiusM: Double, private val isMapped: Boolean = true) {
+class Surroundings(
+    private val graph: RoadGraph, private val places: List<Place>, private val center: LatLon, private val radiusM: Double,
+    private val isMapped: Boolean = true, private val isWithoutShops: Boolean = false,
+) {
     private class Access(val place: Int, val offsetM: Double, val snapM: Double)
 
     private val byEdge = HashMap<Int, ArrayList<Access>>().also { map ->
@@ -76,8 +79,8 @@ class Surroundings(private val graph: RoadGraph, private val places: List<Place>
                 }
             }
         }
-        val found = places.indices.filter { best[it] <= limitM }.sortedBy { best[it] }.map { UpcomingPlace(places[it], best[it], 0.0, null) }
-        return Nearby(at, limitM, Nearby.State.KNOWN, found)
+        val found = places.indices.filter { best[it] <= limitM }.sortedWith(compareBy({ best[it] }, { places[it].category })).map { UpcomingPlace(places[it], best[it], 0.0, null) }
+        return Nearby(at, limitM, Nearby.State.KNOWN, found, isWithoutShops)
     }
 
     companion object {
@@ -92,6 +95,7 @@ class Surroundings(private val graph: RoadGraph, private val places: List<Place>
             val places = regions.flatMap { RegionPackage.readPlaces(File(it, RegionPackage.PLACES), point, radius) }
             return Surroundings(
                 RegionPackage.readRoads(roads, point, radius), distinctPlaces(places), at, radius, RegionPackage.missing(roads, point).isEmpty(),
+                regions.any { RegionPackage.isWithoutShops(File(it, RegionPackage.PLACES), point, limitM) },
             )
         }
     }

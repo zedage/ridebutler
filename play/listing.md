@@ -25,7 +25,7 @@ Fuel, food and places to sleep along your motorcycle tour. Works offline.
 ```text
 How far is the next fuel station on our route, and how long is the detour?
 
-RideButler is a companion for long motorcycle tours. Your navigation device shows the way. RideButler shows the big picture of your GPX route on an offline map, with fuel stations, food and places to sleep.
+RideButler is a companion for long motorcycle tours. Your navigation device shows the way. RideButler shows the big picture of your GPX route on an offline map, with fuel stations, food, groceries and places to sleep, one kind or several at the same time.
 
 • Real road distances: how far it is on your route, and how much further with the detour
 • Offline: load the map of a country at home, then ride without internet

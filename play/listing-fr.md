@@ -13,7 +13,7 @@ Essence, repas et hôtels sur ton itinéraire à moto. Fonctionne hors ligne.
 ```text
 À quelle distance est la prochaine station-service sur notre route, et de combien le détour rallonge-t-il la route ?
 
-RideButler accompagne les longs voyages à moto. Ton GPS montre le chemin. RideButler montre la vue d’ensemble de ton itinéraire GPX sur une carte hors ligne, avec les stations-service, les restaurants et les hébergements.
+RideButler accompagne les longs voyages à moto. Ton GPS montre le chemin. RideButler montre la vue d’ensemble de ton itinéraire GPX sur une carte hors ligne, avec les stations-service, les restaurants, les magasins d’alimentation et les hébergements, un seul type ou plusieurs à la fois.
 
 • Vraies distances par la route : la distance sur ton itinéraire, et les kilomètres en plus pour le détour
 • Hors ligne : charge la carte d’un pays à la maison, puis roule sans Internet

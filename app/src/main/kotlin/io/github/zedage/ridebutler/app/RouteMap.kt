@@ -225,8 +225,8 @@ fun RouteMap(model: AppModel, dark: Boolean, zoomer: Zoomer, clearPx: Int, modif
     val target = model.targetEntry()
     LaunchedEffect(style, list, selected, target?.place, target?.aheadM) {
         val s = style ?: return@LaunchedEffect
-        // Places far ahead first, so that the next ones lie on top
-        s.source(PLACES).setGeoJson(FeatureCollection.fromFeatures(list.filter { it.place != selected?.place && it.place != target?.place }.asReversed().map { it.feature(resources) }))
+        // Places far ahead first, so that the next ones lie on top. Fuel above all: a shop beside it must not hide it
+        s.source(PLACES).setGeoJson(FeatureCollection.fromFeatures(list.filter { it.place != selected?.place && it.place != target?.place }.asReversed().sortedBy { it.place.category == Category.FUEL }.mapIndexed { i, p -> p.feature(resources, i) }))
         s.source(SELECTED).setGeoJson(FeatureCollection.fromFeatures(listOfNotNull(selected?.takeIf { it.place != target?.place }, target).map { it.feature(resources) }))
     }
     var placeShown by remember { mutableStateOf(false) }
@@ -492,10 +492,12 @@ private fun Style.source(id: String) = getSourceAs<GeoJsonSource>(id)!!
 /** The place on the detour, also when it is not ahead on the route any more. */
 private fun AppModel.targetEntry() = target?.let { UpcomingPlace(it, detourLeftM, 0.0, null) }
 
-private fun UpcomingPlace.feature(resources: android.content.res.Resources) =
+/** Without [order] MapLibre puts on top what is lower on the screen. */
+private fun UpcomingPlace.feature(resources: android.content.res.Resources, order: Int = 0) =
     Feature.fromGeometry(Point.fromLngLat(place.lon, place.lat)).apply {
         addStringProperty("icon", place.category.name)
         addStringProperty("distance", formatDistance(resources, aheadM))
+        addNumberProperty("order", order)
     }
 
 private fun addLayers(context: Context, style: Style, dark: Boolean) {
@@ -523,7 +525,7 @@ private fun addLayers(context: Context, style: Style, dark: Boolean) {
         val icon = org.maplibre.android.style.expressions.Expression.concat(get("icon"), org.maplibre.android.style.expressions.Expression.literal(suffix))
         add(
             SymbolLayer("$id-symbols", id).withProperties(
-                iconImage(icon), iconAllowOverlap(true), iconIgnorePlacement(true),
+                iconImage(icon), iconAllowOverlap(true), iconIgnorePlacement(true), symbolSortKey(get("order")),
                 textField(get("distance")), textFont(arrayOf("Noto Sans Medium")), textSize(15f), textOffset(arrayOf(0f, if (suffix == "") 1.3f else 2f)),
                 textAnchor(Property.TEXT_ANCHOR_TOP), textOptional(true), textColor(ink), textHaloColor(halo), textHaloWidth(2f),
             ),

@@ -52,6 +52,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.net.toUri
@@ -290,6 +291,9 @@ private fun MapArea(
                     }
                 }
             }
+            val list = @Composable {
+                if (!model.locked && !panel && model.categories.isNotEmpty()) RoundButton(R.drawable.ic_list, R.string.list) { model.listOpen = true }
+            }
             val zoom = @Composable {
                 if (!model.locked) {
                     RoundButton(R.drawable.ic_zoom_in, R.string.zoom_in) { zoomer.by(1) }
@@ -308,15 +312,18 @@ private fun MapArea(
                     }
                 }
             }
-            val categories = @Composable {
-                for (c in Category.entries) CategoryButton(c, c == model.category, model.next[c]) { model.toggleList(c) }
+            val categories = @Composable { width: Dp ->
+                for (c in Category.entries) CategoryButton(c, c in model.categories, model.next[c], width) { model.toggle(c) }
             }
             if (wide) {
-                Column(Modifier.align(Alignment.CenterEnd), Arrangement.spacedBy(12.dp)) { categories() }
+                Column(Modifier.align(Alignment.CenterEnd), Arrangement.spacedBy(12.dp)) { categories(72.dp) }
                 Column(Modifier.align(Alignment.BottomStart), Arrangement.spacedBy(12.dp)) {
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.Bottom) {
                         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) { buttons() }
-                        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) { zoom() }
+                        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            list()
+                            zoom()
+                        }
                     }
                     Attribution()
                 }
@@ -326,7 +333,12 @@ private fun MapArea(
                     buttons()
                 }
                 Column(Modifier.align(Alignment.BottomStart), Arrangement.spacedBy(8.dp)) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { categories() }
+                    list()
+                    // Beside the round buttons, also on a small phone
+                    BoxWithConstraints(Modifier.padding(end = 68.dp)) {
+                        val width = ((maxWidth - 18.dp) / 4).coerceAtMost(72.dp)
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) { categories(width) }
+                    }
                     Attribution()
                 }
             }
@@ -598,6 +610,8 @@ private const val SPEED_TOLERANCE_KMH = 2
 /** Smaller only where a language or a large font of the phone would not fit. */
 private val SHRINK = TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = 17.sp, stepSize = 0.5.sp)
 
+private val SHRINK_SMALL = TextAutoSize.StepBased(minFontSize = 9.sp, maxFontSize = 15.sp, stepSize = 0.5.sp)
+
 /** 60 dp: can be hit with gloves. */
 @Composable
 private fun RoundButton(@DrawableRes icon: Int, label: Int, active: Boolean = false, onClick: () -> Unit) {
@@ -612,18 +626,18 @@ private fun Attribution() = Text(
     "© OpenStreetMap", Modifier.background(MaterialTheme.colorScheme.surface.copy(alpha = 0.7f)).padding(horizontal = 4.dp), fontSize = 11.sp,
 )
 
-/** Small symbol on the map with the distance to the next place. Opens the list. */
+/** Small symbol on the map with the distance to the next place. Switches these places on and off. */
 @Composable
-private fun CategoryButton(category: Category, active: Boolean, next: UpcomingPlace?, onClick: () -> Unit) {
+private fun CategoryButton(category: Category, active: Boolean, next: UpcomingPlace?, width: Dp, onToggle: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     val content = if (active) Color.White else colors.onSurface
     Surface(
-        onClick, Modifier.size(width = 72.dp, height = 60.dp), shape = RoundedCornerShape(14.dp),
+        checked = active, onCheckedChange = { onToggle() }, modifier = Modifier.size(width, 60.dp), shape = RoundedCornerShape(14.dp),
         color = if (active) category.color else colors.surface, contentColor = content, shadowElevation = 4.dp,
     ) {
         Column(Modifier.fillMaxSize(), Arrangement.Center, Alignment.CenterHorizontally) {
             Icon(painterResource(category.icon), stringResource(category.label), Modifier.size(26.dp), tint = content)
-            Text(next?.let { distance(it.aheadM) } ?: "–", fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+            Text(next?.let { distance(it.aheadM) } ?: "–", fontWeight = FontWeight.Bold, autoSize = SHRINK_SMALL, maxLines = 1)
         }
     }
 }
@@ -647,7 +661,7 @@ private fun CloseButton(onClick: () -> Unit) =
 private fun PlaceList(model: AppModel, modifier: Modifier) {
     Column(modifier) {
         Row(Modifier.padding(start = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(stringResource(model.category.label), fontSize = 22.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+            Text(stringResource(model.categories.singleOrNull()?.label ?: R.string.places), fontSize = 22.sp, fontWeight = FontWeight.Bold, maxLines = 1)
             Corridor(model, Modifier.weight(1f))
             CloseButton { model.listOpen = false }
         }
@@ -670,11 +684,14 @@ private fun PlaceList(model: AppModel, modifier: Modifier) {
             val color = if (model.pin != null) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant
             Text(stringResource(hint), Modifier.padding(horizontal = 16.dp, vertical = 2.dp), fontSize = if (model.pin != null) 17.sp else 14.sp, color = color)
         }
+        if (model.isWithoutShops) Text(stringResource(R.string.shops_missing), Modifier.padding(horizontal = 16.dp, vertical = 4.dp), fontSize = 17.sp)
         val list = model.list
         val shown = model.shownM
         if (list.isEmpty()) {
             // Not known must never look like nothing there
             val text = when {
+                model.categories.isEmpty() -> stringResource(R.string.choose_places)
+                model.isWithoutShops && model.categories.size == 1 -> "" // said above
                 model.pin != null -> pinText(model)
                 model.around -> aroundText(model)
                 shown == null -> stringResource(if (model.isStuck) R.string.stuck else R.string.computing)
@@ -686,7 +703,7 @@ private fun PlaceList(model: AppModel, modifier: Modifier) {
             val now = minuteNow()
             LazyColumn {
                 items(list) { p ->
-                    PlaceRow(p, model.around || model.pin != null, now) { model.selected = p }
+                    PlaceRow(p, model.around || model.pin != null, now, model.categories.size > 1) { model.selected = p }
                     HorizontalDivider()
                 }
                 if (!model.around && model.pin == null && shown != null && !model.isToTheEnd) item {
@@ -857,12 +874,16 @@ private fun Detour(p: UpcomingPlace) = Text(
 )
 
 @Composable
-private fun PlaceRow(p: UpcomingPlace, around: Boolean, now: LocalDateTime, onClick: () -> Unit) {
+private fun PlaceRow(p: UpcomingPlace, around: Boolean, now: LocalDateTime, isMixed: Boolean, onClick: () -> Unit) {
     val resources = LocalResources.current
     val hours = remember(p.place) { p.place.openingHours?.let(OpeningHours::parse) }
     val about = listOfNotNull(kindText(resources, p.place), openText(resources, p.place, hours, now)).joinToString(DOT)
     Row(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(distance(p.aheadM), Modifier.width(112.dp), fontSize = 28.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+        if (isMixed) Icon(
+            painterResource(p.place.category.icon), stringResource(p.place.category.label),
+            Modifier.padding(end = 12.dp).size(32.dp).background(p.place.category.color, CircleShape).padding(6.dp), tint = Color.White,
+        )
         Column(Modifier.weight(1f)) {
             Text(p.place.name ?: stringResource(R.string.unnamed), fontSize = 19.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
             if (around) p.place.town?.let { Text(it, fontSize = 17.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1) } else Detour(p)
