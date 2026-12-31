@@ -37,6 +37,7 @@ val Category.color: Color
     get() = when (this) {
         Category.FUEL -> Color(0xFFC62828)
         Category.FOOD -> Color(0xFFB45309)
+        Category.SHOP -> Color(0xFF15803D)
         Category.SLEEP -> Color(0xFF4338CA)
     }
 
@@ -44,6 +45,7 @@ val Category.icon: Int
     get() = when (this) {
         Category.FUEL -> R.drawable.ic_fuel
         Category.FOOD -> R.drawable.ic_food
+        Category.SHOP -> R.drawable.ic_shop
         Category.SLEEP -> R.drawable.ic_sleep
     }
 
@@ -51,5 +53,6 @@ val Category.label: Int
     get() = when (this) {
         Category.FUEL -> R.string.fuel
         Category.FOOD -> R.string.food
+        Category.SHOP -> R.string.shop
         Category.SLEEP -> R.string.sleep
     }

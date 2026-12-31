@@ -7,7 +7,7 @@
 | File | Content |
 |---|---|
 | `roads.bin` | Road graph in tiles of 0.1 degrees |
-| `places.tsv` | One place per line: category, OSM value, lat, lon, name, opening hours, phone, town, cuisine (up to three values, `;` between them, only food), stars (1 to 5, only sleep). The last three may be missing in old files, older apps ignore them |
+| `places.tsv` | One place per line: category, OSM value, lat, lon, name, opening hours, phone, town, cuisine (up to three values, `;` between them, only food), stars (1 to 5, only sleep). The last three may be missing in old files, older apps ignore them. Groceries (`SHOP`) come first, see below |
 | `speeds.bin` | Speed limits of the roads (missing in regions before app version 0.10) |
 | `map.pmtiles` | Map up to zoom 14, cut from the daily Protomaps build |
 | `region.properties` | `format=2`, `id` (file name of the region), `name`, `date` (map), `places` (places, missing before app version 0.12: then `date`) |
@@ -29,6 +29,11 @@ app takes the same road and the same place once.
 
 Town: `addr:city`, otherwise the nearest `place=city|town|village` (`cli/Towns.kt`).
 The same place mapped twice (same category and name within 60 m) is kept once.
+
+**Groceries and older apps**: versions before 0.17 stop at a category they do not know. But they first skip every line that is far away. So lines
+with `SHOP` have the North Pole (`90`, `0`) as lat and lon, and the real position in two more columns at the end. Do not put a new category at
+its real position before no phone has 0.16 any more. From 0.17 on the app skips unknown categories. If the first line is not `SHOP`, the file is
+from before there were groceries, and the app says so instead of showing an empty list (`RegionPackage.isWithoutShops`).
 
 ## roads.bin, version 2
 
@@ -57,7 +62,7 @@ repository of its own, so that the key for uploading cannot change the code or t
 - Packages above 1900 MiB are cut, because GitHub takes less than 2 GiB per file. The rows of a package are in the order of its parts.
 - File names contain the checksum, so a name never gets another content. The index goes last. Files of the index before stay until the
   next run, for downloads that are running.
-- Not published: damaged or incomplete files, an older date, or less than 90 % of the last time in any count (fuel, food and sleep each,
+- Not published: damaged or incomplete files, an older date, or less than 90 % of the last time in any count (fuel, food, groceries and sleep each,
   size of roads, limits and map). `FORCE=1` skips only the last one.
 - Sources are updated with the daily changes (`pyosmium-up-to-date`), for maps loaded completely again. Compared for Slovakia on
   2026-12-28: all 42 million objects equal, 1503 more just outside the border.
@@ -68,6 +73,7 @@ repository of its own, so that the key for uploading cannot change the code or t
 - `track` and `pedestrian` only with an explicit permission for motor vehicles.
 - Bollards and similar barriers cut the road. A gate cuts it only if tagged as closed to motorcycles.
 - Networks below 10 km without connection are dropped.
+- Groceries: `shop` = supermarket, convenience or bakery. A fuel station with such a tag is in both categories.
 - Fuel: no private stations, none only for trucks or boats, none with only gas, hydrogen or AdBlue.
 - Speed limit: `maxspeed:motorcycle`, then `maxspeed`, each first with `:forward` or `:backward`. Numbers from 5 to 140, and kinds such as
   `CH:rural`. Not known: `signals`, `none`, several values, changing signs (`maxspeed:variable`), and `FR:rural` (80 or 90).

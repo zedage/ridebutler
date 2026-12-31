@@ -1,4 +1,5 @@
 - Nuove lingue: tedesco, francese e italiano. L’app segue la lingua del tuo telefono.
 - Senza file GPX l’app mostra subito cosa c’è intorno a te, senza mappa i Paesi da caricare.
 - Le mappe vengono solo dall’elenco nell’app. Novità: Danimarca, Finlandia, Norvegia e Svezia.
-- Ristoranti e hotel: tipo di cucina, stelle e se è aperto adesso.
+- Ristoranti e hotel: cucina, stelle, aperto o no.
+- Novità: spesa. Più tipi di luoghi insieme sulla mappa.

@@ -58,6 +58,9 @@ import org.maplibre.android.maps.MapView
 import org.maplibre.android.maps.Style
 import org.maplibre.android.module.http.HttpRequestUtil
 import org.maplibre.android.offline.OfflineManager
+import org.maplibre.android.style.expressions.Expression.product
+import org.maplibre.android.style.expressions.Expression.literal
+import org.maplibre.android.style.expressions.Expression.concat
 import org.maplibre.android.style.expressions.Expression.get
 import org.maplibre.android.style.layers.Layer
 import org.maplibre.android.style.layers.LineLayer
@@ -225,9 +228,9 @@ fun RouteMap(model: AppModel, dark: Boolean, zoomer: Zoomer, clearPx: Int, modif
     val target = model.targetEntry()
     LaunchedEffect(style, list, selected, target?.place, target?.aheadM) {
         val s = style ?: return@LaunchedEffect
-        // Places far ahead first, so that the next ones lie on top
-        s.source(PLACES).setGeoJson(FeatureCollection.fromFeatures(list.filter { it.place != selected?.place && it.place != target?.place }.asReversed().map { it.feature(resources) }))
-        s.source(SELECTED).setGeoJson(FeatureCollection.fromFeatures(listOfNotNull(selected?.takeIf { it.place != target?.place }, target).map { it.feature(resources) }))
+        // Places far ahead first, so that the next ones lie on top. Fuel above all: a shop beside it must not hide it
+        s.source(PLACES).setGeoJson(FeatureCollection.fromFeatures(list.filter { it.place != selected?.place && it.place != target?.place }.asReversed().sortedBy { it.place.category == Category.FUEL }.mapIndexed { i, p -> p.feature(resources, i) }))
+        s.source(SELECTED).setGeoJson(FeatureCollection.fromFeatures(listOfNotNull(selected?.takeIf { it.place != target?.place }?.let { s -> list.find { it.place == s.place } ?: s }, target).map { it.feature(resources) }))
     }
     var placeShown by remember { mutableStateOf(false) }
     LaunchedEffect(style, selected?.place) {
@@ -492,10 +495,12 @@ private fun Style.source(id: String) = getSourceAs<GeoJsonSource>(id)!!
 /** The place on the detour, also when it is not ahead on the route any more. */
 private fun AppModel.targetEntry() = target?.let { UpcomingPlace(it, detourLeftM, 0.0, null) }
 
-private fun UpcomingPlace.feature(resources: android.content.res.Resources) =
+/** Without [order] MapLibre puts on top what is lower on the screen. */
+private fun UpcomingPlace.feature(resources: android.content.res.Resources, order: Int = 0) =
     Feature.fromGeometry(Point.fromLngLat(place.lon, place.lat)).apply {
         addStringProperty("icon", place.category.name)
         addStringProperty("distance", formatDistance(resources, aheadM))
+        addNumberProperty("order", order)
     }
 
 private fun addLayers(context: Context, style: Style, dark: Boolean) {
@@ -520,10 +525,16 @@ private fun addLayers(context: Context, style: Style, dark: Boolean) {
     val size = (48 * density).toInt()
     style.addImage(PIN, ContextCompat.getDrawable(context, R.drawable.pin)!!.toBitmap(size, size))
     for ((id, suffix) in listOf(PLACES to "", SELECTED to "-big")) {
-        val icon = org.maplibre.android.style.expressions.Expression.concat(get("icon"), org.maplibre.android.style.expressions.Expression.literal(suffix))
+        val icon = concat(get("icon"), literal(suffix))
         add(
-            SymbolLayer("$id-symbols", id).withProperties(
-                iconImage(icon), iconAllowOverlap(true), iconIgnorePlacement(true),
+            SymbolLayer("$id-symbols", id)
+                .withProperties(iconImage(icon), iconAllowOverlap(true), iconIgnorePlacement(true), symbolSortKey(get("order"))),
+        )
+        // The distances from the top symbol down. The invisible symbol keeps its room free, otherwise the distance of a hidden
+        // place would stand below the symbol of another one.
+        add(
+            SymbolLayer("$id-distances", id).withProperties(
+                iconImage(icon), iconOpacity(0f), iconAllowOverlap(true), symbolSortKey(product(get("order"), literal(-1))),
                 textField(get("distance")), textFont(arrayOf("Noto Sans Medium")), textSize(15f), textOffset(arrayOf(0f, if (suffix == "") 1.3f else 2f)),
                 textAnchor(Property.TEXT_ANCHOR_TOP), textOptional(true), textColor(ink), textHaloColor(halo), textHaloWidth(2f),
             ),

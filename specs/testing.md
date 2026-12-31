@@ -131,3 +131,15 @@ country, a new start and a short ride. Earlier tests read only the texts on the 
   ends when the next day has hours of its own (we keep them), ends with `+`, and rare forms that were corrected afterwards.
 - In the emulator: Innsbruck at 13:40 and 15:40, list and details in German, list in French, Italian and English, large font, landscape. New app with old places, 0.15.3 with
   new places. Signed update from 0.15.3 keeps map and tour.
+
+## Groceries and several categories at once (0.17.0, 2026-12-31)
+
+- Slovakia and Switzerland built again from the same sources: all other lines of `places.tsv` are identical. Version 0.16.0 gives the same lists with the old and
+  the new file (calculator, and signed app in the emulator), and 0.17.0 the same as 0.16.0.
+- St. Gallen to Geneva (388 km), look ahead 100 km: about 8 % more time, runs with a heap of 256 MB as before.
+- Emulator, looked at the pictures: Bratislava and Lake Uri, several categories, a chosen hotel with food around it, all off, pin with all off, 360 dp with font 1.3,
+  landscape, rain lock, four languages, old places. Signed update from 0.16.0 keeps map, tour and the chosen category.
+- 0.17.1, "Around me" in Zurich: below the top one of several symbols stood the distance of a covered place, 400 m instead of 50 m. Now it is the right one or none.
+  A chosen place counts on while moving: symbol, details and list 1.2 km, then 250 m.
+- 0.17.2: near Wohlen with 1 km and nothing around the rider, a pin 10 km away: the category symbols show the first distance of the list and get back to the rider when the pin
+  is removed. After the update from 0.17.1 the app loaded the new places at once, although it had looked the same day, and showed shops after the next start.

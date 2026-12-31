@@ -40,7 +40,7 @@ result. All route metres count from the start of the track.
 - `RegionStore` (in `core`): imports each zip into its own folder in `files/regions`, known file names only, replaces the same region when complete.
   A new folder name each time, because MapLibre caches by path.
 - `Downloads`: the only code with internet. Small files at once, maps through the `DownloadManager` of Android, which goes on when the app is
-  closed. `Updates`: what is offered (`core/Catalog`), running downloads (kept in the settings), and the check once a day (without the version of the app if Google Play installed it).
+  closed. `Updates`: what is offered (`core/Catalog`), running downloads (kept in the settings), and the check once a day and after an update of the app (without the version of the app if Google Play installed it).
   Loaded places wait in `files/waiting` and are imported at the next start, before anything is measured, never while a list is
   shown. Maps are only loaded on a tap and imported when the app is visible. Questions never appear above 5 km/h or with the rain lock.
 - `MapSource`: all regions on the phone as one map source. An OkHttp interceptor answers the tile requests of MapLibre from the files (`MapTiles` in `core`), the first region with the tile wins. One source per region drew shared tiles up to seven times.
@@ -89,6 +89,9 @@ padding: the arrow is a fixed distance above the lower edge, upright just above 
 animation of its own (`trackingAnimationDurationMultiplier(0)`). The loop waits while nothing moves. One position a second animated by
 MapLibre showed every new position as a kick.
 
+**Symbols of the places**: two layers each. Symbols never hide each other away, the last one of the list is drawn first and fuel on top. The distances are placed
+in the opposite order against the symbols, so that no distance of a covered place stands below the symbol of another one.
+
 **Zoom** (`Zoomer`): one remembered value for 3D, one for flat. Only zooms by the rider count, not those of the app. While the map moves with
 the rider it reports "idle" after every picture, so `Zoomer.follow` watches the fingers then, otherwise the idle listener. `core/AutoZoom`
 replaces the value for 3D while it is on: 18.5 up to 30 km/h, one level less for twice the speed, 16.4 from 130 km/h. A spring without
@@ -100,9 +103,10 @@ the map is saved on pause and shown again after a restart; a new GPX file starts
 **Booking.com**: search link with name and town, for hotels, guest houses, motels and hostels. There is no public way from a name to the page
 of a hotel.
 
-**Screen**: map in full size, `CategoryButton`s on it (bottom, or right side in landscape). List (`listOpen`) and details (`selected`) share
+**Screen**: map in full size, `CategoryButton`s on it (bottom, or right side in landscape), each switches a category of `AppModel.categories`. A button of its own opens the list: a switch that
+also opens something would be on by accident. List (`listOpen`) and details (`selected`) share
 one panel below or beside the map; details win. Closing the details returns to the earlier view. A tap on the map takes the nearest place
-of the shown category within 30 dp.
+of the shown categories within 30 dp.
 
 **Google Maps**: `geo:` intent with name and town as search text and the position as centre, so that Google shows its details and not only a
 pin. There is no way to a certain entry without the place ID of Google, so "Exact spot" shows a pin at the coordinates. No Google data inside

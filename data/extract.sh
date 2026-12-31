@@ -24,6 +24,10 @@ changes() {
 }
 export -f changes
 
+# A change of the filter below counts too
+self=$(realpath "$0")
+export self
+
 one() {
   file=${1//\//_}
   raw="$sources/$file.osm.pbf"
@@ -37,14 +41,15 @@ one() {
     fi
     [ -s "$sources/$file.poly" ] || curl -sSfL --retry 3 -o "$sources/$file.poly" "https://download.geofabrik.de/europe/$1.poly"
   fi
-  if [ ! -s "$file.small.pbf" ] || [ "$raw" -nt "$file.small.pbf" ]; then
+  if [ ! -s "$file.small.pbf" ] || [ "$raw" -nt "$file.small.pbf" ] || [ "$self" -nt "$file.small.pbf" ]; then
     from=$raw
     if [ -n "$BBOX" ]; then
       osmium extract --no-progress -O -b "$BBOX" -o "$file.clip.pbf" "$raw"
       from="$file.clip.pbf"
     fi
     osmium tags-filter --no-progress -O -o "$file.small.pbf" "$from" w/highway n/barrier n/place=city,town,village \
-      nwr/amenity=fuel,restaurant,fast_food,cafe nwr/tourism=hotel,guest_house,motel,hostel,camp_site,alpine_hut
+      nwr/amenity=fuel,restaurant,fast_food,cafe nwr/tourism=hotel,guest_house,motel,hostel,camp_site,alpine_hut \
+      nwr/shop=supermarket,convenience,bakery
     rm -f "$file.clip.pbf"
   fi
   echo "done: $1"

@@ -30,10 +30,10 @@ class SectionTest {
 
     /** The list from a section is the one from the whole route, cut off at the look ahead. */
     private fun assertSame(dir: File, track: Track, positionM: Double, aheadM: Double, corridorM: Double): List<UpcomingPlace> {
-        val whole = upcoming(RoutePlaces.compute(listOf(dir), track).places, Category.FUEL, positionM, corridorM, aheadM)
+        val whole = upcoming(RoutePlaces.compute(listOf(dir), track).places, setOf(Category.FUEL), positionM, corridorM, aheadM)
         val section = RoutePlaces.compute(listOf(dir), track, Section.ahead(track, positionM, aheadM, corridorM))
         assertTrue(assertNotNull(section.reachM(positionM, corridorM)) >= aheadM)
-        val part = upcoming(section.places, Category.FUEL, positionM, corridorM, aheadM)
+        val part = upcoming(section.places, setOf(Category.FUEL), positionM, corridorM, aheadM)
         assertEquals(whole.map { it.place }, part.map { it.place })
         for ((a, b) in whole.zip(part)) assertTrue(abs(a.aheadM - b.aheadM) < 1 && abs(a.detourM - b.detourM) < 1, "${a.aheadM} ${b.aheadM}")
         return part

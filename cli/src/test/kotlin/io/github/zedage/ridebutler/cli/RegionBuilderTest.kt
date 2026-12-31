@@ -53,6 +53,8 @@ class RegionBuilderTest {
         assertEquals(listOf(Category.FUEL), categories("amenity" to "fuel", "fuel:lpg" to "yes", "fuel:octane_95" to "yes"))
         assertTrue(categories("amenity" to "fuel", "fuel:cng" to "yes").isEmpty())
         assertTrue(categories("amenity" to "fuel", "access" to "private").isEmpty())
+        assertEquals(listOf(Category.FUEL, Category.SHOP), categories("amenity" to "fuel", "shop" to "convenience"))
+        assertTrue(categories("shop" to "clothes").isEmpty())
         assertEquals(listOf(Category.FOOD, Category.SLEEP), categories("amenity" to "restaurant", "tourism" to "hotel"))
     }
 

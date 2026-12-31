@@ -13,7 +13,7 @@ RELEASE = "data"
 HEAD = "ridebutler-index\t1"
 PART = 1900 << 20  # GitHub takes files below 2 GiB
 KEEP = 0.9  # less than this part of the last time looks like an error
-CATEGORIES = ("FUEL", "FOOD", "SLEEP")
+CATEGORIES = ("FUEL", "FOOD", "SHOP", "SLEEP")
 MAP_FILES = {"region.properties", "roads.bin", "places.tsv", "speeds.bin"}
 PLACES_FILES = {"region.properties", "places.tsv"}
 

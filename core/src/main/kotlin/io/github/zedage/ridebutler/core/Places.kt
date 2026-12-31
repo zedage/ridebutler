@@ -1,6 +1,7 @@
 package io.github.zedage.ridebutler.core
 
-enum class Category { FUEL, FOOD, SLEEP }
+/** In the order of the buttons. At the same distance the first one is on top. */
+enum class Category { FUEL, FOOD, SHOP, SLEEP }
 
 /**
  * A place from OpenStreetMap. [kind] is the value of the OSM tag, for example "restaurant". [town] is the nearest one.
@@ -40,14 +41,14 @@ class ReachablePlace(val place: Place, val exits: List<Exit>, val backM: Double?
 /** An entry of the list "Up next". */
 class UpcomingPlace(val place: Place, val aheadM: Double, val detourM: Double, val backM: Double?)
 
-/** The places whose best exit is at most [aheadM] ahead. */
+/** The places whose best exit is at most [aheadM] ahead, the next one first, all [categories] together. */
 fun upcoming(
-    places: List<ReachablePlace>, category: Category, positionM: Double, corridorM: Double, aheadM: Double = Double.POSITIVE_INFINITY,
+    places: List<ReachablePlace>, categories: Set<Category>, positionM: Double, corridorM: Double, aheadM: Double = Double.POSITIVE_INFINITY,
 ): List<UpcomingPlace> =
-    places.filter { it.place.category == category }
+    places.filter { it.place.category in categories }
         .mapNotNull { p -> p.nextExit(positionM, corridorM)?.let { UpcomingPlace(p.place, it.routeM - positionM, it.detourM, p.backM) } }
         .filter { it.aheadM <= aheadM }
-        .sortedWith(compareBy({ it.aheadM }, { it.detourM }))
+        .sortedWith(compareBy({ it.aheadM }, { it.detourM }, { it.place.category }))
 
 private const val SAME_PLACE_M = 60.0
 

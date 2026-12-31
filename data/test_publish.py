@@ -11,7 +11,7 @@ def package(folder, fuel=20, region="testland", extra=()):
     path = Path(folder, f"{region}-places.zip")
     with zipfile.ZipFile(path, "w") as z:
         z.writestr("region.properties", f"format=2\nid={region}\nname=Testland\ndate=2026-01-01\nplaces=2026-02-01\n")
-        z.writestr("places.tsv", "FUEL\tx\n" * fuel + "FOOD\tx\n" * 30 + "SLEEP\tx\n" * 10)
+        z.writestr("places.tsv", "SHOP\tx\n" * 15 + "FUEL\tx\n" * fuel + "FOOD\tx\n" * 30 + "SLEEP\tx\n" * 10)
         for name in extra:
             z.writestr(name, "x")
     return path
@@ -24,7 +24,7 @@ class PublishTest(unittest.TestCase):
 
     def test_day_and_counts_of_the_places(self):
         result = publish.check("places", package(self.folder.name), "testland")
-        self.assertEqual(("Testland", "2026-02-01", {"FUEL": 20, "FOOD": 30, "SLEEP": 10}), result)
+        self.assertEqual(("Testland", "2026-02-01", {"FUEL": 20, "FOOD": 30, "SHOP": 15, "SLEEP": 10}), result)
 
     def test_wrong_files_are_refused(self):
         for path, region in ((package(self.folder.name, extra=["other"]), "testland"), (package(self.folder.name), "elsewhere"),
@@ -34,7 +34,7 @@ class PublishTest(unittest.TestCase):
 
     def test_missing_stations_are_noticed_even_if_the_total_is_fine(self):
         old = {"FUEL": 100, "FOOD": 1000, "SLEEP": 500}
-        publish.compare("testland", old, {"FUEL": 95, "FOOD": 950, "SLEEP": 510})
+        publish.compare("testland", old, {"FUEL": 95, "FOOD": 950, "SHOP": 700, "SLEEP": 510})
         with self.assertRaises(publish.Refused):
             publish.compare("testland", old, {"FUEL": 80, "FOOD": 1100, "SLEEP": 510})
 
