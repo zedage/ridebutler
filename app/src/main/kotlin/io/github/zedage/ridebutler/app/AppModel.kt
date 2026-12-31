@@ -298,9 +298,9 @@ class AppModel(private val app: Application) : AndroidViewModel(app) {
         return upcoming(r.places, categories, positionM, corridorM.toDouble(), shownM ?: return emptyList())
     }
 
-    /** The next place of each category, for the small symbols on the map. Always from the rider, never from the pin. */
+    /** The next place of each category, for the small symbols on the map. Counts from the same point as the list, with a pin from there. */
     val next: Map<Category, UpcomingPlace?> by derivedStateOf {
-        Category.entries.associateWith { upcoming(setOf(it)).firstOrNull() }
+        Category.entries.associateWith { (if (pin != null) pinned?.list(setOf(it)).orEmpty() else upcoming(setOf(it))).firstOrNull() }
     }
 
     init {

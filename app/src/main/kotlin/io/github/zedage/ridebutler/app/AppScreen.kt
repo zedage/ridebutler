@@ -11,6 +11,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -313,7 +314,7 @@ private fun MapArea(
                 }
             }
             val categories = @Composable { width: Dp ->
-                for (c in Category.entries) CategoryButton(c, c in model.categories, model.next[c], width) { model.toggle(c) }
+                for (c in Category.entries) CategoryButton(c, c in model.categories, model.next[c], width, model.pin != null) { model.toggle(c) }
             }
             if (wide) {
                 Column(Modifier.align(Alignment.CenterEnd), Arrangement.spacedBy(12.dp)) { categories(72.dp) }
@@ -626,14 +627,15 @@ private fun Attribution() = Text(
     "© OpenStreetMap", Modifier.background(MaterialTheme.colorScheme.surface.copy(alpha = 0.7f)).padding(horizontal = 4.dp), fontSize = 11.sp,
 )
 
-/** Small symbol on the map with the distance to the next place. Switches these places on and off. */
+/** Small symbol on the map with the distance to the next place. Switches these places on and off. With the colour of the pin it counts from there. */
 @Composable
-private fun CategoryButton(category: Category, active: Boolean, next: UpcomingPlace?, width: Dp, onToggle: () -> Unit) {
+private fun CategoryButton(category: Category, active: Boolean, next: UpcomingPlace?, width: Dp, isFromPin: Boolean, onToggle: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     val content = if (active) Color.White else colors.onSurface
     Surface(
         checked = active, onCheckedChange = { onToggle() }, modifier = Modifier.size(width, 60.dp), shape = RoundedCornerShape(14.dp),
         color = if (active) category.color else colors.surface, contentColor = content, shadowElevation = 4.dp,
+        border = if (isFromPin) BorderStroke(3.dp, PIN_COLOR) else null,
     ) {
         Column(Modifier.fillMaxSize(), Arrangement.Center, Alignment.CenterHorizontally) {
             Icon(painterResource(category.icon), stringResource(category.label), Modifier.size(26.dp), tint = content)

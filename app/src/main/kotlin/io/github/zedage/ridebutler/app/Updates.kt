@@ -107,10 +107,10 @@ class Updates(
         }
     }
 
-    /** Once a day, and silent if there is no connection. */
+    /** Once a day, at once after an update of the app because it may need new data, and silent if there is no connection. */
     fun check() {
         if (!isOn || checking?.isActive == true || !downloads.isOnline) return
-        if (abs(System.currentTimeMillis() - prefs.getLong("checked", 0)) < DAY_MS) return
+        if (prefs.getString("checkedBy", null) == version && abs(System.currentTimeMillis() - prefs.getLong("checked", 0)) < DAY_MS) return
         checking = scope.launch {
             try {
                 val newest = if (isFromPlay) null else withContext(Dispatchers.IO) { downloads.newestVersion() }?.takeIf { isNewer(it, version) }
@@ -125,7 +125,7 @@ class Updates(
                         if (!downloads.isMetered) loadPlaces(new) else if (new.maxOf { it.date } != prefs.getString("askedPlaces", null)) placesQuestion = new
                     }
                 }
-                prefs.edit { putLong("checked", System.currentTimeMillis()) }
+                prefs.edit { putLong("checked", System.currentTimeMillis()).putString("checkedBy", version) }
             } catch (_: IOException) {
                 // Next time
             }

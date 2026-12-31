@@ -67,3 +67,4 @@
 | 2026-12-31 | Each category symbol is a switch, the list has its own button | Wish of the operator: a hotel and the restaurants around it at the same time |
 | 2026-12-31 | Groceries only as supermarkets, small shops and bakeries | Enough for a picnic; butchers, farm shops and kiosks would make the list long in towns |
 | 2026-12-31 | Groceries at the North Pole for older apps, instead of a second file | Older apps would stop at the unknown category. One file stays, and nobody has to update at once |
+| 2026-12-31 | With a pin the category symbols count from the pin, with a violet frame. Replaces "still count from the rider" of 2026-12-28 | Wish of the operator: the list counted from the pin and the symbols did not, which looked like an error |

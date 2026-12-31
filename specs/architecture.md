@@ -40,7 +40,7 @@ result. All route metres count from the start of the track.
 - `RegionStore` (in `core`): imports each zip into its own folder in `files/regions`, known file names only, replaces the same region when complete.
   A new folder name each time, because MapLibre caches by path.
 - `Downloads`: the only code with internet. Small files at once, maps through the `DownloadManager` of Android, which goes on when the app is
-  closed. `Updates`: what is offered (`core/Catalog`), running downloads (kept in the settings), and the check once a day (without the version of the app if Google Play installed it).
+  closed. `Updates`: what is offered (`core/Catalog`), running downloads (kept in the settings), and the check once a day and after an update of the app (without the version of the app if Google Play installed it).
   Loaded places wait in `files/waiting` and are imported at the next start, before anything is measured, never while a list is
   shown. Maps are only loaded on a tap and imported when the app is visible. Questions never appear above 5 km/h or with the rain lock.
 - `MapSource`: all regions on the phone as one map source. An OkHttp interceptor answers the tile requests of MapLibre from the files (`MapTiles` in `core`), the first region with the tile wins. One source per region drew shared tiles up to seven times.
@@ -88,6 +88,9 @@ padding: the arrow is a fixed distance above the lower edge, upright just above 
 **Movement** (`drawRide` in `RouteMap`): `core/SmoothRide` gives the position for every picture, at most 60 a second, and MapLibre adds no
 animation of its own (`trackingAnimationDurationMultiplier(0)`). The loop waits while nothing moves. One position a second animated by
 MapLibre showed every new position as a kick.
+
+**Symbols of the places**: two layers each. Symbols never hide each other away, the last one of the list is drawn first and fuel on top. The distances are placed
+in the opposite order against the symbols, so that no distance of a covered place stands below the symbol of another one.
 
 **Zoom** (`Zoomer`): one remembered value for 3D, one for flat. Only zooms by the rider count, not those of the app. While the map moves with
 the rider it reports "idle" after every picture, so `Zoomer.follow` watches the fingers then, otherwise the idle listener. `core/AutoZoom`

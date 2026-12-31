@@ -14,6 +14,7 @@
 - Tap a symbol to switch these places on or off on the map. Several can be on at the same time. Groceries are supermarkets, small shops and
   bakeries.
 - The **list button** above them (in landscape above **+**) opens the list of everything that is switched on, the next one first. The cross closes it.
+- Where symbols lie on top of each other, only the distance of the top one is shown. Zoom in to see the others.
 - Found a hotel and hungry? Switch on sleep and food, and tap the hotel: the map shows the restaurants around it. Their distances count from
   you. To count from the hotel, hold its spot on the map, see [Around another place](#around-another-place).
 - In the list the big number is the distance on your route until you leave it. Below it: how much further it is on the road.
@@ -64,7 +65,7 @@ Looking for something to eat right now, wherever you are? Open a list and tap **
 What is there in the next town, or near the hotel? **Hold** a spot on the map until the pin appears.
 
 - The pin moves to the nearest road. The list shows the places around it, measured on the road **from the pin**, not from you.
-- The small symbols keep showing the distances from you. Tap them to switch places around the pin on or off.
+- The four symbols count from the pin too, and have a violet frame as long as it is there. Tap them to switch places around the pin on or off.
 - The cross beside "Around the pin" or the **target button** brings you back.
 - **Route there** appears for places that belong to your route or are at most 30 km away from you. For others use **Google Maps**.
 
